@@ -1,0 +1,17 @@
+{
+  "name": "gris-video",
+  "private": true,
+  "description": "The Gris demo video, made with Remotion from captures of the local dashboard.",
+  "scripts": {
+    "capture": "node capture.cjs",
+    "studio": "remotion studio",
+    "render": "remotion render src/index.ts GrisDemo out/gris-demo.mp4",
+    "preview": "remotion render src/index.ts GrisDemo out/gris-preview.mp4 --frames=0-899 --scale=0.5"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.546",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.546"
+  }
+}

@@ -32,3 +32,8 @@ contracts/cache/
 contracts/broadcast/
 contracts/.anvil.pid
 contracts/.anvil.log
+
+# Demo video: captures, voice files and renders are made locally (video/README.md)
+video/out/
+video/public/capture/
+video/public/vo/
