@@ -340,7 +340,7 @@ What this means:
   - at deployment: `Upgraded`, `ArbiterChanged(address,address)` and `UpgradeAdminChanged(address,address)`;
   - 9 `Staked(uint64,address,uint256,uint256)`;
   - 4 events from `declareExit(uint64)` calls by `0x571d…`, for operator ids 2, 3, 4 and 5.
-- Operator ids 2 to 5 are not in today's `/v1/info`. The live nodes use ids 1, 6, 7, 8 and 9. So early test operators were retired by exit, not by cutoff (inferred).
+- Operator ids 2 to 5 are not in today's `/v1/info`. The live nodes use ids 1, 6, 7, 8 and 9. `getStake` shows ids 2 to 5 as `exiting`, with `exitAt` on 2027-02-14 (the 90-day `EXIT_NOTICE()`), and ids 1, 6, 7, 8 and 9 as `active`, each with a stake of 1 (verified). So early test operators are being retired by exit, not by cutoff (inferred).
 - `slashCount()` = 0 agrees: no cutoff or slash has happened.
 
 **Is the source verified?**

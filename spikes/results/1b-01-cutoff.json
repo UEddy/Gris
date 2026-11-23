@@ -1,6 +1,6 @@
 {
   "script": "1b-01-cutoff",
-  "ranAt": "2026-11-23T04:49:52.517Z",
+  "ranAt": "2026-11-23T05:08:52.552Z",
   "node": "v22.23.5",
   "registry": "0x7F344D6e34803eFC9e78189528E1438de68c9b3E",
   "implementation": "0xc701c50fe06cda6f4acdd76c40393ece49497436",
@@ -11,6 +11,53 @@
     "0x9e511687c9cb754c9879e94409c8c68e33968789",
     "0x847fd73f075130b5913b72d846fdb8b947091bc5"
   ],
+  "standing": {
+    "1": {
+      "stake": "1",
+      "status": "active",
+      "exitAt": 0
+    },
+    "2": {
+      "stake": "1",
+      "status": "exiting",
+      "exitAt": 1802606480
+    },
+    "3": {
+      "stake": "1",
+      "status": "exiting",
+      "exitAt": 1802606638
+    },
+    "4": {
+      "stake": "1",
+      "status": "exiting",
+      "exitAt": 1802606690
+    },
+    "5": {
+      "stake": "1",
+      "status": "exiting",
+      "exitAt": 1802606741
+    },
+    "6": {
+      "stake": "1",
+      "status": "active",
+      "exitAt": 0
+    },
+    "7": {
+      "stake": "1",
+      "status": "active",
+      "exitAt": 0
+    },
+    "8": {
+      "stake": "1",
+      "status": "active",
+      "exitAt": 0
+    },
+    "9": {
+      "stake": "1",
+      "status": "active",
+      "exitAt": 0
+    }
+  },
   "checks": [
     {
       "id": "1b.1.proxy",
@@ -199,13 +246,23 @@
       "note": "Safe 1.4.1, 3 of 5 owners, nonce 6"
     },
     {
+      "id": "1b.1.factory-owner",
+      "question": "the arbiter Safe also owns the TapeOut processor factory",
+      "request": "eth_call 0x1f09daefa827f02cbb40967cc91b259763760761 owner()",
+      "response": {
+        "factoryOwner": "0xb3d85b42a045c1a88d800cad0f55d2566a4d3138"
+      },
+      "pass": true,
+      "note": "factory owner 0xb3d85b42a045c1a88d800cad0f55d2566a4d3138"
+    },
+    {
       "id": "1b.1.simulate",
       "question": "only the arbiter can propose; random callers and stakers are refused",
       "request": "eth_call from random, arbiter and staker addresses for each cutoff function",
       "response": [
         {
           "caller": "random",
-          "from": "0x5c991ef7fbc6d37c8adae054fd9dd38c01a9896c",
+          "from": "0x449bf75e9aa5e3f3d2a57c0031a78945300d69ae",
           "call": "proposeCutoff(1, evidence)",
           "ok": false,
           "revert": "ccb665a6",
@@ -213,7 +270,7 @@
         },
         {
           "caller": "random",
-          "from": "0x5c991ef7fbc6d37c8adae054fd9dd38c01a9896c",
+          "from": "0x449bf75e9aa5e3f3d2a57c0031a78945300d69ae",
           "call": "proposeCutoff(1, 0x00)",
           "ok": false,
           "revert": "ccb665a6",
@@ -221,7 +278,7 @@
         },
         {
           "caller": "random",
-          "from": "0x5c991ef7fbc6d37c8adae054fd9dd38c01a9896c",
+          "from": "0x449bf75e9aa5e3f3d2a57c0031a78945300d69ae",
           "call": "proposeCutoff(999, evidence)",
           "ok": false,
           "revert": "ccb665a6",
@@ -229,7 +286,7 @@
         },
         {
           "caller": "random",
-          "from": "0x5c991ef7fbc6d37c8adae054fd9dd38c01a9896c",
+          "from": "0x449bf75e9aa5e3f3d2a57c0031a78945300d69ae",
           "call": "executeCutoff(1)",
           "ok": false,
           "revert": "ccb665a6",
@@ -237,7 +294,7 @@
         },
         {
           "caller": "random",
-          "from": "0x5c991ef7fbc6d37c8adae054fd9dd38c01a9896c",
+          "from": "0x449bf75e9aa5e3f3d2a57c0031a78945300d69ae",
           "call": "cancelCutoff(1)",
           "ok": false,
           "revert": "ccb665a6",
@@ -330,11 +387,11 @@
     {
       "id": "1b.1.logs",
       "question": "any cutoff events since the registry was deployed",
-      "request": "eth_getLogs address 0x7F344D6e34803eFC9e78189528E1438de68c9b3E, blocks 75530471 to 76640063 in 100-block windows",
+      "request": "eth_getLogs address 0x7F344D6e34803eFC9e78189528E1438de68c9b3E, blocks 75530471 to 76641218 in 100-block windows",
       "response": {
         "deployBlock": 75530471,
-        "head": 76640063,
-        "windows": 11096,
+        "head": 76641218,
+        "windows": 11108,
         "windowErrors": 0,
         "totalLogs": 16,
         "topics": {
@@ -344,11 +401,11 @@
           },
           "0x8baeb8e9be10c233f000f8215f52a1038a77bc736883d06f9022545ef1ab1a74": {
             "count": 1,
-            "name": null
+            "name": "ArbiterChanged(address,address)"
           },
           "0xc09d23577833fefc6c8912c85956f539c343ad15e446bc084244d24c3c7b412c": {
             "count": 1,
-            "name": null
+            "name": "UpgradeAdminChanged(address,address)"
           },
           "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b": {
             "count": 9,
@@ -366,102 +423,165 @@
             "block": 75530471,
             "tx": "0x76c791139a64f9f6957d683be6b45b07d6b3581f48c942893ef77cfea8ff9c69",
             "topic0": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
-            "name": "Upgraded(address)"
+            "name": "Upgraded(address)",
+            "emittedBy": null
           },
           {
             "block": 75530471,
             "tx": "0x76c791139a64f9f6957d683be6b45b07d6b3581f48c942893ef77cfea8ff9c69",
             "topic0": "0x8baeb8e9be10c233f000f8215f52a1038a77bc736883d06f9022545ef1ab1a74",
-            "name": null
+            "name": "ArbiterChanged(address,address)",
+            "emittedBy": null
           },
           {
             "block": 75530471,
             "tx": "0x76c791139a64f9f6957d683be6b45b07d6b3581f48c942893ef77cfea8ff9c69",
             "topic0": "0xc09d23577833fefc6c8912c85956f539c343ad15e446bc084244d24c3c7b412c",
-            "name": null
+            "name": "UpgradeAdminChanged(address,address)",
+            "emittedBy": null
           },
           {
             "block": 75532248,
             "tx": "0x1dcb4ebfa0c6d70f5194639873b8bc899c81fd7bdb14f4c499b71ce005da26b8",
             "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
-            "name": "Staked(uint64,address,uint256,uint256)"
+            "name": "Staked(uint64,address,uint256,uint256)",
+            "emittedBy": null
           },
           {
             "block": 76057773,
             "tx": "0x5bd54e2b9e767ff2ddf238ae989a9113038e3e5f3a32e1326c665d43599dae5f",
             "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
-            "name": "Staked(uint64,address,uint256,uint256)"
+            "name": "Staked(uint64,address,uint256,uint256)",
+            "emittedBy": null
           },
           {
             "block": 76058046,
             "tx": "0xa64aa416864209d5048194ade02e5f72b60274484e41c9f4ef6e953044129af6",
             "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
-            "name": "Staked(uint64,address,uint256,uint256)"
-          },
-          {
-            "block": 76058300,
-            "tx": "0xda2b9d35a3331f52fa3cfcc11e2fdb442c61f471c66cbc4201f883639fd3432c",
-            "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
-            "name": "Staked(uint64,address,uint256,uint256)"
+            "name": "Staked(uint64,address,uint256,uint256)",
+            "emittedBy": null
           },
           {
             "block": 76058624,
             "tx": "0x84f09ce8871d73876f37765485315fa906f034aff0a99e0a6812a5c11e6df50c",
             "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
-            "name": "Staked(uint64,address,uint256,uint256)"
+            "name": "Staked(uint64,address,uint256,uint256)",
+            "emittedBy": null
           },
           {
-            "block": 76061602,
-            "tx": "0x8195c23af7f8657659f6249d29f5db86e37f4875c3e60ef47313cc4a78c73a09",
-            "topic0": "0xcd7decf0fedd64da4395380ff69a625824045da4cba30996732540c51e11856f",
-            "name": null
-          },
-          {
-            "block": 76061654,
-            "tx": "0xafe09e990e2ca5d48b50462132ee217969990a634393c1f2ce8030752ce2598d",
-            "topic0": "0xcd7decf0fedd64da4395380ff69a625824045da4cba30996732540c51e11856f",
-            "name": null
-          },
-          {
-            "block": 76061921,
-            "tx": "0x24bff9dd8048539a7a5a0f18190e1aa37d54db754bd1ca302a97751595f43eb0",
+            "block": 76058300,
+            "tx": "0xda2b9d35a3331f52fa3cfcc11e2fdb442c61f471c66cbc4201f883639fd3432c",
             "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
-            "name": "Staked(uint64,address,uint256,uint256)"
-          },
-          {
-            "block": 76062143,
-            "tx": "0x6a5932be50e5d14b48620ae331b71cdb396abcf5908a348c8fc1168ab98005f4",
-            "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
-            "name": "Staked(uint64,address,uint256,uint256)"
-          },
-          {
-            "block": 76062425,
-            "tx": "0xc9774762e753d586d90553a1ead851562e8275633bee591bfba00d74c4c91d05",
-            "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
-            "name": "Staked(uint64,address,uint256,uint256)"
+            "name": "Staked(uint64,address,uint256,uint256)",
+            "emittedBy": null
           },
           {
             "block": 76061444,
             "tx": "0x5a52740be83a5d04690ba66311ce0978738fb4f06218bfa79230084c80edec5f",
             "topic0": "0xcd7decf0fedd64da4395380ff69a625824045da4cba30996732540c51e11856f",
-            "name": null
+            "name": null,
+            "emittedBy": "declareExit(uint64) operator 2"
           },
           {
             "block": 76061705,
             "tx": "0xec471a40310398203d91d534738a47d1cc8f4bea1a836e7633a50bc1228ccb50",
             "topic0": "0xcd7decf0fedd64da4395380ff69a625824045da4cba30996732540c51e11856f",
-            "name": null
+            "name": null,
+            "emittedBy": "declareExit(uint64) operator 5"
+          },
+          {
+            "block": 76061602,
+            "tx": "0x8195c23af7f8657659f6249d29f5db86e37f4875c3e60ef47313cc4a78c73a09",
+            "topic0": "0xcd7decf0fedd64da4395380ff69a625824045da4cba30996732540c51e11856f",
+            "name": null,
+            "emittedBy": "declareExit(uint64) operator 3"
+          },
+          {
+            "block": 76061654,
+            "tx": "0xafe09e990e2ca5d48b50462132ee217969990a634393c1f2ce8030752ce2598d",
+            "topic0": "0xcd7decf0fedd64da4395380ff69a625824045da4cba30996732540c51e11856f",
+            "name": null,
+            "emittedBy": "declareExit(uint64) operator 4"
+          },
+          {
+            "block": 76061921,
+            "tx": "0x24bff9dd8048539a7a5a0f18190e1aa37d54db754bd1ca302a97751595f43eb0",
+            "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
+            "name": "Staked(uint64,address,uint256,uint256)",
+            "emittedBy": null
+          },
+          {
+            "block": 76062143,
+            "tx": "0x6a5932be50e5d14b48620ae331b71cdb396abcf5908a348c8fc1168ab98005f4",
+            "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
+            "name": "Staked(uint64,address,uint256,uint256)",
+            "emittedBy": null
           },
           {
             "block": 76062616,
             "tx": "0x4acbb06a0cb466018869108491fd3feafb3407269518e860ecc6752cd3281fa9",
             "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
-            "name": "Staked(uint64,address,uint256,uint256)"
+            "name": "Staked(uint64,address,uint256,uint256)",
+            "emittedBy": null
+          },
+          {
+            "block": 76062425,
+            "tx": "0xc9774762e753d586d90553a1ead851562e8275633bee591bfba00d74c4c91d05",
+            "topic0": "0x340244ad6d8b331d2fc0c4ecf23c5de300f398b5d7ec551b72aa7cf06e191c6b",
+            "name": "Staked(uint64,address,uint256,uint256)",
+            "emittedBy": null
           }
-        ]
+        ],
+        "standing": {
+          "1": {
+            "stake": "1",
+            "status": "active",
+            "exitAt": 0
+          },
+          "2": {
+            "stake": "1",
+            "status": "exiting",
+            "exitAt": 1802606480
+          },
+          "3": {
+            "stake": "1",
+            "status": "exiting",
+            "exitAt": 1802606638
+          },
+          "4": {
+            "stake": "1",
+            "status": "exiting",
+            "exitAt": 1802606690
+          },
+          "5": {
+            "stake": "1",
+            "status": "exiting",
+            "exitAt": 1802606741
+          },
+          "6": {
+            "stake": "1",
+            "status": "active",
+            "exitAt": 0
+          },
+          "7": {
+            "stake": "1",
+            "status": "active",
+            "exitAt": 0
+          },
+          "8": {
+            "stake": "1",
+            "status": "active",
+            "exitAt": 0
+          },
+          "9": {
+            "stake": "1",
+            "status": "active",
+            "exitAt": 0
+          }
+        }
       },
       "pass": true,
-      "note": "16 logs in 11096 windows (0 failed); topics: Upgraded(address) x1, 0x8baeb8e9 x1, 0xc09d2357 x1, Staked(uint64,address,uint256,uint256) x9, 0xcd7decf0 x4"
+      "note": "16 logs in 11108 windows (0 failed); topics: Upgraded(address) x1, ArbiterChanged(address,address) x1, UpgradeAdminChanged(address,address) x1, Staked(uint64,address,uint256,uint256) x9, 0xcd7decf0 x4"
     },
     {
       "id": "1b.1.verified",
