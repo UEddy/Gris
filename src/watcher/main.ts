@@ -14,6 +14,8 @@ import { fromManifest, fromShareLink, nodesOf } from '../engine/node-deps.ts';
 import { nodeInfo } from '../engine/http.ts';
 import { httpRpc, XLAYER_RPC } from '../engine/chain.ts';
 import { relaySinkFromEnv } from './relay-alerts.ts';
+import { LOW_BALANCE_OKB, localParts, lowBalance, okb, summaryDue, summaryText, writeOk } from './selfcheck.ts';
+import { privateKeyToAccount } from 'viem/accounts';
 import type { FileReport } from '../engine/types.ts';
 import { buildBatch, epochOf, evidenceOf, gapsBetween, type NodeObservation } from './epoch.ts';
 import { pollCutoffs, cutoffMessage } from './cutoff.ts';
@@ -22,8 +24,20 @@ import { appendLog, chainStateOf, mainnetPreflight, saveEvidence, writeToFork, w
 
 export const OFFICIAL_NODES = [1, 2, 3, 4, 5].map((i) => `relay${i}.taperelay.com`);
 
-type State = { lastEpoch: number | null; nodeState: Record<string, number>; verdicts: Record<string, string>; copies: Record<string, number>; cutoffBlock: number | null; lastRunAt: string | null; lastError: string | null };
-const EMPTY: State = { lastEpoch: null, nodeState: {}, verdicts: {}, copies: {}, cutoffBlock: null, lastRunAt: null, lastError: null };
+type State = {
+  lastEpoch: number | null; nodeState: Record<string, number>; verdicts: Record<string, string>; copies: Record<string, number>; cutoffBlock: number | null; lastRunAt: string | null; lastError: string | null;
+  // Self-alerts (selfcheck.ts)
+  firstEpoch: number | null; firstWriteAt: string | null; failAlertedEpoch: number | null; lowBalanceAlerted: boolean; lastSummaryDay: string | null;
+};
+const EMPTY: State = { lastEpoch: null, nodeState: {}, verdicts: {}, copies: {}, cutoffBlock: null, lastRunAt: null, lastError: null, firstEpoch: null, firstWriteAt: null, failAlertedEpoch: null, lowBalanceAlerted: false, lastSummaryDay: null };
+
+async function rpcCall(url: string, method: string, params: unknown[]): Promise<string | null> {
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(20000) });
+    const j = await r.json();
+    return typeof j.result === 'string' ? j.result : null;
+  } catch { return null; }
+}
 
 export type WatcherConfig = {
   mode: 'dry-run' | 'mainnet';
@@ -70,7 +84,10 @@ export class Watcher {
     this.statePath = join(cfg.dataDir, 'state.json');
     this.logPath = join(cfg.dataDir, cfg.mode === 'mainnet' ? 'epochs.jsonl' : 'epochs-dry-run.jsonl');
     this.state = existsSync(this.statePath) ? { ...EMPTY, ...JSON.parse(readFileSync(this.statePath, 'utf8')) } : { ...EMPTY };
-    const tg = telegramSink(env);
+    // GRIS_TELEGRAM_API is only for the fork test's local mock: anything but a local address is ignored, so the bot
+    // token can only ever go to Telegram itself or to this machine.
+    const api = env.GRIS_TELEGRAM_API && /^http:\/\/127\.0\.0\.1:\d+$/.test(env.GRIS_TELEGRAM_API) ? env.GRIS_TELEGRAM_API : undefined;
+    const tg = telegramSink(env, fetch, api);
     // Circuit-message alerts to subscribed owners: only when SIGNED_FEATURES is on and Gris's keys are in the env file.
     this.relay = relaySinkFromEnv(env, httpRpc(cfg.mainnetRpc), (line) => log(line));
     this.sinks = [async (a) => appendLog(join(cfg.dataDir, 'alerts.jsonl'), a), ...(tg ? [tg] : []), ...(this.relay ? [this.relay] : [])];
@@ -99,7 +116,10 @@ export class Watcher {
     // Nodes.
     const nodes: NodeObservation[] = [];
     for (const host of OFFICIAL_NODES) {
-      const ni = await nodeInfo(fetch, host);
+      // Test only: GRIS_TEST_UNREACHABLE makes listed relays look down, so the fork test can show degraded and down
+      // alerts without touching a real node. It is refused in mainnet mode.
+      const forcedDown = this.cfg.mode === 'dry-run' && (this.env.GRIS_TEST_UNREACHABLE ?? '').split(',').includes(host);
+      const ni = forcedDown ? { ok: false, ms: 0, info: null } as Awaited<ReturnType<typeof nodeInfo>> : await nodeInfo(fetch, host);
       const pay = Array.isArray(ni.info?.pricing?.payments) ? ni.info.pricing.payments.find((p: any) => p?.chain === 'eip155:196') : null;
       nodes.push({ host, operatorId: pay?.operator ? String(pay.operator) : this.knownOperator(host), reachable: ni.ok, infoMs: ni.ms });
     }
@@ -137,6 +157,11 @@ export class Watcher {
       if (this.cfg.mode === 'mainnet') write = await writeToMainnet(this.cfg.mainnetRpc, this.cfg.scorecard as `0x${string}`, { epoch, records, evidence: ev.sha256 }, this.env);
       else if (this.cfg.forkRpc && this.cfg.watcherAddress) write = await writeToFork(this.cfg.forkRpc, this.cfg.scorecard, this.cfg.watcherAddress, { epoch, records, evidence: ev.sha256 });
     }
+    // Self-alerts: a write that did not reach the chain, and the start of the 7-day window.
+    if (this.cfg.scorecard && write.mode !== 'log-only') {
+      if (!writeOk(write.status)) await this.writeFailed(epoch, `the write was not accepted (${write.status})${write.tx ? `, tx ${write.tx}` : ''}`);
+      else if (this.state.firstEpoch === null) { this.state.firstEpoch = epoch; this.state.firstWriteAt = new Date().toISOString(); }
+    }
     // Compare the chain's verdicts with mine.
     const chainCheck: Array<{ host: string; local: string; chain: number | null }> = [];
     if (write.status === 'ok' && this.cfg.scorecard) {
@@ -158,8 +183,58 @@ export class Watcher {
     this.state.lastRunAt = new Date().toISOString();
     this.state.lastError = null;
     this.save();
+    await this.checkBalance();
     log(`epoch ${epoch}: ${rows.map((r) => `${r.host.split('.')[0]} ${r.localVerdict}`).join(', ')}; write ${write.mode} ${write.status}${write.gasUsed ? `, gas ${write.gasUsed}` : ''}`);
     return { write, reports };
+  }
+
+  /** Where writes go and who pays for them: the mainnet key's address, or the fork's watcher account. */
+  writer(): { url: string; address: string } | null {
+    if (!this.cfg.scorecard) return null;
+    if (this.cfg.mode === 'mainnet') {
+      const k = this.env.WATCHER_PRIVATE_KEY;
+      return k && /^0x[0-9a-fA-F]{64}$/.test(k) ? { url: this.cfg.mainnetRpc, address: privateKeyToAccount(k as `0x${string}`).address } : null;
+    }
+    return this.cfg.forkRpc && this.cfg.watcherAddress ? { url: this.cfg.forkRpc, address: this.cfg.watcherAddress } : null;
+  }
+
+  /** One alert per failed epoch, however many times the watcher retries it. */
+  async writeFailed(epoch: number, why: string) {
+    if (this.state.failAlertedEpoch === epoch) return;
+    this.state.failAlertedEpoch = epoch;
+    this.save();
+    await this.alert('write-failed', `Epoch ${epoch} was not recorded on chain: ${why}. The watcher retries every minute until the epoch ends.`);
+  }
+
+  async balanceWei(): Promise<bigint | null> {
+    const w = this.writer();
+    if (!w) return null;
+    const r = await rpcCall(w.url, 'eth_getBalance', [w.address, 'latest']);
+    return r ? BigInt(r) : null;
+  }
+
+  async checkBalance() {
+    const b = await this.balanceWei();
+    if (b === null) return;
+    const floor = Number(this.env.GRIS_LOW_BALANCE_OKB ?? LOW_BALANCE_OKB);
+    const r = lowBalance(b, floor, this.state.lowBalanceAlerted);
+    this.state.lowBalanceAlerted = r.alerted;
+    this.save();
+    if (r.send) await this.alert('low-balance', `The watcher has ${okb(b)} OKB left for gas, below ${floor} OKB. Send it about 0.003 OKB on X Layer: ${this.writer()!.address}`);
+  }
+
+  /** The daily summary at 09:00 Lagos time (GRIS_SUMMARY_AT changes the time, for tests). */
+  async dailySummary(now = new Date()) {
+    const day = summaryDue(now, this.state.lastSummaryDay, this.env.GRIS_SUMMARY_AT ?? '09:00');
+    if (!day) return;
+    const w = this.writer();
+    const word = async (sel: string) => { const r = w ? await rpcCall(w.url, 'eth_call', [{ to: this.cfg.scorecard, data: sel }, 'latest']) : null; return r && r.length >= 66 ? Number(BigInt(r)) : null; };
+    const batches = (await word('0x06f13056')) ?? 0;    // batchCount()
+    const lastEpoch = (await word('0x06a4c983')) ?? 0;  // lastEpoch()
+    const text = summaryText({ now, batches, lastEpoch, firstEpoch: this.state.firstEpoch, firstWriteAt: this.state.firstWriteAt, epochSeconds: this.cfg.epochSeconds, balanceWei: await this.balanceWei(), verdicts: this.state.verdicts });
+    this.state.lastSummaryDay = day;
+    this.save();
+    await this.alert('daily-summary', text);
   }
 
   knownOperator(host: string): string | null {
@@ -187,6 +262,7 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
   const cfg = configFrom(argv, env);
   const w = new Watcher(cfg, env);
   log(`gris watcher starting in ${cfg.mode} mode, epoch ${cfg.epochSeconds} s, data in ${cfg.dataDir}`);
+  if (cfg.mode === 'mainnet' && (env.GRIS_TEST_UNREACHABLE || env.GRIS_TELEGRAM_API)) throw new Error('GRIS_TEST_UNREACHABLE and GRIS_TELEGRAM_API are for the fork test only; remove them from the env file');
   if (cfg.mode === 'mainnet' && env.GRIS_I_UNDERSTAND_THIS_SPENDS_OKB !== 'yes') throw new Error('refusing to start in mainnet mode without GRIS_I_UNDERSTAND_THIS_SPENDS_OKB=yes');
   if (cfg.mode === 'mainnet') {
     const p = await mainnetPreflight(cfg.mainnetRpc, cfg.scorecard, env);
@@ -203,8 +279,12 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
   const tick = async () => {
     const epoch = epochOf(Math.floor(Date.now() / 1000), cfg.epochSeconds);
     if (w.state.lastEpoch === null || epoch > w.state.lastEpoch) {
-      try { await w.runEpoch(epoch); } catch (e) { w.state.lastError = String((e as Error)?.message ?? e).slice(0, 300); w.save(); log(`epoch ${epoch} failed: ${w.state.lastError}`); }
+      try { await w.runEpoch(epoch); } catch (e) {
+        w.state.lastError = String((e as Error)?.message ?? e).slice(0, 300); w.save(); log(`epoch ${epoch} failed: ${w.state.lastError}`);
+        await w.writeFailed(epoch, w.state.lastError.slice(0, 160));
+      }
     }
+    try { await w.dailySummary(); } catch (e) { log(`daily summary failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`); }
     try { await w.pollCutoffs(); } catch (e) { log(`cutoff poll failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`); }
   };
   await tick();

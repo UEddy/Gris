@@ -3,12 +3,12 @@
 export type Alert = { at: string; kind: string; text: string };
 export type AlertSink = (a: Alert) => Promise<void>;
 
-export function telegramSink(env: NodeJS.ProcessEnv = process.env, f: typeof fetch = fetch): AlertSink | null {
+export function telegramSink(env: NodeJS.ProcessEnv = process.env, f: typeof fetch = fetch, api = 'https://api.telegram.org'): AlertSink | null {
   const token = env.TELEGRAM_BOT_TOKEN, chat = env.TELEGRAM_CHAT_ID;
   if (!token || !chat) return null;
   return async (a) => {
     try {
-      const r = await f(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      const r = await f(`${api}/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ chat_id: chat, text: `Gris: ${a.text}`, disable_web_page_preview: true }), signal: AbortSignal.timeout(15000) });
       if (!r.ok) console.error(`telegram: HTTP ${r.status}`);
     } catch { console.error('telegram: request failed'); }

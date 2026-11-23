@@ -94,7 +94,7 @@ The listing, repair and message logic is the official TapeRelay and TapeStore co
 | Part | Where | What it does |
 |---|---|---|
 | Dashboard | `src/web`, `web/` | Network map with "what if a node goes down", the share-link checker, coverage map, countdowns, node scorecards, alerts. Runs every check in the browser, without a key. 150 KB, 9 on-chain transactions on DeWEB. |
-| Watcher | `src/watcher`, `deploy/` | Every epoch: keyless checks, the verdict, one batch to the scorecard. Watches the registry for forced cutoffs. Telegram alerts. Dry run by default; systemd unit for my droplet. |
+| Watcher | `src/watcher`, `deploy/` | Every epoch: keyless checks, the verdict, one batch to the scorecard. Watches the registry for forced cutoffs. Telegram alerts to me: a failed or missed epoch, a relay degraded or down, gas below 0.002 OKB, and a daily 09:00 Lagos summary (tested on a fork with `npm run fork:selfalerts`). Dry run by default; systemd unit for my droplet. |
 | Scorecard | `contracts/` | One record per node per epoch. The grade is computed on chain by the taped-out verdict circuit. |
 | Gris Action | `action/` | Record checks in the owner's own CI, with the owner's key in the owner's secrets. |
 
@@ -124,7 +124,7 @@ Watcher dry run against a local fork (see `contracts/README.md` for the fork):
 ## Tests
 
 ```bash
-npm test          # 61 tests: engine, CLI, watcher, Action and the signed features, against fake nodes holding real files built by the TapeRelay client library
+npm test          # 67 tests: engine, CLI, watcher, Action and the signed features, against fake nodes holding real files built by the TapeRelay client library
 npm run typecheck
 ```
 
