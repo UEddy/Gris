@@ -1,0 +1,29 @@
+{
+  "name": "gris",
+  "version": "0.1.0",
+  "description": "Gris: the availability layer for decentralized storage.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "bin": {
+    "gris": "./bin/gris.mjs"
+  },
+  "scripts": {
+    "gris": "tsx src/cli/main.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@noble/hashes": "2.4.0",
+    "@taperelay/client": "0.1.0-test.132",
+    "@tapestore/client": "0.1.0-test.132",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2"
+  }
+}

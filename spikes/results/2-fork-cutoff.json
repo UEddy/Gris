@@ -1,0 +1,180 @@
+{
+  "eventTopics": {
+    "0xcefdf73d31c70d7c3a7dae80e74e9b97540d5f47760db2f842412c8b56d1b2a3": "emitted by proposeCutoff",
+    "0xcd7decf0fedd64da4395380ff69a625824045da4cba30996732540c51e11856f": "emitted by executeCutoff and by declareExit",
+    "0x924e72092bee223806d810bc56e73200bb89ee2331d97bd81da8d41df72104ee": "emitted by executeCutoff",
+    "0xb1f49a15240363ee016b7dc147eeff446ecda00ff110738d9aa37b38d7defea0": "emitted by cancelCutoff"
+  },
+  "ranAt": "2026-11-23T05:29:37.381Z",
+  "forkBlock": 76642674,
+  "hardhat": "2.29.2",
+  "registry": "0x7f344d6e34803efc9e78189528e1438de68c9b3e",
+  "arbiter": "0xb3d85b42a045c1a88d800cad0f55d2566a4d3138",
+  "random": "0xb9ac17e06540057b603d0e97f80e1a2d97387dec",
+  "operator": 1,
+  "before": {
+    "stake": {
+      "stake": "1",
+      "status": "active",
+      "frozenUntil": 0,
+      "exitAt": 0
+    },
+    "inGoodStanding": true,
+    "cutoff": {
+      "proposedAt": 0,
+      "executableAt": 0,
+      "open": false,
+      "evidence": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "blockTime": 1795411711
+  },
+  "opened": {
+    "cutoff": {
+      "proposedAt": 1795411730,
+      "executableAt": 1795670930,
+      "open": true,
+      "evidence": "0x1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "inGoodStanding": true,
+    "stake": {
+      "stake": "1",
+      "status": "active",
+      "frozenUntil": 0,
+      "exitAt": 0
+    },
+    "blockTime": 1795411730
+  },
+  "delaySeconds": 259200,
+  "steps": [
+    {
+      "label": "arbiter proposes a cutoff on operator 1",
+      "from": "0xb3d85b42a045c1a88d800cad0f55d2566a4d3138",
+      "ok": true,
+      "logs": [
+        {
+          "topic0": "0xcefdf73d31c70d7c3a7dae80e74e9b97540d5f47760db2f842412c8b56d1b2a3",
+          "topics": [
+            "0x0000000000000000000000000000000000000000000000000000000000000001"
+          ],
+          "data": "0x1111111111111111111111111111111111111111111111111111111111111111000000000000000000000000000000000000000000000000000000006b03cf12000000000000000000000000000000000000000000000000000000006b07c392"
+        }
+      ]
+    },
+    {
+      "label": "random address executes while open, before the delay",
+      "from": "0xb9ac17e06540057b603d0e97f80e1a2d97387dec",
+      "ok": false,
+      "revert": "ccb665a6",
+      "revertName": "NotArbiter()",
+      "message": "VM Exception while processing transaction: reverted with an unrecognized custom error (return data: 0xccb665a6)"
+    },
+    {
+      "label": "arbiter executes while open, before the delay",
+      "from": "0xb3d85b42a045c1a88d800cad0f55d2566a4d3138",
+      "ok": false,
+      "revert": "085de625",
+      "revertName": "TooEarly()",
+      "message": "VM Exception while processing transaction: reverted with an unrecognized custom error (return data: 0x085de625)"
+    },
+    {
+      "label": "random address executes after the delay",
+      "from": "0xb9ac17e06540057b603d0e97f80e1a2d97387dec",
+      "ok": false,
+      "revert": "ccb665a6",
+      "revertName": "NotArbiter()",
+      "message": "VM Exception while processing transaction: reverted with an unrecognized custom error (return data: 0xccb665a6)"
+    },
+    {
+      "label": "operator 1's own staker executes after the delay",
+      "from": "0x571d447f4f24688ec35ccf07f1d6993655f6af15",
+      "ok": false,
+      "revert": "ccb665a6",
+      "revertName": "NotArbiter()",
+      "message": "VM Exception while processing transaction: reverted with an unrecognized custom error (return data: 0xccb665a6)"
+    },
+    {
+      "label": "arbiter executes after the delay",
+      "from": "0xb3d85b42a045c1a88d800cad0f55d2566a4d3138",
+      "ok": true,
+      "logs": [
+        {
+          "topic0": "0xcd7decf0fedd64da4395380ff69a625824045da4cba30996732540c51e11856f",
+          "topics": [
+            "0x0000000000000000000000000000000000000000000000000000000000000001"
+          ],
+          "data": "0x0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000006b03cf12"
+        },
+        {
+          "topic0": "0x924e72092bee223806d810bc56e73200bb89ee2331d97bd81da8d41df72104ee",
+          "topics": [
+            "0x0000000000000000000000000000000000000000000000000000000000000001"
+          ],
+          "data": "0x000000000000000000000000000000000000000000000000000000006b03cf12"
+        }
+      ]
+    },
+    {
+      "label": "random address cancels an open cutoff",
+      "from": "0xb9ac17e06540057b603d0e97f80e1a2d97387dec",
+      "ok": false,
+      "revert": "ccb665a6",
+      "revertName": "NotArbiter()",
+      "message": "VM Exception while processing transaction: reverted with an unrecognized custom error (return data: 0xccb665a6)"
+    },
+    {
+      "label": "operator 1's staker cancels an open cutoff",
+      "from": "0x571d447f4f24688ec35ccf07f1d6993655f6af15",
+      "ok": false,
+      "revert": "ccb665a6",
+      "revertName": "NotArbiter()",
+      "message": "VM Exception while processing transaction: reverted with an unrecognized custom error (return data: 0xccb665a6)"
+    },
+    {
+      "label": "arbiter cancels an open cutoff",
+      "from": "0xb3d85b42a045c1a88d800cad0f55d2566a4d3138",
+      "ok": true,
+      "logs": [
+        {
+          "topic0": "0xb1f49a15240363ee016b7dc147eeff446ecda00ff110738d9aa37b38d7defea0",
+          "topics": [
+            "0x0000000000000000000000000000000000000000000000000000000000000001"
+          ],
+          "data": "0x"
+        }
+      ]
+    }
+  ],
+  "afterExecute": {
+    "stake": {
+      "stake": "1",
+      "status": "exiting",
+      "frozenUntil": 0,
+      "exitAt": 1795411730
+    },
+    "inGoodStanding": false,
+    "cutoff": {
+      "proposedAt": 1795411730,
+      "executableAt": 1795670930,
+      "open": false,
+      "evidence": "0x1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  },
+  "afterCancel": {
+    "stake": {
+      "stake": "1",
+      "status": "active",
+      "frozenUntil": 0,
+      "exitAt": 0
+    },
+    "inGoodStanding": true,
+    "cutoff": {
+      "proposedAt": 1795411730,
+      "executableAt": 1795670930,
+      "open": false,
+      "evidence": "0x1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  },
+  "proposeOk": true,
+  "executeOk": true,
+  "cancelOk": true
+}

@@ -1,0 +1,447 @@
+{
+  "at": "2026-11-23T05:25:34.921Z",
+  "processors": 442,
+  "circuits": 12141,
+  "openedContainers": 160,
+  "sites": 110,
+  "taperelay": [
+    {
+      "circuit": "1.2.0",
+      "container": "0xe2e5ffd861c8a0b50ce21a7bcbdd6bb5aac250ab",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay5.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "105.2.0",
+      "container": "0x2895adec1727c9df2dfb69d4f492dbdead3d55cb",
+      "servers": [
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay3.taperelay.com",
+        "relay5.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1.2.2",
+      "container": "0xfe3218367d05c32654cf9b60c82c39c2bef448f2",
+      "servers": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay2.taperelay.com",
+        "relay5.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1.2.168",
+      "container": "0xf053f07efcc2ade76d35dfbb6ed7c0f8eb976d35",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay3.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1.2.179",
+      "container": "0x993d964a890122552a2c9bd950d974de823a15c7",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay4.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1.2.245",
+      "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay3.taperelay.com",
+        "relay4.taperelay.com",
+        "relay5.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "152.2.265",
+      "container": "0xc94440dfc3008d585e0afec5327d66b95fa346e9",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay4.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1388.2.265",
+      "container": "0xc2890e5cbbe1b9303680dfc3caf84a1ad3f90b38",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1389.2.265",
+      "container": "0xdd73105768d4a92a91f3fc750d30cd101ef9a5f6",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay3.taperelay.com",
+        "relay5.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1390.2.265",
+      "container": "0xb3279da2d094a0b70c553cdb66c623da74627e53",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay4.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1392.2.265",
+      "container": "0x7521803a9bc6eb905c6ca03e7b31fa7a57e49417",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay5.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1393.2.265",
+      "container": "0x3cc011df0eb454dc9bdffc54ea7b99dc8dd08e9f",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay4.taperelay.com",
+        "relay5.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1394.2.265",
+      "container": "0xbae543dcf53d9b21aa7e4246067efa8d66ad2432",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay3.taperelay.com",
+        "relay4.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1395.2.265",
+      "container": "0x33fbe63ba2a6a2097e927de2deeaef962b4c9662",
+      "servers": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay2.taperelay.com",
+        "relay3.taperelay.com",
+        "relay4.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1396.2.265",
+      "container": "0x4a8f7f5793c8cf1ad6b52b380a528c779a2b6a17",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay3.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1397.2.265",
+      "container": "0xde523b146b1ab62da929aa91e29ae233bffccfe6",
+      "servers": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay2.taperelay.com",
+        "relay3.taperelay.com",
+        "relay4.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1398.2.265",
+      "container": "0xaddb39f69f1998103644aaf735af2da015ba5566",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1399.2.265",
+      "container": "0x0cf9ed61463d4ad26ec2d0d2f68f68b1a21c5390",
+      "servers": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay2.taperelay.com",
+        "relay3.taperelay.com",
+        "relay5.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1400.2.265",
+      "container": "0x4e209780b164abc33acc1b7b3fa9e91b15f032e7",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay3.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "43.2.287",
+      "container": "0xbbad62c7b68dea03b265b0f4a9bc053198a467bd",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay3.taperelay.com",
+        "relay4.taperelay.com",
+        "relay5.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "303.2.323",
+      "container": "0x749072070c0c3cbee929341aa6ecf46ccd123681",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay3.taperelay.com",
+        "relay4.taperelay.com",
+        "relay5.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1.2.333",
+      "container": "0xcfc8381f969df389310d82f59762b12f16b29932",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay3.taperelay.com",
+        "relay4.taperelay.com",
+        "relay5.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1.2.420",
+      "container": "0xc1e190161ff9af43a26a38c7fa72b74a89e00ec3",
+      "servers": [
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay3.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "2.2.420",
+      "container": "0x8d9f94b201f4d99fa455a0d22631c3539c01bb31",
+      "servers": [
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay3.taperelay.com"
+      ]
+    },
+    {
+      "circuit": "1.2.429",
+      "container": "0xe16c8639e6fdad840a1b08edf8033b093b416b91",
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ],
+      "nodes": [
+        "relay1.taperelay.com",
+        "relay2.taperelay.com",
+        "relay3.taperelay.com"
+      ]
+    }
+  ],
+  "nodeUse": {
+    "relay1.taperelay.com": 20,
+    "relay2.taperelay.com": 19,
+    "relay5.taperelay.com": 11,
+    "relay3.taperelay.com": 16,
+    "relay4.taperelay.com": 11
+  },
+  "soleNode": {
+    "relay1.taperelay.com": [
+      "1388.2.265",
+      "1398.2.265"
+    ]
+  }
+}

@@ -417,3 +417,51 @@ What can be enumerated:
    - the evidence field accepts any 32 bytes, even zeros.
    Suggested wording for the spec row: "Cutoffs are decided by one 3-of-5 multisig and the evidence field is unchecked; there is no public, independent record a cutoff could point to." Gris's on-chain epoch records could be that record. That last part is my pitch, not a fact about TapeRelay.
 5. Phase 2 test to add: a local fork (anvil, free) to run propose then execute and see whether execute is arbiter-only, and the real cutoff delay.
+
+## Phase 2 (2026-11-23): forced cutoff on a local fork
+
+- Script: `fork/fork-test.mjs`. Result: `results/2-fork-cutoff.json`.
+- Tool: Hardhat 2.29.2, its in-process network forked from `https://rpc.xlayer.tech` at block 76,642,590.
+- Free, and nothing reaches the real chain. On the fork, Hardhat lets the test send as the arbiter Safe without its keys.
+- I first tried Foundry's anvil, but running a downloaded binary was blocked in my environment. Hardhat comes from npm with a pinned version.
+- Hardhat's newest release is 3.22.0. I used the 2.x line (2.29.2, released 2026-11-11) because its forking setup for a chain it does not know (chain 196) is simple and documented.
+
+| Step | Caller | Result |
+|---|---|---|
+| propose a cutoff on operator 1 | arbiter Safe | succeeds |
+| execute while open, before the delay | random address | NotArbiter() |
+| execute while open, before the delay | arbiter | TooEarly() (0x085de625, exact keccak match) |
+| execute after the delay | random address | NotArbiter() |
+| execute after the delay | operator 1's own staker | NotArbiter() |
+| execute after the delay | arbiter | succeeds |
+| cancel an open cutoff (from a snapshot taken before execute) | random address | NotArbiter() |
+| cancel an open cutoff | operator 1's staker | NotArbiter() |
+| cancel an open cutoff | arbiter | succeeds |
+
+What this settles:
+
+- **Execute and cancel are arbiter-only, even while a cutoff is open.** Verified on the fork; this was inferred in Phase 1b.
+- **The real delay is 3 days**: `getCutoff` returns `executableAt - proposedAt = 259200` seconds.
+- **Proposing changes nothing yet.** While a cutoff is open, the operator stays `active` and `inGoodStanding` stays true.
+- **Executing pushes the operator out.**
+  - Status becomes `exiting`, and `inGoodStanding` becomes false.
+  - `exitAt` is set to the moment the cutoff was proposed, so the exit is already due.
+  - The stake (1 unit) is not taken.
+  - It emits the same event topic as `declareExit` (`0xcd7decf0…`), plus `0x924e7209…`.
+- **Cancelling restores everything.** The operator is `active` and `inGoodStanding` again.
+
+Event topics a watcher can follow on mainnet (names unknown):
+
+| Topic | Emitted by |
+|---|---|
+| `0xcefdf73d…` | propose |
+| `0x924e7209…` (with `0xcd7decf0…`) | execute |
+| `0xb1f49a15…` | cancel |
+
+The full topics are in the result file.
+
+What it means for Gris:
+
+- A cutoff gives a 3-day public warning on chain before a node is pushed out.
+- After that, every circuit on that node depends on its other nodes. The network map shows which ones: today 2 circuits name relay1 alone.
+- Alerting on a proposed cutoff is a cheap, keyless feature for the watcher, and fits the spec's "warn well before" promise.

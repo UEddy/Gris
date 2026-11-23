@@ -1,0 +1,12 @@
+{
+  "name": "gris-fork-test",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fork": "node fork-test.mjs"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.4.0",
+    "hardhat": "2.29.2"
+  }
+}
