@@ -9,7 +9,8 @@
 // Local (WSL Ubuntu), from the repo root:
 //   node scripts/after-mainnet.mjs --dry-run      shows every change, writes nothing
 //   node scripts/after-mainnet.mjs                writes the changes
-// Options: --deployment <file> (default contracts/deployments/196.json), --offline, --rpc <url>
+// Options: --deployment <file> (default contracts/deployments/196.json), --offline, --rpc <url>,
+//          --gris-circuit <id>.2.<processor index> (Gris's circuit, printed by check.sh processor; sets it in the dashboard)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -48,6 +49,7 @@ export function plan(files, d) {
   const cfg = JSON.parse(files['web/config.json']);
   cfg.scorecard = d.scorecard;
   cfg.scorecardRpc = null;
+  if (d.grisCircuit) cfg.grisCircuit = d.grisCircuit;
   out.push({ file: 'web/config.json', before: files['web/config.json'], after: JSON.stringify(cfg, null, 2) + '\n' });
 
   const readme = files['README.md'];
@@ -109,6 +111,8 @@ async function main(argv) {
   const depFile = opt('--deployment') ?? 'contracts/deployments/196.json';
   if (!existsSync(join(root, depFile))) throw new Error(`${depFile} not found. It is written by the scorecard step of docs/mainnet-steps.md.`);
   const d = readDeployment(readFileSync(join(root, depFile), 'utf8'));
+  const gc = opt('--gris-circuit');
+  if (gc !== undefined) { if (!/^[1-9][0-9]*\.2\.[0-9]+$/.test(gc)) throw new Error('--gris-circuit must look like <circuit id>.2.<processor index>, for example 1.2.443'); d.grisCircuit = gc; }
   if (!argv.includes('--offline')) { await checkOnChain(opt('--rpc') ?? 'https://rpc.xlayer.tech', d); console.log('ok    the scorecard on X Layer matches the deployment file'); }
   const names = ['web/config.json', 'README.md', 'docs/submission.md'];
   const files = Object.fromEntries(names.map((n) => [n, readFileSync(join(root, n), 'utf8')]));

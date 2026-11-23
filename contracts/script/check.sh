@@ -7,6 +7,7 @@
 #   ./script/check.sh circuit   <circuits> <tx hash>         after step 3: the circuit id and its shape
 #   ./script/check.sh scorecard <scorecard>                  after step 4: what the scorecard points at
 #   ./script/check.sh watcher   <scorecard>                  after step 5: the watcher's balance and latest records
+#   ./script/check.sh deweb     <circuits> <id>              after the DeWEB steps: container open, every file on chain matches dist/
 # XLAYER_RPC overrides the RPC (default https://rpc.xlayer.tech). FOUNDRY_BIN points at a folder holding cast.
 set -euo pipefail
 cast="${FOUNDRY_BIN:+$FOUNDRY_BIN/}cast"
@@ -75,6 +76,12 @@ for t,r in zip(d["transactions"],d["receipts"]):
     name=$("$cast" call --rpc-url "$RPC" "$circuits" "name()(string)" 2>/dev/null || echo '?')
     sym=$("$cast" call --rpc-url "$RPC" "$circuits" "symbol()(string)" 2>/dev/null || echo '?')
     [ "$name $sym" = '"Gris" "GRIS"' ] && ok "processor name Gris, symbol GRIS" || bad "name/symbol are $name $sym"
+    n=$("$cast" call --rpc-url "$RPC" $FACTORY "cpuCount()(uint256)" | awk '{print $1}'); idx=""
+    for i in $(seq $((n - 1)) -1 $((n > 30 ? n - 30 : 0))); do
+      a=$("$cast" call --rpc-url "$RPC" $FACTORY "cpus(uint256)(address)" "$i" | lower)
+      [ "$a" = "$circuits" ] && { idx=$i; break; }
+    done
+    [ -n "$idx" ] && echo "  processor index:      $idx      <- Gris's circuit name is <CIRCUIT_ID>.2.$idx (CIRCUIT_ID from step 3)" || echo "  processor index: not found in the last 30 processors"
     ;;
   circuit)
     circuits=$2 tx=$3; receipt_or_die "$tx"
@@ -112,6 +119,19 @@ for t,r in zip(d["transactions"],d["receipts"]):
       echo "  ${p%%:*}: $r     (epoch, bits, state, verdict 0=healthy 1=degraded 2=down, checked, ok, ms, writtenAt)"
     done
     [ "$n" -gt 0 ] && ok "the watcher is writing" || bad "no batch written yet"
+    ;;
+  deweb)
+    circuits=$2 id=$3
+    OPENER=0x536adD8F30f03b69f6fbF29d425A816A0dC50106; REG=0xd6EFb7adCc9c83dC4924Ad56f6a8E4e969b9ADB6
+    [ "$("$cast" call --rpc-url "$RPC" $OPENER "isOpened(address,uint256)(bool)" "$circuits" "$id")" = true ] && ok "the container is open" || { bad "the container is not open"; exit 1; }
+    c=$("$cast" call --rpc-url "$RPC" $OPENER "accountOf(address,uint256)(address)" "$circuits" "$id"); echo "  container: $c"
+    for pair in index.html:../dist/web/index.html app.css:../dist/web/app.css app.js:../dist/web/app.js config.json:../dist/web/config.json network.json:../dist/web/network.json .well-known/taperelay.json:../dist/deweb/taperelay.json; do
+      path=${pair%%:*} local=${pair#*:}
+      [ -f "$local" ] || { echo "  skip  $path (no local $local)"; continue; }
+      info=$("$cast" call --rpc-url "$RPC" $REG "fileInfo(address,string)(uint256,string,bytes32,uint256,uint256)" "$c" "$path" | tr '\n' ' ')
+      want=$(sha256sum "$local" | cut -c1-64)
+      echo "$info" | grep -q "0x$want" && ok "$path on chain matches $local" || bad "$path on chain does not match $local"
+    done
     ;;
   *) sed -n 2,9p "$0"; exit 1 ;;
 esac
