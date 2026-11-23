@@ -13,6 +13,7 @@ import { parseInput } from '../engine/inputs.ts';
 import { fromManifest, fromShareLink, nodesOf } from '../engine/node-deps.ts';
 import { nodeInfo } from '../engine/http.ts';
 import { httpRpc, XLAYER_RPC } from '../engine/chain.ts';
+import { relaySinkFromEnv } from './relay-alerts.ts';
 import type { FileReport } from '../engine/types.ts';
 import { buildBatch, epochOf, evidenceOf, gapsBetween, type NodeObservation } from './epoch.ts';
 import { pollCutoffs, cutoffMessage } from './cutoff.ts';
@@ -70,8 +71,11 @@ export class Watcher {
     this.logPath = join(cfg.dataDir, cfg.mode === 'mainnet' ? 'epochs.jsonl' : 'epochs-dry-run.jsonl');
     this.state = existsSync(this.statePath) ? { ...EMPTY, ...JSON.parse(readFileSync(this.statePath, 'utf8')) } : { ...EMPTY };
     const tg = telegramSink(env);
-    this.sinks = [async (a) => appendLog(join(cfg.dataDir, 'alerts.jsonl'), a), ...(tg ? [tg] : [])];
+    // Circuit-message alerts to subscribed owners: only when SIGNED_FEATURES is on and Gris's keys are in the env file.
+    this.relay = relaySinkFromEnv(env, httpRpc(cfg.mainnetRpc), (line) => log(line));
+    this.sinks = [async (a) => appendLog(join(cfg.dataDir, 'alerts.jsonl'), a), ...(tg ? [tg] : []), ...(this.relay ? [this.relay] : [])];
   }
+  relay: ReturnType<typeof relaySinkFromEnv>;
   save() { writeFileSync(this.statePath, JSON.stringify(this.state, null, 2) + '\n'); }
   async alert(kind: string, text: string) {
     const a = { at: new Date().toISOString(), kind, text };
@@ -85,6 +89,7 @@ export class Watcher {
 
   async runEpoch(epoch: number): Promise<{ write: WriteResult; reports: FileReport[] }> {
     const startedAt = new Date().toISOString();
+    if (this.relay) { try { log(`${await this.relay.refresh()} subscribed owner(s)`); } catch (e) { log(`reading subscriptions failed: ${(e as { code?: string }).code ?? 'error'}`); } }
     // Gaps first, so the log says honestly which epochs were missed and why.
     const gap = gapsBetween(this.state.lastEpoch, epoch);
     if (gap) {

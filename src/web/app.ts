@@ -8,9 +8,9 @@ import { hostOf } from '../engine/http.ts';
 import type { CellState, FileReport } from '../engine/types.ts';
 import { browserReaders, browserRpc, historyOf, nodeInfoBrowser, paidOf, scorecardInfo, standingOf, type ScoreRecord, type Standing } from './readers.ts';
 import { networkMap } from '../engine/network.ts';
-import { repairMissing } from './owner.ts';
+import { SIGNED_FEATURES } from '../signed/flag.ts';
 
-type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string };
+type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null };
 type MapData = { at: string; processors: number; circuits: number; taperelay: Array<{ circuit: string; nodes: string[]; title?: string | null }> };
 type NodeLive = { host: string; ok: boolean; ms: number; operatorId: string | null; standing: Standing | null };
 
@@ -216,7 +216,8 @@ function repairBlock(r: FileReport) {
   return `<section class="section"><div class="head"><h2>Repair</h2></div>
     <p style="margin:0 0 6px;font-size:17px">Restore ${bad.map((b) => short(b.host)).join(' and ')} ${src ? `from ${short(src.host)}, which still has every block` : 'once a node with every block is found'}.</p>
     <p class="muted" style="margin:0">Repair asks the node to re-record bytes it still holds, then copies what is missing. No fee and no transaction: the proof is the nodes' own answers.</p>
-    <div class="actions"><button class="btn primary" data-act="repair" disabled>Repair with my signature</button><span class="why" style="align-self:center">Turns on with signed checks. Only the app's owner can sign.</span></div></section>`;
+    <div class="actions"><button class="btn primary" data-act="repair" ${SIGNED_FEATURES ? '' : 'disabled'}>Repair with my signature</button><span class="why" style="align-self:center">${SIGNED_FEATURES ? 'Only the app\'s owner can sign. Your key stays in your wallet.' : 'Turns on with signed checks. Only the app\'s owner can sign.'}</span></div>
+    <div class="signed-out" data-out="repair"></div></section>`;
 }
 
 // ---------- nodes (scorecard) ----------
@@ -307,7 +308,8 @@ function viewAlerts() {
     <div class="msg2">Also sent to Telegram. Gas-free, encrypted to your app.</div></div></div>
   </div>
   <section class="section"><div class="head"><h2>Live right now</h2><span class="faint">TapeRelay registry, read without a key</span></div>${liveLine}
-    <div class="actions"><button class="btn primary" disabled>Subscribe with my signature</button><span class="why" style="align-self:center">Alerts to your app and to Telegram turn on with signed checks.</span></div></section>`;
+    <div class="actions"><button class="btn primary" data-act="subscribe" ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}>Subscribe with my signature</button><span class="why" style="align-self:center">${SIGNED_FEATURES ? 'Check a link first, then subscribe: one signature, sent as a sealed message from your app.' : 'Alerts to your app and to Telegram turn on with signed checks.'}</span></div>
+    <div class="signed-out" data-out="subscribe"></div></section>`;
 }
 
 // ---------- states gallery ----------
@@ -407,7 +409,7 @@ document.addEventListener('click', (e) => {
   const a = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
   if (a === 'example') { location.hash = '#/check'; void runCheck(S.cfg.example); }
   if (a === 'recount') void recount();
-  if (a === 'repair') void repairMissing().catch(() => {});
+  if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, gris: S.cfg.grisCircuit, short, esc }));
 });
 document.addEventListener('submit', (e) => {
   const f = e.target as HTMLFormElement;

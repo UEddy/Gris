@@ -58,7 +58,25 @@ Options for `check`: `--all-nodes` (also look on all five official nodes), `--sa
 
 1. A share link (keyless). The link carries the file key, so Gris can open the index and list every block without downloading the blocks.
 2. A public manifest hash (keyless).
-3. The owner's signed listing. Only the owner can show which objects are recorded on each node. Gris never holds the key: the listing is signed in the owner's browser or in the owner's own CI. In the code it sits behind one interface (`src/engine/listing.ts`) until my keyed tests land.
+3. The owner's signed listing. Only the owner can show which objects are recorded on each node. Gris never holds the key: the listing is signed in the owner's browser or in the owner's own CI. In the code it sits behind one interface (`src/engine/listing.ts`); the signed version is built and switched off (see below).
+
+## Signed features (built, switched off)
+
+Four features need a signature, so they sit behind one switch, `SIGNED_FEATURES` in `src/signed/flag.ts`. It stays `false` until my keyed spikes confirm how the real nodes behave:
+
+| Feature | What it does | Confirmed by |
+|---|---|---|
+| Owner listing | Asks each node which of a file's blocks are recorded under the app. Read only. | spikes 3 to 5 |
+| One-click repair | Claims back blocks a node still holds, copies the rest from a node that has them, then lists again. | spikes 3 to 5 |
+| Subscribe with my signature | The owner signs a sealed circuit message to Gris naming the files to watch (hashes only, never a file key). | spikes 6 to 8 |
+| Alerts as circuit messages | The watcher sends each alert as a sealed TapeRelay message from Gris's circuit to the subscribed app. | spike 8 |
+
+How the keys stay safe:
+- The owner's key never leaves their wallet. The wallet signs one short session (15 minutes, only the scopes needed), and the session key lives only in the page's memory until the action ends.
+- Signed requests go straight from the page to the app's own TapeRelay nodes. Gris has no server.
+- Gris's own developer key is used only by the watcher, from its root-only env file.
+
+The listing, repair and message logic is the official TapeRelay and TapeStore code, unchanged. The tests (`test/signed.test.ts`) run it against an in-memory mock of the nodes. While the switch is off, the build leaves all of this code out of the dashboard, and the buttons are disabled previews.
 
 ## The parts
 
