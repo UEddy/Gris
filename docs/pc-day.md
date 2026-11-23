@@ -57,9 +57,15 @@ From `docs/deweb-steps.md`:
 - [ ] Step 2: publish the dashboard (9 transactions). Open `https://<id>-2-<index>.tapekit.org/` and check the Nodes page shows the mainnet scorecard. **15 min**
 - [ ] Put the DeWEB link in `docs/submission.md` and the README. Commit. **3 min**
 
-## Block 3. Keyed spikes 3 to 8 (about 1.5 hours, Nov 25 to 27)
+## Block 3. Keyed spikes 3 to 8 (about 2 hours over two hourly windows, Nov 25 to 27)
 
 From `spikes/FINDINGS.md`, "How to run". I run them on Gris's own circuit, so no second circuit or fee is needed.
+
+> **Spike guard (`spikes/src/guard.ts`).** Spikes 3 to 8 only ever touch their own throwaway test files, never a file the watcher grades.
+> - Before any release, repair or cleanup, spike 3 to 5 compares every object hash it is about to touch with the watched set: every object of every file in `config/targets.json`, the list the watcher reads. Any overlap, or a watched set it cannot build, stops the spike before anything is touched.
+> - Spike 8 refuses to message any circuit but its own.
+> - Every spike from 3 to 8 refuses to start outside minutes 05 to 40 of the hour (UTC). The watcher writes at the top of each hour, so nothing a spike does can fall inside an epoch's checks and show up as a degraded record.
+> - `npm run guard` shows the watched set and the clock, without a key.
 
 - [ ] Before spikes 3 to 5:
   - publish a nodes-only discovery file. This is DeWEB step 3 with `--no-key` instead of `--box-key`. It costs gas only;
@@ -67,8 +73,15 @@ From `spikes/FINDINGS.md`, "How to run". I run them on Gris's own circuit, so no
   - put it in `spikes/.env` (git-ignored).
 
   **15 min**
-- [ ] `cd spikes && npm ci --ignore-scripts && npm run keyless` (6 and 7, and the keyless checks again). **5 min**
-- [ ] `npm run 03 -- --cleanup` (release, repair and record listing: spikes 3 to 5). **15 min**
+- [ ] `cd spikes && npm ci --ignore-scripts && npm run guard`. It must list the watched hashes (6 today). **3 min**
+- [ ] **Window 1** (in one hour):
+  1. Wait until the watcher's log shows this hour's `write mainnet success`: `journalctl -u gris-watcher -n 5 --no-pager` on the droplet.
+  2. Between minute 05 and 40, run in this order:
+     - `npm run 06 && npm run 07` (read only, about 1 min);
+     - `npm run 03 -- --cleanup` (release, repair and listing on the test file, about 5 min).
+
+  **15 min**
+- [ ] After the next hour's epoch, `./script/check.sh watcher <scorecard>` must show all five relays with verdict 0 (healthy). If one is not, I stop and look before spike 8. **5 min**
 - [ ] Before spike 8:
   - add "send messages" and "receive messages" to the key;
   - set the encryption key on the console's Keys page;
@@ -76,7 +89,7 @@ From `spikes/FINDINGS.md`, "How to run". I run them on Gris's own circuit, so no
   - put `TAPERELAY_RECOVERY` in `spikes/.env`.
 
   **15 min**
-- [ ] `npm run 08` (circuit messages). **10 min**
+- [ ] **Window 2** (a later hour, between minute 05 and 40): `npm run 08` (messages to Gris's own inbox only, about 1 min). Then check the next epoch again, as above. **10 min**
 - [ ] Send me the results in `spikes/results/local/` (they hold no key). I update FINDINGS and the code to match. **5 min**
 - [ ] Revoke the spike developer key in the console, and delete `spikes/.env` and the `.trkb` file. **5 min**
 

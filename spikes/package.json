@@ -28,6 +28,7 @@
     "typecheck": "tsc -p .",
     "1b:01": "tsx 1b/01-cutoff.ts",
     "1b:02": "tsx 1b/02-public-files.ts",
-    "1b:03": "tsx 1b/03-census.ts"
+    "1b:03": "tsx 1b/03-census.ts",
+    "guard": "tsx src/guard-check.ts"
   }
 }

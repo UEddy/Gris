@@ -14,8 +14,12 @@ import { randomBytes } from 'node:crypto';
 import { createTapeStore, checkReplicas, repairReplicas } from '@tapestore/client';
 import { fileObjects, developerKeyAuth } from '@taperelay/client';
 import { probe, report, requireDeveloperKey, sha256hex, type Check } from './lib.ts';
+import { watchedSet, assertNotWatched, assertQuietWindow } from './guard.ts';
 
 const key = requireDeveloperKey('"store and read files" and "delete files"');
+// The guard runs before anything is uploaded: quiet part of the hour, and the watched set is known.
+assertQuietWindow();
+const watched = await watchedSet();
 const args = process.argv.slice(2);
 const cleanup = args.includes('--cleanup');
 const targetArg = args.includes('--target') ? args[args.indexOf('--target') + 1] : undefined;
@@ -46,6 +50,8 @@ const bytes = new Uint8Array(randomBytes(2.5 * 1024 * 1024));
 const up = await store.upload(bytes, { name: `gris-spike-${Date.now()}.bin`, contentType: 'application/octet-stream' });
 const settled = await up.settled;
 const objects: string[] = await fileObjects(c, servers, 'manifest', up.manifest);
+// Only this run's own random test file may be released, repaired or removed below.
+assertNotWatched(watched, [up.manifest, ...objects], 'release, repair and cleanup of the test file');
 log.upload = { manifest: up.manifest, size: up.size, objects, settled };
 console.log(`uploaded ${up.manifest} (${objects.length} objects)`);
 

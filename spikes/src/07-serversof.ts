@@ -4,6 +4,10 @@
 import { createKernel, serversOf, readDiscovery, normalizeCircuitInput, chainOf } from '@taperelay/client';
 import { report, type Check } from './lib.ts';
 import { XLAYER, call, plain } from './chain.ts';
+import { assertQuietWindow } from './guard.ts';
+
+// Guard: while the watcher is live, even read-only probes run only in the quiet part of the hour.
+assertQuietWindow();
 
 const circuits = process.argv.length > 2 ? process.argv.slice(2) : ['1.2.0', '999999.2.0'];
 const kernel = createKernel();

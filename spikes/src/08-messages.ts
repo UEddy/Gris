@@ -16,6 +16,7 @@ import {
   makeNotice, sealNoticeBody, signNotice, submitNotice, deliveryStatus, pullInbox, verifyPulled, openNoticeBody, markRead,
 } from '@taperelay/client';
 import { report, requireDeveloperKey, type Check } from './lib.ts';
+import { assertQuietWindow, assertSelfOnly } from './guard.ts';
 
 const key = requireDeveloperKey('"send messages" and "receive messages"');
 if (!process.env.TAPERELAY_RECOVERY) { console.error('spikes/.env needs TAPERELAY_RECOVERY (the recovery code from setting the encryption key).'); process.exit(1); }
@@ -27,6 +28,9 @@ const auth = developerKeyAuth(key);
 const servers = serversOfKey(key);
 const to = normalizeCircuitInput(args.includes('--to') ? args[args.indexOf('--to') + 1] : auth.account);
 const now = () => Math.floor(Date.now() / 1000);
+// Guard: quiet part of the hour, and messages only to this circuit's own inbox. Spike 8 touches no stored files.
+assertQuietWindow();
+assertSelfOnly(auth.account, to);
 const backupName = `taperelay-${auth.account}-backup.trkb`;
 if (!existsSync(backupName)) { console.error(`Put ${backupName} (from the console's Keys page) in the spikes/ folder.`); process.exit(1); }
 const { bundle } = await readBackup(new Uint8Array(await readFile(backupName)), passphraseFromRecoveryCode(process.env.TAPERELAY_RECOVERY));

@@ -3,6 +3,10 @@
 import { normalizeCircuitInput } from '@taperelay/client';
 import { NODES, probe, report, type Check } from './lib.ts';
 import { XLAYER, call, idsFrom, plain } from './chain.ts';
+import { assertQuietWindow } from './guard.ts';
+
+// Guard: while the watcher is live, even read-only probes run only in the quiet part of the hour.
+assertQuietWindow();
 
 const circuit = normalizeCircuitInput(process.argv[2] ?? '1.2.0');
 const checks: Check[] = [];

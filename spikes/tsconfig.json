@@ -7,7 +7,13 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src/**/*.ts", "1b/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "1b/**/*.ts",
+    "../src/engine/vendor.d.ts"
+  ]
 }
