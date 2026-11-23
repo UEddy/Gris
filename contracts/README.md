@@ -40,3 +40,5 @@ WATCHER=0x<watcher address> forge script script/Deploy.s.sol --rpc-url https://r
 ```
 
 `--interactives 1` asks for my key in the terminal; it is never written to a file. To reuse an existing processor or circuit, set `CIRCUITS` and `CIRCUIT_ID`.
+
+I run it in three stages (`STAGE=processor`, `circuit`, `scorecard`) and check each on the explorer and with `script/check.sh` (read-only) before the next. The exact steps are in `docs/mainnet-steps.md`. The fork rehearsal runs the same three stages and checks.

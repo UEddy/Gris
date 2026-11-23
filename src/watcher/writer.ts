@@ -6,7 +6,7 @@
 //           Only used when started with --mainnet and GRIS_I_UNDERSTAND_THIS_SPENDS_OKB=yes. Not run in Phase 3.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { createPublicClient, createWalletClient, encodeFunctionData, http, type Hex } from 'viem';
+import { createPublicClient, createWalletClient, encodeFunctionData, formatEther, http, parseAbi, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { SCORECARD_ABI } from './abi.ts';
 import type { BatchRecord } from './epoch.ts';
@@ -63,6 +63,28 @@ export async function writeToMainnet(rpcUrl: string, scorecard: Hex, w: EpochWri
   const hash = await wallet.sendTransaction({ to: scorecard, data: calldataFor(w) });
   const rc = await pub.waitForTransactionReceipt({ hash });
   return { mode: 'mainnet', tx: hash, gasUsed: Number(rc.gasUsed), status: rc.status };
+}
+
+/**
+ * Run once before the first mainnet write. Refuses to start unless the RPC is X Layer mainnet, the scorecard has code,
+ * and the scorecard's fixed watcher is the address of WATCHER_PRIVATE_KEY (otherwise every write would revert and
+ * burn gas). Returns the address and balance so the start-up log shows them. Never logs the key.
+ */
+export async function mainnetPreflight(rpcUrl: string, scorecard: string | null, env: NodeJS.ProcessEnv = process.env): Promise<{ address: string; balanceOkb: string }> {
+  if (!scorecard || !/^0x[0-9a-fA-F]{40}$/.test(scorecard)) throw new Error('mainnet mode needs GRIS_SCORECARD set to the scorecard address');
+  const key = env.WATCHER_PRIVATE_KEY as Hex | undefined;
+  if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) throw new Error('WATCHER_PRIVATE_KEY is missing or malformed');
+  const address = privateKeyToAccount(key).address;
+  const pub = createPublicClient({ transport: http(rpcUrl) });
+  const chainId = await pub.getChainId();
+  if (chainId !== 196) throw new Error(`XLAYER_RPC answers chain ${chainId}, not X Layer mainnet (196)`);
+  const code = await pub.getCode({ address: scorecard as Hex });
+  if (!code || code === '0x') throw new Error(`no contract at GRIS_SCORECARD ${scorecard}`);
+  const fixed = await pub.readContract({ address: scorecard as Hex, abi: parseAbi(['function watcher() view returns (address)']), functionName: 'watcher' });
+  if (fixed.toLowerCase() !== address.toLowerCase()) throw new Error(`the scorecard only accepts writes from ${fixed}, but WATCHER_PRIVATE_KEY is ${address}`);
+  const balance = await pub.getBalance({ address });
+  if (balance === 0n) throw new Error(`watcher ${address} has no OKB for gas`);
+  return { address, balanceOkb: formatEther(balance) };
 }
 
 /** Reads a node's latest state from the scorecard (any RPC; read only). */

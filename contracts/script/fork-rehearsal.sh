@@ -26,5 +26,20 @@ echo "fork running at block $("$cast" block-number --rpc-url $LOCAL)"
 for a in $DEPLOYER $WATCHER; do "$cast" rpc --rpc-url $LOCAL anvil_impersonateAccount $a >/dev/null; "$cast" rpc --rpc-url $LOCAL anvil_setBalance $a 0x56BC75E2D63100000 >/dev/null; done
 echo "deployer BEM on the fork: $("$cast" call --rpc-url $LOCAL $BEM "balanceOf(address)(uint256)" $DEPLOYER)"
 
-WATCHER=$WATCHER DEPLOY_LABEL=196-fork "$forge" script script/Deploy.s.sol --rpc-url $LOCAL --broadcast --unlocked --sender $DEPLOYER --slow -vv
+# The same three stages, in the same order, that I run on mainnet (docs/mainnet-steps.md), each followed by its check.
+export XLAYER_RPC=$LOCAL FOUNDRY_BIN="$BIN"
+fs() { "$forge" script script/Deploy.s.sol --rpc-url $LOCAL --broadcast --unlocked --sender $DEPLOYER --slow -q "$@" >/dev/null; }
+txof() { python3 -I -c 'import sys,json
+d=json.load(open("broadcast/Deploy.s.sol/196/run-latest.json"))
+print([r["transactionHash"] for t,r in zip(d["transactions"],d["receipts"]) if (t.get("function") or "").startswith(sys.argv[1])][-1])' "$1"; }
+./script/check.sh balances $DEPLOYER
+STAGE=processor fs
+TX=$(txof createCPU); ./script/check.sh processor "$TX"
+CIRCUITS=$(./script/check.sh processor "$TX" | awk '/circuits contract:/ {print $3}')
+STAGE=circuit CIRCUITS=$CIRCUITS fs
+TX=$(txof tapeout); ./script/check.sh circuit "$CIRCUITS" "$TX"
+CIRCUIT_ID=$(./script/check.sh circuit "$CIRCUITS" "$TX" | awk '/verdict circuit id:/ {print $4}')
+STAGE=scorecard CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID WATCHER=$WATCHER DEPLOY_LABEL=196-fork fs
+SC=$(python3 -I -c "import json;print(json.load(open('deployments/196-fork.json'))['scorecard'])")
+./script/check.sh scorecard "$SC"
 echo "deployment written to deployments/196-fork.json"

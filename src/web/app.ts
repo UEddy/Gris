@@ -81,7 +81,7 @@ function viewHome() {
     <div class="actions"><a class="btn primary" href="#/check">Check a link</a><a class="btn" href="#/network">See the network</a></div>
   </div>
   <figure class="art" style="margin:0">${m ? matrix() : '<div class="skel" style="height:110px"></div>'}
-    <figcaption class="cap"><span>Each column is an app, each square a node that holds its files.${sole.length ? ` The ${sole.length} lighter ${sole.length === 1 ? 'column has' : 'columns have'} one square.` : ''}</span><span class="num">${m ? m.taperelay.length + ' apps' : ''}</span></figcaption></figure></section>
+    <figcaption class="cap"><span>Each column is an app, each square a node that holds its files.${sole.length ? ` The ${sole.length} highlighted ${sole.length === 1 ? 'column has' : 'columns have'} one square.` : ''}</span><span class="num">${m ? m.taperelay.length + ' apps' : ''}</span></figcaption></figure></section>
   <section class="steps3">
     <div><span class="n">01</span><b>Check</b><p>Paste a share link. Gris lists every block of the file and asks each node for it, without a wallet or a key.</p></div>
     <div><span class="n">02</span><b>Grade</b><p>Each round, every node is graded by a TapeOut circuit on X Layer. Anyone can rerun the same rule and get the same grade.</p></div>
@@ -303,7 +303,7 @@ function viewAlerts() {
     <li class="ok"><i></i><div><time>next round</time><p>Healthy on all three nodes. The deletion clock on relay2 is gone.</p></div></li>
   </ol>
   <div class="phone" aria-label="The alert as a TapeRelay message"><div class="scr"><div class="app-h">${logo()}<span>TapeRelay messages</span><span style="margin-left:auto">now</span></div>
-    <div class="msg"><span class="from">from gris · circuit message</span><b>relay2 will delete its copy of file.pdf in 30 days.</b><span class="muted">Block 2 of 3 is no longer recorded there. relay1 and relay5 still have it.</span><span class="cta">Repair now</span></div>
+    <div class="msg"><span class="from">from gris · circuit message</span><b>relay2 will delete its copy of file.pdf in 30 days.</b><span class="muted">Block 2 of 3 is no longer recorded there. relay1 and relay5 still have it.</span><span class="cta" aria-disabled="true">Repair now <small>preview</small></span></div>
     <div class="msg2">Also sent to Telegram. Gas-free, encrypted to your app.</div></div></div>
   </div>
   <section class="section"><div class="head"><h2>Live right now</h2><span class="faint">TapeRelay registry, read without a key</span></div>${liveLine}

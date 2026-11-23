@@ -1,7 +1,8 @@
 # systemd unit for the Gris watcher on my DigitalOcean droplet (Ubuntu).
 # Install (Local, on the droplet, as root):
 #   useradd --system --create-home --home-dir /opt/gris --shell /usr/sbin/nologin gris
-#   git clone https://github.com/UEddy/Gris /opt/gris/app && cd /opt/gris/app && npm ci --ignore-scripts --omit=dev
+#   (the code arrives as a git archive over scp; see docs/mainnet-steps.md, step 5)
+#   cd /opt/gris/app && npm ci --ignore-scripts --omit=dev
 #   install -d -o gris -g gris /opt/gris/data && install -d -m 700 -o gris -g gris /etc/gris && cp deploy/watcher.env.example /etc/gris/watcher.env && chmod 600 /etc/gris/watcher.env
 #   cp deploy/gris-watcher.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now gris-watcher
 # Health: curl -s http://127.0.0.1:8787/health     Logs: journalctl -u gris-watcher -f
@@ -17,7 +18,8 @@ Group=gris
 WorkingDirectory=/opt/gris/app
 EnvironmentFile=/etc/gris/watcher.env
 # Dry run by default. Switch to --mainnet only after the scorecard is deployed and the env file says so.
-ExecStart=/usr/bin/node bin/gris-watcher.mjs ${GRIS_WATCHER_ARGS}
+# Node v22.23.5 from the official tarball, installed to /usr/local (docs/mainnet-steps.md, step 5).
+ExecStart=/usr/local/bin/node bin/gris-watcher.mjs ${GRIS_WATCHER_ARGS}
 Restart=always
 RestartSec=15
 # Start again after a reboot (WantedBy below) and back off if it crash-loops.

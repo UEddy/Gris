@@ -17,7 +17,7 @@ import type { FileReport } from '../engine/types.ts';
 import { buildBatch, epochOf, evidenceOf, gapsBetween, type NodeObservation } from './epoch.ts';
 import { pollCutoffs, cutoffMessage } from './cutoff.ts';
 import { diffAlerts, telegramSink, type Alert } from './alerts.ts';
-import { appendLog, chainStateOf, saveEvidence, writeToFork, writeToMainnet, type WriteResult } from './writer.ts';
+import { appendLog, chainStateOf, mainnetPreflight, saveEvidence, writeToFork, writeToMainnet, type WriteResult } from './writer.ts';
 
 export const OFFICIAL_NODES = [1, 2, 3, 4, 5].map((i) => `relay${i}.taperelay.com`);
 
@@ -183,6 +183,10 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
   const w = new Watcher(cfg, env);
   log(`gris watcher starting in ${cfg.mode} mode, epoch ${cfg.epochSeconds} s, data in ${cfg.dataDir}`);
   if (cfg.mode === 'mainnet' && env.GRIS_I_UNDERSTAND_THIS_SPENDS_OKB !== 'yes') throw new Error('refusing to start in mainnet mode without GRIS_I_UNDERSTAND_THIS_SPENDS_OKB=yes');
+  if (cfg.mode === 'mainnet') {
+    const p = await mainnetPreflight(cfg.mainnetRpc, cfg.scorecard, env);
+    log(`mainnet preflight ok: writing to scorecard ${cfg.scorecard} as watcher ${p.address}, balance ${p.balanceOkb} OKB`);
+  }
   if (cfg.healthPort && !cfg.once) {
     createServer((req, res) => {
       const h = w.health();
