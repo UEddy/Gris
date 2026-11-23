@@ -514,4 +514,6 @@ At the current 0.02 gwei that is about 0.0000128 OKB per epoch, or about 0.0003 
 
 **The dashboard's small discovery reader** (factory → processor → container → SiteRegistry → `parseDiscovery`) gives exactly the same nodes as the official kernel's `serversOf` for all 25 TapeRelay circuits (`results/3-readers-vs-kernel.json`). It skips the kernel's multi-RPC agreement checks to stay small. The CLI and the watcher still use the kernel.
 
-**Dashboard size on DeWEB:** 138,022 bytes in 5 files, 9 transactions at 24,000 bytes each (`dist/web-size.txt` after `npm run build:web`).
+**Dashboard size on DeWEB:** 150,294 bytes, 9 transactions at 24,000 bytes each (`dist/web-size.txt` after `npm run build:web`).
+
+**DeWEB names:** DomainBinding has no reverse lookup from a site to its name, so I cannot read a bound name for a circuit. The network page uses each app site's `index.html` `<title>` instead (9 of 25 circuits have one) and shows the circuit id as secondary text.

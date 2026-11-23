@@ -81,7 +81,7 @@ function viewHome() {
     <div class="actions"><a class="btn primary" href="#/check">Check a link</a><a class="btn" href="#/network">See the network</a></div>
   </div>
   <figure class="art" style="margin:0">${m ? matrix() : '<div class="skel" style="height:110px"></div>'}
-    <figcaption class="cap"><span>Each column is an app, each square a node that holds its files.</span><span class="num">${m ? m.taperelay.length + ' apps' : ''}</span></figcaption></figure></section>
+    <figcaption class="cap"><span>Each column is an app, each square a node that holds its files.${sole.length ? ` The ${sole.length} lighter ${sole.length === 1 ? 'column has' : 'columns have'} one square.` : ''}</span><span class="num">${m ? m.taperelay.length + ' apps' : ''}</span></figcaption></figure></section>
   <section class="steps3">
     <div><span class="n">01</span><b>Check</b><p>Paste a share link. Gris lists every block of the file and asks each node for it, without a wallet or a key.</p></div>
     <div><span class="n">02</span><b>Grade</b><p>Each round, every node is graded by a TapeOut circuit on X Layer. Anyone can rerun the same rule and get the same grade.</p></div>
@@ -138,7 +138,7 @@ function dependencyRows() {
     const left = a.nodes.filter((n) => n !== down).length;
     const cls = hit && left === 0 ? 'lost' : hit && left === 1 ? 'thin' : '';
     const say = !hit ? 'not affected' : left === 0 ? 'loses every copy' : left === 1 ? 'one copy left' : `${left} copies left`;
-    return `<div class="dep ${cls}" role="listitem"><span class="nm"><b>${esc(name(a))}</b><small>${esc(a.circuit)}</small></span><span class="cells">${S.cfg.nodes.map((n) => `<i class="q ${a.nodes.includes(n) ? (n === down ? (left === 0 ? 'lost' : 'gone') : 'hi') : ''}" title="${short(n)}"></i>`).join('')}</span><span class="say">${say}</span></div>`;
+    return `<div class="dep ${cls}" role="listitem"><span class="nm"><b${a.title ? '' : ' class="mono" style="font-weight:500"'}>${esc(name(a))}</b>${a.title ? `<small>${esc(a.circuit)}</small>` : ''}</span><span class="cells">${S.cfg.nodes.map((n) => `<i class="q ${a.nodes.includes(n) ? (n === down ? (left === 0 ? 'lost' : 'gone') : 'hi') : ''}" title="${short(n)}"></i>`).join('')}</span><span class="say">${say}</span></div>`;
   }).join('')}</div>`;
 }
 
