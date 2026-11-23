@@ -1,10 +1,21 @@
 # Gris
 
-**Gris: The availability layer for decentralized storage.**
+**Gris: The availability layer for decentralized storage. Independent proof that storage nodes keep their promise.**
 
-Independent proof that storage nodes keep their promise, starting with TapeRelay on X Layer. Gris checks every object of a file on every node, warns before files are deleted, and grades each node with a rule anyone can rerun.
+TapeRelay keeps an app's files on independent nodes, and its deletion rules run on a timer. Gris checks every block of a file on every node, warns the owner while there is still time to act, repairs with one signature, and grades every node on X Layer with a TapeOut circuit anyone can rerun.
 
-This is a one-person build for the X Layer TapeOut Accelerate hackathon. Built so far, all tested without spending anything: the checks engine, the `gris` CLI, the dashboard, the watcher, the scorecard contract and the Gris Action. Nothing is deployed on mainnet yet.
+I built this alone for the X Layer TapeOut Accelerate hackathon. It covers:
+- the checks engine and the `gris` CLI;
+- the dashboard;
+- the watcher;
+- the scorecard contract and the verdict circuit;
+- the Gris Action.
+
+## On mainnet
+
+<!-- gris:mainnet:start -->
+Not deployed yet. The steps are in `docs/mainnet-steps.md`; `scripts/after-mainnet.mjs` fills this section in from `contracts/deployments/196.json`.
+<!-- gris:mainnet:end -->
 
 ## Quick start (60 seconds)
 
@@ -94,7 +105,7 @@ Four compressed screenshots are in `docs/` (292 KB in total):
 ![Node scorecards](docs/nodes-desktop-light.png)
 ![Network on a phone](docs/network-phone-dark.png)
 
- The full set, desktop and phone, dark and light, comes from `node scripts/screens.cjs` and is not kept in the repo.
+The full set, desktop and phone, dark and light, comes from `node scripts/screens.cjs` and is not kept in the repo.
 
 The dashboard reads discovery files with a lighter reader than the official `@taperelay/client` one, so the bundle stays small. I checked it against the official reader on all 25 TapeRelay circuits and they matched on every one (`spikes/3/readers-vs-kernel.ts`).
 
@@ -113,15 +124,53 @@ Watcher dry run against a local fork (see `contracts/README.md` for the fork):
 ## Tests
 
 ```bash
-npm test          # 49 tests: engine, CLI, watcher and Action, against fake nodes holding real files built by the TapeRelay client library
+npm test          # 61 tests: engine, CLI, watcher, Action and the signed features, against fake nodes holding real files built by the TapeRelay client library
 npm run typecheck
 ```
 
 ## What is verified and what is not
 
-- Verified on mainnet (`spikes/FINDINGS.md`): keyless HEAD and ranged reads on all five nodes, package expiry from the payment contract, discovery files, share-link coverage end to end, the network map, and that the verdict simulator matches on-chain `step()`.
-- Verified on a local fork, without spending (`spikes/fork`): only the registry's arbiter can propose, execute or cancel a forced cutoff, with a 3-day delay.
-- Verified on a local fork: the full deployment (processor, verdict circuit, scorecard), the real circuit against the rule on all 128 rows, and the watcher writing epochs (640,843 gas per 5-node epoch).
-- Not verified yet: anything that needs my developer key (release, repair, record listing, signed alerts). Nothing is deployed on mainnet.
+Verified on mainnet, without a key or a transaction (details in `spikes/FINDINGS.md`):
+- keyless HEAD and ranged reads on all five nodes;
+- package expiry from the payment contract;
+- discovery files;
+- share-link coverage end to end;
+- the network map;
+- my verdict simulator against on-chain `step()` (16 of 16 on an existing 2-latch circuit).
+
+Verified on a local fork of X Layer mainnet, without spending:
+- only the registry's arbiter can propose, execute or cancel a forced cutoff, with a 3-day delay;
+- the full deployment (processor, verdict circuit, scorecard), staged exactly as on mainnet, with the dedicated deployer account;
+- the taped-out circuit against the rule on all 128 rows;
+- the watcher writing epochs (640,843 gas for a 5-node epoch), including a signed mainnet-mode write.
+
+Not verified yet:
+- anything that needs my developer key: release, repair, the owner's record listing, subscriptions and circuit-message alerts. They are built, tested against mock nodes, and switched off;
+- mainnet records: they start when the watcher goes live.
+
+### Evidence
+
+Each claim links to the transaction, node response or file that shows it.
+
+| Claim | Evidence |
+|---|---|
+| The Gris processor exists | `<processor creation tx>` |
+| The verdict circuit is taped out | `<tapeout tx>` |
+| The scorecard is deployed and points at the circuit | `<scorecard deploy tx>` |
+| The watcher writes records every hour | `<first watcher record tx>`, then `<scorecard events page>` |
+| 7 days of continuous records | `<check.sh watcher output on the submission day>` |
+| The dashboard is served from chain | `<DeWEB link>` |
+| A node answers a keyless check | `results/` and `<a HEAD response for a whitepaper block>` |
+| The network map | `data/network-map.json`, read from chain on `<date>` |
+
+## Secret scan
+
+I scan the full git history with gitleaks (v8.30.1, settings in `.gitleaks.toml`) before the repo goes public:
+
+```bash
+gitleaks git . --log-opts="--all" --redact -c .gitleaks.toml
+```
+
+The only allowance is the BEM token contract address, which is public.
 
 Code MIT. Built by me, Eddy.
