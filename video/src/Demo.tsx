@@ -74,10 +74,10 @@ const Hook: React.FC = () => {
   const b = interpolate(frame, [52, 64], [0, 1], { extrapolateRight: 'clamp' });
   return (
     <AbsoluteFill style={{ background: BG }}>
-      <AbsoluteFill style={{ opacity: 0.16, filter: 'blur(3px)' }}><OffthreadVideo src={staticFile('capture/check.webm')} startFrom={f(16)} muted /></AbsoluteFill>
+      <AbsoluteFill style={{ opacity: 0.16, filter: 'blur(3px)' }}><OffthreadVideo src={staticFile('capture/check.webm')} startFrom={f(5.2)} muted /></AbsoluteFill>
       <AbsoluteFill style={{ justifyContent: 'center', padding: '0 180px', fontFamily: SANS, color: INK, letterSpacing: '-0.035em', fontWeight: 680 }}>
-        <div style={{ fontSize: 96, lineHeight: 1.05, opacity: a }}>This file could be gone in 30 days,</div>
-        <div style={{ fontSize: 96, lineHeight: 1.05, opacity: b, color: INK2 }}>and nothing would tell you.</div>
+        <div style={{ fontSize: 80, lineHeight: 1.1, opacity: a, whiteSpace: 'nowrap' }}>This file could be gone in 30 days,</div>
+        <div style={{ fontSize: 80, lineHeight: 1.1, opacity: b, color: INK2, whiteSpace: 'nowrap' }}>and nothing would tell you.</div>
       </AbsoluteFill>
     </AbsoluteFill>
   );
