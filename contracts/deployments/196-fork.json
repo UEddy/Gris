@@ -1,0 +1,8 @@
+{
+  "chainId": 196,
+  "deployer": "0x6772697300000000000000000000000000000001",
+  "scorecard": "0xEd0622d2E1cB876d1EdC5714F7E6b3dC8e49eaBd",
+  "verdictCircuitId": 1,
+  "verdictCircuits": "0x64De6eA63Eb3AFe65E4026BF03911cb7aAa6e43f",
+  "watcher": "0x6772697300000000000000000000000000000002"
+}

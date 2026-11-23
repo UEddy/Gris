@@ -9,21 +9,27 @@
     "node": ">=22.12"
   },
   "bin": {
-    "gris": "./bin/gris.mjs"
+    "gris": "./bin/gris.mjs",
+    "gris-watcher": "./bin/gris-watcher.mjs"
   },
   "scripts": {
     "gris": "tsx src/cli/main.ts",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "watcher": "tsx src/watcher/main.ts",
+    "build:web": "node scripts/build-web.mjs",
+    "serve:web": "node scripts/serve-web.mjs"
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
     "@taperelay/client": "0.1.0-test.132",
     "@tapestore/client": "0.1.0-test.132",
-    "tsx": "4.23.15"
+    "tsx": "4.23.15",
+    "viem": "2.58.4"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
+    "esbuild": "0.28.2",
     "typescript": "7.0.2"
   }
 }

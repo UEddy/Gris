@@ -24,3 +24,11 @@ Thumbs.db
 
 # Hardhat fork cache (downloaded chain state)
 spikes/fork/cache/
+dist/
+
+# Foundry build output and local fork files
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/.anvil.pid
+contracts/.anvil.log

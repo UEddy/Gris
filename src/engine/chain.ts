@@ -1,8 +1,9 @@
 // Read-only X Layer access: JSON-RPC, Multicall3 batches, and the payment contract's package expiry.
-import { encodeAggregate3, decodeAggregate3, MULTICALL3, selectorOf } from '@taperelay/client';
+import { encodeAggregate3, decodeAggregate3, MULTICALL3 } from '@taperelay/client/src/multicall.mjs';
+import { selectorOf } from '@taperelay/client/src/core.mjs';
 import { encodeCall, decodeResult } from '@taperelay/client/vendor/tapekit-kernel/abi.js';
 
-export const XLAYER_RPC = process.env.XLAYER_RPC ?? 'https://rpc.xlayer.tech';
+export const XLAYER_RPC = (typeof process !== 'undefined' && process.env?.XLAYER_RPC) || 'https://rpc.xlayer.tech';
 export const CONTRACTS = {
   factory: '0x1f09daefa827f02cbb40967cc91b259763760761',
   opener: '0x536add8f30f03b69f6fbf29d425a816a0dc50106',

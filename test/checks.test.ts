@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classify, rotatingSample, worst, expectedSizes, overallSummary, epochOf, checkFile } from '../src/engine/checks.ts';
-import { fromShareLink } from '../src/engine/inputs.ts';
+import { fromShareLink } from '../src/engine/node-deps.ts';
 import { fixedRecordSource } from '../src/engine/listing.ts';
 import { createClient } from '@taperelay/client';
 import type { HeadResult, SampleResult, FileReport } from '../src/engine/types.ts';

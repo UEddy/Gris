@@ -2,11 +2,14 @@
 //  1. share link  (keyless: the file key is in the link, so the index can be opened without downloading the blocks)
 //  2. manifest hash of a public file (keyless: public index objects are plain hashes)
 //  3. owner-signed listing (records per node; see listing.ts)
-import {
-  createClient, createKernel, serversOf, parseShareLink, normalizeCircuitInput, readObject, openEnvelopeWithKey, openIndex,
-  checkManifest, layoutOf, CHUNK, ENCRYPTED_CHUNK, FANOUT, MAX_MANIFEST, hex,
-} from '@taperelay/client';
-import { HEX64, type Fetch } from './http.ts';
+// This module only uses small, browser-safe parts of the client library. How objects are read and how a circuit's
+// nodes are found is injected (Readers): node-deps.ts gives the official client and kernel to the CLI, the watcher
+// and the Action; src/web/readers.ts gives the dashboard a small fetch-based version.
+import { parseShareLink } from '@taperelay/client/src/sharelink.mjs';
+import { openEnvelopeWithKey, openIndex } from '@taperelay/client/src/encrypted.mjs';
+import { layoutOf, CHUNK, ENCRYPTED_CHUNK, FANOUT, MAX_MANIFEST, checkManifest } from '@taperelay/client/src/manifest.mjs';
+import { hex, normalizeCircuitInput } from '@taperelay/client/src/core.mjs';
+import { HEX64 } from './http.ts';
 import type { FileRef, ObjectRef, Server } from './types.ts';
 
 export type Input =
@@ -14,6 +17,12 @@ export type Input =
   | { kind: 'manifest'; hash: string }
   | { kind: 'circuit'; circuit: string }
   | { kind: 'invalid'; reason: string };
+
+/** How the engine reads an object (verified against its hash) and finds a circuit's nodes. */
+export type Readers = {
+  readObject: (servers: Server[], hash: string, opts?: { maxBytes?: number }) => Promise<Uint8Array>;
+  nodesOf: (circuit: string) => Promise<Server[]>;
+};
 
 /** Works out what the user pasted. */
 export function parseInput(raw: string): Input {
@@ -36,33 +45,29 @@ export const prefer443 = (servers: Server[]) => [...servers].sort((a, b) => Numb
 
 const hashesIn = (b: Uint8Array) => Array.from({ length: b.length / 32 }, (_, i) => hex(b.subarray(i * 32, i * 32 + 32)) as string);
 
-export type Deps = { fetch?: Fetch; kernel?: any; client?: any };
-const clientOf = (d: Deps) => d.client ?? createClient(d.fetch ? { fetch: d.fetch } : {});
-
-/** Nodes of a circuit from its on-chain discovery file. */
-export async function nodesOf(circuit: string, d: Deps = {}): Promise<Server[]> {
-  return serversOf(d.kernel ?? createKernel(), circuit);
-}
-
-/** Share link -> FileRef. Reads only the envelope and index objects, never the data blocks. */
-export async function fromShareLink(link: string, d: Deps = {}, servers?: Server[]): Promise<FileRef> {
+function parseLink(link: string) {
   let s: any;
   try { s = parseShareLink(link); } catch (e) {
     const noKey = /钥匙|key/i.test(String((e as Error)?.message ?? ''));
     throw Object.assign(new Error(noKey ? 'this share link has no file key (#k=...), so its blocks cannot be listed without the owner' : 'not a TapeRelay share link'), { code: noKey ? 'no-key' : 'bad-link' });
   }
   if (!s.fileKey) throw Object.assign(new Error('this share link has no file key (#k=...), so its blocks cannot be listed without the owner'), { code: 'no-key' });
-  const nodes = servers ?? (await nodesOf(s.circuit, d));
-  const client = clientOf(d);
+  return s as { circuit: string; envelope: string; fileKey: Uint8Array };
+}
+
+/** Share link -> FileRef. Reads only the envelope and index objects, never the data blocks. */
+export async function shareLinkFile(link: string, r: Readers, servers?: Server[]): Promise<FileRef> {
+  const s = parseLink(link);
+  const nodes = servers ?? (await r.nodesOf(s.circuit));
   const order = prefer443(nodes);
-  const key = Uint8Array.from(s.fileKey as Uint8Array);
+  const key = Uint8Array.from(s.fileKey);
   try {
-    const { manifest } = openEnvelopeWithKey(await readObject(client, order, s.envelope), key);
+    const { manifest } = openEnvelopeWithKey(await r.readObject(order, s.envelope), key);
     const { n, levels, lower } = layoutOf(manifest.size, ENCRYPTED_CHUNK);
-    const top = hashesIn(openIndex(await readObject(client, order, manifest.index), 0, 0, levels === 1 ? n : lower, key));
+    const top = hashesIn(openIndex(await r.readObject(order, manifest.index), 0, 0, levels === 1 ? n : lower, key));
     const chunks: string[] = [];
     if (levels === 1) chunks.push(...top);
-    else for (let j = 0; j < lower; j++) chunks.push(...hashesIn(openIndex(await readObject(client, order, top[j]), 1, j, Math.min(FANOUT, n - j * FANOUT), key)));
+    else for (let j = 0; j < lower; j++) chunks.push(...hashesIn(openIndex(await r.readObject(order, top[j]), 1, j, Math.min(FANOUT, n - j * FANOUT), key)));
     const objects: ObjectRef[] = [
       { hash: manifest.index, role: 'index' },
       ...(levels === 2 ? top.map((h) => ({ hash: h, role: 'index' as const })) : []),
@@ -76,17 +81,16 @@ export async function fromShareLink(link: string, d: Deps = {}, servers?: Server
 }
 
 /** Public manifest hash -> FileRef. Needs the nodes, from a circuit name or given directly. */
-export async function fromManifest(hash: string, servers: Server[], circuit: string | null, d: Deps = {}): Promise<FileRef> {
-  const client = clientOf(d);
+export async function manifestFile(hash: string, servers: Server[], circuit: string | null, r: Readers): Promise<FileRef> {
   const order = prefer443(servers);
-  const text = new TextDecoder().decode(await readObject(client, order, hash, { maxBytes: MAX_MANIFEST }));
+  const text = new TextDecoder().decode(await r.readObject(order, hash, { maxBytes: MAX_MANIFEST }));
   const { manifest, error } = checkManifest(text);
   if (error || manifest?.type !== 'public') throw Object.assign(new Error('that hash is not a public file manifest (it may be an encrypted file: use its share link)'), { code: 'not-manifest' });
   const { n, levels } = layoutOf(manifest.size, CHUNK);
-  const top = hashesIn(await readObject(client, order, manifest.index));
+  const top = hashesIn(await r.readObject(order, manifest.index));
   const chunks: string[] = [];
   if (levels === 1) chunks.push(...top);
-  else for (const h of top) chunks.push(...hashesIn(await readObject(client, order, h)));
+  else for (const h of top) chunks.push(...hashesIn(await r.readObject(order, h)));
   if (chunks.length !== n) throw Object.assign(new Error('the index does not match the manifest size'), { code: 'bad-length' });
   const objects: ObjectRef[] = [
     { hash: manifest.index, role: 'index' },

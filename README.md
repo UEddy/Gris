@@ -4,7 +4,7 @@
 
 Independent proof that storage nodes keep their promise, starting with TapeRelay on X Layer. Gris checks every object of a file on every node, warns before files are deleted, and grades each node with a rule anyone can rerun.
 
-This is a one-person build for the X Layer TapeOut Accelerate hackathon. It is in progress: the checks engine and the `gris` CLI are done; the watcher, the on-chain scorecard and the dashboard come next.
+This is a one-person build for the X Layer TapeOut Accelerate hackathon. Built so far, all tested without spending anything: the checks engine, the `gris` CLI, the dashboard, the watcher, the scorecard contract and the Gris Action. Nothing is deployed on mainnet yet.
 
 ## Quick start (60 seconds)
 
@@ -60,10 +60,33 @@ Options for `check`: `--all-nodes` (also look on all five official nodes), `--sa
 2. A public manifest hash (keyless).
 3. The owner's signed listing. Only the owner can show which objects are recorded on each node. Gris never holds the key: the listing is signed in the owner's browser or in the owner's own CI. In the code it sits behind one interface (`src/engine/listing.ts`) until my keyed tests land.
 
+## The parts
+
+| Part | Where | What it does |
+|---|---|---|
+| Dashboard | `src/web`, `web/` | Network map with "what if a node goes down", the share-link checker, coverage map, countdowns, node scorecards, alerts. Runs every check in the browser, without a key. 138 KB, 9 on-chain transactions on DeWEB. |
+| Watcher | `src/watcher`, `deploy/` | Every epoch: keyless checks, the verdict, one batch to the scorecard. Watches the registry for forced cutoffs. Telegram alerts. Dry run by default; systemd unit for my droplet. |
+| Scorecard | `contracts/` | One record per node per epoch. The grade is computed on chain by the taped-out verdict circuit. |
+| Gris Action | `action/` | Record checks in the owner's own CI, with the owner's key in the owner's secrets. |
+
+Screenshots of every screen, on desktop and on phones 360 and 412 px wide, are in `docs/screenshots/`.
+
+Dashboard, Local (WSL Ubuntu):
+
+```bash
+npm run build:web && npm run serve:web     # http://127.0.0.1:8090/
+```
+
+Watcher dry run against a local fork (see `contracts/README.md` for the fork):
+
+```bash
+./bin/gris-watcher.mjs --dry-run --once --fork-rpc http://127.0.0.1:8545 --scorecard <fork scorecard> --watcher 0x6772697300000000000000000000000000000002
+```
+
 ## Tests
 
 ```bash
-npm test          # 35 unit tests, against fake nodes holding real files built by the TapeRelay client library
+npm test          # 49 tests: engine, CLI, watcher and Action, against fake nodes holding real files built by the TapeRelay client library
 npm run typecheck
 ```
 
@@ -71,6 +94,7 @@ npm run typecheck
 
 - Verified on mainnet (`spikes/FINDINGS.md`): keyless HEAD and ranged reads on all five nodes, package expiry from the payment contract, discovery files, share-link coverage end to end, the network map, and that the verdict simulator matches on-chain `step()`.
 - Verified on a local fork, without spending (`spikes/fork`): only the registry's arbiter can propose, execute or cancel a forced cutoff, with a 3-day delay.
-- Not verified yet: anything that needs my developer key (release, repair, record listing, alerts). The verdict circuit is not taped out yet.
+- Verified on a local fork: the full deployment (processor, verdict circuit, scorecard), the real circuit against the rule on all 128 rows, and the watcher writing epochs (640,843 gas per 5-node epoch).
+- Not verified yet: anything that needs my developer key (release, repair, record listing, signed alerts). Nothing is deployed on mainnet.
 
 Code MIT. Built by me, Eddy.

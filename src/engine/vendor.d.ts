@@ -3,3 +3,9 @@
 declare module '@taperelay/client';
 declare module '@tapestore/client';
 declare module '@taperelay/client/vendor/tapekit-kernel/abi.js';
+declare module '@taperelay/client/src/sharelink.mjs';
+declare module '@taperelay/client/src/encrypted.mjs';
+declare module '@taperelay/client/src/manifest.mjs';
+declare module '@taperelay/client/src/core.mjs';
+declare module '@taperelay/client/src/discovery.mjs';
+declare module '@taperelay/client/src/multicall.mjs';

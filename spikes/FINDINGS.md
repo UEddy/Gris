@@ -187,6 +187,8 @@ Live fees read on 2026-11-22 (`results/10-fees.json`), all in wei:
 
 Fees change, so I read them live before signing.
 
+**Correction (Phase 3, 2026-11-23):** the factory and the newer processors now charge in BEM, not OKB. `deployFee()` (1e7 units) is 0.1 BEM, pulled by `createCPU`, which is no longer payable. Mints on processors made by the current factory cost `protocolFee()` = 0.01 BEM per call, paid by approve then `mint` with no value. The tapeout fee is unchanged: 0.0013 OKB, sent with the call. See the Phase 3 section.
+
 Call plan for me to run later. Every transaction is signed by me in my own wallet, nothing is automatic:
 
 1. Choose the processor. Either use my own new one, `createCPU(name, symbol, story, supply, mintPrice)` on factory `0x1f09daefa827f02cbb40967cc91b259763760761`, paying `deployFee()` read live (any excess is kept), or use an existing processor with a low mint price.
@@ -465,3 +467,51 @@ What it means for Gris:
 - A cutoff gives a 3-day public warning on chain before a node is pushed out.
 - After that, every circuit on that node depends on its other nodes. The network map shows which ones: today 2 circuits name relay1 alone.
 - Alerting on a proposed cutoff is a cheap, keyless feature for the watcher, and fits the spec's "warn well before" promise.
+
+
+## Phase 3 (2026-11-23): what the build changed
+
+- Scripts and tests live in the main repo (`contracts/`, `src/watcher/`, `src/web/`).
+- Nothing was sent to mainnet. Every write went to a local fork.
+
+**TapeOut fees moved to BEM (verified on mainnet, then on a fork).**
+- `createCPU` is no longer payable. Sending OKB makes it revert.
+- The factory pulls `deployFee()` = 1e7 units of BEM (0.1 BEM) with `transferFrom`. My fork test failed with `ERC20InsufficientAllowance(factory, 0, 10000000)` until I approved it.
+- On processors made by the current factory, transistor mints are paid in BEM:
+  - `BEM()` returns the BEM token, `mintPrice()` is 0, and `protocolFee()` is 1,000,000 units (0.01 BEM) per mint call;
+  - a recent mint on mainnet was `approve(transistors, 1000000)` on BEM, then `mint(1, 3)` with no value (txs `0xf33ba84f…` and `0x23739d33…`).
+- `tapeout` still takes `TAPEOUT_FEE()` = 0.0013 OKB, sent with the call.
+- So deploying Gris on mainnet costs:
+  - 0.1 BEM for the processor;
+  - 0.02 BEM for two mint calls (25 NAND, 2 LATCH);
+  - 0.0013 OKB for the tapeout;
+  - gas: about 3.8 million for processor, circuit and scorecard together, about 0.00008 OKB at 0.02 gwei.
+- `contracts/script/TapeOutVerdict.sol` handles both the BEM and the older OKB style.
+
+**The deploy rehearsal works end to end on a local fork** (Foundry 1.10.0 anvil, forked from `rpc.xlayer.tech`). It creates a Gris processor, tapes out the verdict circuit (circuit #1), and deploys the scorecard: `contracts/deployments/196-fork.json`.
+- The real taped-out circuit matches the rule on all 128 rows.
+- On the fork, Anvil's default test account 0 (`0xf39F…2266`) has contract code on X Layer, so it cannot receive ERC-1155 transistors. The rehearsal uses fresh addresses (`0x6772697300…01` and `…02`) that are impersonated only on the fork.
+
+**Gas for one 5-node epoch** (scorecard `writeEpoch`, which calls the TapeOut circuit's `step()` once per node):
+
+| Measurement | Gas |
+|---|---|
+| First epoch, as a full transaction (new storage slots) | 731,198 |
+| Later epochs, as a full transaction | 640,843 |
+| Inside the call, from the fork test | 643,096 and 642,851 |
+
+At the current 0.02 gwei that is about 0.0000128 OKB per epoch, or about 0.0003 OKB per day at one epoch an hour. Most of the gas is the five `step()` calls into the TapeOut circuit, which is the price of having the grade computed on chain by the circuit.
+
+**Cutoff events, read more closely.**
+- A proposal's data is `(bytes32 evidence, uint256 proposedAt)`. `executableAt` is not in the event, so the watcher reads it from `getCutoff()`.
+- The operator id is the first indexed topic of all three events.
+
+**Browsers can reach everything Gris needs (verified with curl and in Chromium):**
+- The five nodes answer `access-control-allow-origin: *`, allow `Range` and expose `ETag` and `Content-Range`.
+- Both public X Layer RPCs (`rpc.xlayer.tech`, `xlayerrpc.okx.com`) allow POST from any origin.
+- From inside a live DeWEB site on tapekit.org, with its service worker in control, `fetch` to a relay (info, HEAD, ranged GET) and to the RPC all worked. The gateway records off-chain requests but does not block them.
+- TapeKit's preview mode (a sandboxed iframe) only allows the chain RPC, so the dashboard needs the gateway, not preview mode.
+
+**The dashboard's small discovery reader** (factory → processor → container → SiteRegistry → `parseDiscovery`) gives exactly the same nodes as the official kernel's `serversOf` for all 25 TapeRelay circuits (`results/3-readers-vs-kernel.json`). It skips the kernel's multi-RPC agreement checks to stay small. The CLI and the watcher still use the kernel.
+
+**Dashboard size on DeWEB:** 138,022 bytes in 5 files, 9 transactions at 24,000 bytes each (`dist/web-size.txt` after `npm run build:web`).

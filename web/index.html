@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gris · availability of TapeRelay storage</title>
+<meta name="description" content="Gris: The availability layer for decentralized storage. Independent proof that TapeRelay nodes keep their promise.">
+<meta name="theme-color" content="#101112">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cg fill='%238d8f95'%3E%3Crect width='2.6' height='2.6'/%3E%3Crect x='3.2' width='2.6' height='2.6'/%3E%3Crect x='6.4' width='2.6' height='2.6'/%3E%3Crect y='3.2' width='2.6' height='2.6'/%3E%3Crect x='6.4' y='3.2' width='2.6' height='2.6'/%3E%3Crect y='6.4' width='2.6' height='2.6'/%3E%3Crect x='3.2' y='6.4' width='2.6' height='2.6'/%3E%3Crect x='6.4' y='6.4' width='2.6' height='2.6'/%3E%3C/g%3E%3Crect x='3.45' y='3.45' width='2.1' height='2.1' fill='none' stroke='%238d8f95' stroke-width='.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#/" aria-label="Gris home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i></span><span class="word">gris</span></a>
+  <span class="tag">availability layer for TapeRelay</span>
+  <nav class="nav" aria-label="Main">
+    <a href="#/">Network</a><a href="#/check">Check a link</a><a href="#/nodes">Nodes</a><a href="#/alerts">Alerts</a>
+  </nav>
+  <div class="pulse" id="pulse" aria-live="polite"><span class="dot"></span><span>Reading the nodes…</span></div>
+  <button class="theme" id="theme" aria-label="Switch light or dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 010 12z" fill="currentColor"/></svg></button>
+</header>
+<main id="view" tabindex="-1"></main>
+<nav class="tabs-m" aria-label="Main">
+  <a href="#/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1" stroke-dasharray="2 2"/></svg>Network</a>
+  <a href="#/check"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 12l4-4M7 9l-2 2a3 3 0 004 4l2-2M13 11l2-2a3 3 0 00-4-4L9 7"/></svg>Check</a>
+  <a href="#/nodes"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 16V9M8 16V4M13 16v-5M18 16V7"/></svg>Nodes</a>
+  <a href="#/alerts"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3a5 5 0 00-5 5v3l-1.5 3h13L15 11V8a5 5 0 00-5-5zM8 16a2 2 0 004 0"/></svg>Alerts</a>
+</nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>

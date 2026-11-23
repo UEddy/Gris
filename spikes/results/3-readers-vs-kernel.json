@@ -1,0 +1,503 @@
+{
+  "ranAt": "2026-11-23T06:22:30.139Z",
+  "same": 25,
+  "total": 25,
+  "rows": [
+    {
+      "circuit": "1.2.0",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "105.2.0",
+      "same": true,
+      "dashboard": [
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1.2.2",
+      "same": true,
+      "dashboard": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1.2.168",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1.2.179",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1.2.245",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "152.2.265",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1388.2.265",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1389.2.265",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1390.2.265",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1392.2.265",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1393.2.265",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1394.2.265",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1395.2.265",
+      "same": true,
+      "dashboard": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1396.2.265",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1397.2.265",
+      "same": true,
+      "dashboard": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1398.2.265",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1399.2.265",
+      "same": true,
+      "dashboard": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1400.2.265",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "43.2.287",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "303.2.323",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1.2.333",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443",
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443",
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1.2.420",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "2.2.420",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:443"
+      ]
+    },
+    {
+      "circuit": "1.2.429",
+      "same": true,
+      "dashboard": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ],
+      "kernel": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443",
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ]
+    }
+  ]
+}

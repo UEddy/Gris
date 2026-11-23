@@ -1,0 +1,75 @@
+// Where an epoch goes. Two modes:
+//  dry-run  the epoch is appended to a local JSON log and, if a fork RPC is given, written to the scorecard on that
+//           LOCAL fork with eth_sendTransaction from the fork's unlocked watcher account. It refuses any RPC whose
+//           chain is not a local node: it checks the URL is localhost and that the node answers anvil_nodeInfo.
+//  mainnet  signs with WATCHER_PRIVATE_KEY (read from the environment, never logged) and sends to X Layer.
+//           Only used when started with --mainnet and GRIS_I_UNDERSTAND_THIS_SPENDS_OKB=yes. Not run in Phase 3.
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { createPublicClient, createWalletClient, encodeFunctionData, http, type Hex } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+import { SCORECARD_ABI } from './abi.ts';
+import type { BatchRecord } from './epoch.ts';
+
+export type EpochWrite = { epoch: number; records: BatchRecord[]; evidence: Hex };
+export type WriteResult = { mode: 'log-only' | 'fork' | 'mainnet'; tx: string | null; gasUsed: number | null; status: string };
+
+export const calldataFor = (w: EpochWrite) => encodeFunctionData({ abi: SCORECARD_ABI, functionName: 'writeEpoch', args: [w.epoch, w.records.map((r) => ({ ...r })), w.evidence] });
+
+export function appendLog(path: string, entry: unknown) {
+  mkdirSync(dirname(path), { recursive: true });
+  appendFileSync(path, JSON.stringify(entry, (_, v) => (typeof v === 'bigint' ? v.toString() : v)) + '\n');
+}
+export function saveEvidence(dir: string, epoch: number, json: string) {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(`${dir}/${epoch}.json`, json + '\n');
+}
+
+async function jrpc(url: string, method: string, params: unknown[]) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(30000) });
+  return r.json() as Promise<any>;
+}
+
+/** True only for a local Anvil node: a localhost URL that answers anvil_nodeInfo. */
+export async function isLocalFork(url: string): Promise<boolean> {
+  try {
+    const h = new URL(url).hostname;
+    if (!['127.0.0.1', 'localhost', '::1', '[::1]'].includes(h)) return false;
+    const r = await jrpc(url, 'anvil_nodeInfo', []);
+    return Boolean(r.result);
+  } catch { return false; }
+}
+
+export async function writeToFork(url: string, scorecard: string, watcher: string, w: EpochWrite): Promise<WriteResult> {
+  if (!(await isLocalFork(url))) throw new Error('dry-run refuses to write: the RPC is not a local Anvil fork');
+  const sent = await jrpc(url, 'eth_sendTransaction', [{ from: watcher, to: scorecard, data: calldataFor(w) }]);
+  if (!sent.result) return { mode: 'fork', tx: null, gasUsed: null, status: `refused: ${JSON.stringify(sent.error ?? null).slice(0, 200)}` };
+  for (let i = 0; i < 30; i++) {
+    const rc = (await jrpc(url, 'eth_getTransactionReceipt', [sent.result])).result;
+    if (rc) return { mode: 'fork', tx: sent.result, gasUsed: Number(BigInt(rc.gasUsed)), status: rc.status === '0x1' ? 'ok' : 'reverted' };
+    await new Promise((s) => setTimeout(s, 500));
+  }
+  return { mode: 'fork', tx: sent.result, gasUsed: null, status: 'no receipt' };
+}
+
+export async function writeToMainnet(rpcUrl: string, scorecard: Hex, w: EpochWrite, env: NodeJS.ProcessEnv = process.env): Promise<WriteResult> {
+  if (env.GRIS_I_UNDERSTAND_THIS_SPENDS_OKB !== 'yes') throw new Error('mainnet writes need GRIS_I_UNDERSTAND_THIS_SPENDS_OKB=yes');
+  const key = env.WATCHER_PRIVATE_KEY as Hex | undefined;
+  if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) throw new Error('WATCHER_PRIVATE_KEY is missing or malformed');
+  const account = privateKeyToAccount(key);
+  const chain = { id: 196, name: 'X Layer', nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 }, rpcUrls: { default: { http: [rpcUrl] } } } as const;
+  const wallet = createWalletClient({ account, chain, transport: http(rpcUrl) });
+  const pub = createPublicClient({ chain, transport: http(rpcUrl) });
+  const hash = await wallet.sendTransaction({ to: scorecard, data: calldataFor(w) });
+  const rc = await pub.waitForTransactionReceipt({ hash });
+  return { mode: 'mainnet', tx: hash, gasUsed: Number(rc.gasUsed), status: rc.status };
+}
+
+/** Reads a node's latest state from the scorecard (any RPC; read only). */
+export async function chainStateOf(url: string, scorecard: string, node: bigint): Promise<{ state: number; verdict: number; epoch: number } | null> {
+  const data = encodeFunctionData({ abi: SCORECARD_ABI, functionName: 'latest', args: [node] });
+  const r = await jrpc(url, 'eth_call', [{ to: scorecard, data }, 'latest']);
+  if (typeof r.result !== 'string' || r.result.length < 2 + 64 * 8) return null;
+  const w = (i: number) => Number(BigInt('0x' + r.result.slice(2 + i * 64, 2 + (i + 1) * 64)));
+  return { epoch: w(0), state: w(2), verdict: w(3) };
+}

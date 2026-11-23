@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient } from '@taperelay/client';
-import { parseInput, fromShareLink, fromManifest, prefer443 } from '../src/engine/inputs.ts';
+import { parseInput, prefer443 } from '../src/engine/inputs.ts';
+import { fromShareLink, fromManifest } from '../src/engine/node-deps.ts';
 import { FakeNetwork, HOSTS, SERVERS3, encryptedFile, publicFile } from './fakes.ts';
 
 test('parseInput tells a share link, a manifest hash and a circuit apart', async () => {

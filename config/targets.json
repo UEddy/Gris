@@ -1,0 +1,7 @@
+{
+  "note": "Files the public watcher checks every epoch. Only public inputs belong here: share links whose owner published them, or public manifest hashes.",
+  "targets": [
+    { "label": "TapeRelay whitepaper (English)", "input": "https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4#k=rx3-h-KvoQAwBiedlpAFvo1OmgJWpaJK7bohphQRgTs" },
+    { "label": "TapeRelay whitepaper (Chinese)", "input": "https://www.taperelay.com/f/1.2.0.tape/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb#k=lQdpibReQafjzBuUM7myv1xypGz4531vVtoytgH08LM" }
+  ]
+}

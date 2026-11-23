@@ -1,0 +1,45 @@
+name: Gris record check
+description: Checks that every object of your TapeRelay files is recorded and readable on each node, from your own CI.
+author: Eddy
+branding:
+  icon: shield
+  color: gray
+inputs:
+  files:
+    description: Share links or public manifest hashes, one per line.
+    required: true
+  circuit:
+    description: Your circuit name (for example 1.2.0), needed for manifest hashes.
+    required: false
+  developer-key:
+    description: Your TapeRelay developer key, from your own repo secrets. See the README before you add one.
+    required: false
+  min-copies:
+    description: Fail the job when a file has fewer healthy copies than this.
+    required: false
+    default: "2"
+outputs:
+  weak-files:
+    description: Number of files below min-copies.
+    value: ${{ steps.check.outputs.weak-files }}
+  checked-files:
+    description: Number of files checked.
+    value: ${{ steps.check.outputs.checked-files }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0, pinned by commit
+      with:
+        node-version: "22"
+    - name: Install Gris
+      shell: bash
+      run: cd "$GITHUB_ACTION_PATH/.." && npm ci --ignore-scripts --omit=dev --no-audit --no-fund
+    - name: Check
+      id: check
+      shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_CIRCUIT: ${{ inputs.circuit }}
+        INPUT_DEVELOPER_KEY: ${{ inputs.developer-key }}
+        INPUT_MIN_COPIES: ${{ inputs.min-copies }}
+      run: node "$GITHUB_ACTION_PATH/../bin/gris-action.mjs"

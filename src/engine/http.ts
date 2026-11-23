@@ -1,12 +1,13 @@
 // Keyless reads against TapeRelay nodes: HEAD and GET /v1/objects/{sha256}. Every call takes an injectable fetch,
 // so tests run against fake nodes. Nodes are always reached on port 443 (Phase 1: :4246 did not answer from my cloud machine).
-import { createHash } from 'node:crypto';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import type { HeadResult, SampleResult, Server } from './types.ts';
 
 export type Fetch = typeof fetch;
 export const hostOf = (s: Server) => (s.includes(':') ? s.slice(0, s.lastIndexOf(':')) : s);
 export const hostsOf = (servers: Server[]) => [...new Set(servers.map(hostOf))];
-export const sha256hex = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+export const sha256hex = (b: Uint8Array) => bytesToHex(sha256(b));
 export const HEX64 = /^[0-9a-f]{64}$/;
 
 export async function headObject(f: Fetch, host: string, hash: string, timeoutMs = 15000): Promise<HeadResult> {

@@ -1,7 +1,8 @@
 // Gris checks engine: one entry point shared by the CLI (and later the watcher and the dashboard).
 import { checkFile, overallSummary, type CheckOptions } from './checks.ts';
 import { packageExpiry, retentionOf, soonest, type Countdown } from './countdown.ts';
-import { fromManifest, fromShareLink, nodesOf, parseInput, type Deps, type Input } from './inputs.ts';
+import { parseInput, type Input } from './inputs.ts';
+import { fromManifest, fromShareLink, nodesOf, type Deps } from './node-deps.ts';
 import { hostsOf, nodeInfo, type Fetch } from './http.ts';
 import { httpRpc, paidSpace, type Rpc } from './chain.ts';
 import { bitsFor, verdictStep, type Bits, type Verdict } from './verdict.ts';

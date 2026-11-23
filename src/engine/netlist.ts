@@ -65,4 +65,4 @@ export const pack = (bits: number[]) => {
   return out;
 };
 export const unpack = (bytes: Uint8Array, n: number) => Array.from({ length: n }, (_, i) => (bytes[i >> 3] >> (i & 7)) & 1);
-export const hex = (b: Uint8Array) => '0x' + Buffer.from(b).toString('hex');
+export const hex = (b: Uint8Array) => '0x' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');

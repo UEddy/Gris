@@ -1,0 +1,7 @@
+{
+  "rpc": ["https://rpc.xlayer.tech", "https://xlayerrpc.okx.com"],
+  "scorecard": null,
+  "scorecardRpc": null,
+  "nodes": ["relay1.taperelay.com", "relay2.taperelay.com", "relay3.taperelay.com", "relay4.taperelay.com", "relay5.taperelay.com"],
+  "example": "https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4#k=rx3-h-KvoQAwBiedlpAFvo1OmgJWpaJK7bohphQRgTs"
+}

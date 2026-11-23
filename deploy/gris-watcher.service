@@ -1,0 +1,38 @@
+# systemd unit for the Gris watcher on my DigitalOcean droplet (Ubuntu).
+# Install (Local, on the droplet, as root):
+#   useradd --system --create-home --home-dir /opt/gris --shell /usr/sbin/nologin gris
+#   git clone https://github.com/UEddy/Gris /opt/gris/app && cd /opt/gris/app && npm ci --ignore-scripts --omit=dev
+#   install -d -o gris -g gris /opt/gris/data && install -d -m 700 -o gris -g gris /etc/gris && cp deploy/watcher.env.example /etc/gris/watcher.env && chmod 600 /etc/gris/watcher.env
+#   cp deploy/gris-watcher.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now gris-watcher
+# Health: curl -s http://127.0.0.1:8787/health     Logs: journalctl -u gris-watcher -f
+[Unit]
+Description=Gris watcher (TapeRelay availability checks, scorecard records, cutoff alerts)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=gris
+Group=gris
+WorkingDirectory=/opt/gris/app
+EnvironmentFile=/etc/gris/watcher.env
+# Dry run by default. Switch to --mainnet only after the scorecard is deployed and the env file says so.
+ExecStart=/usr/bin/node bin/gris-watcher.mjs ${GRIS_WATCHER_ARGS}
+Restart=always
+RestartSec=15
+# Start again after a reboot (WantedBy below) and back off if it crash-loops.
+StartLimitIntervalSec=600
+StartLimitBurst=20
+# Hardening: the watcher only needs its own data directory and outbound HTTPS.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/gris/data
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

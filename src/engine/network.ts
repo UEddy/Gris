@@ -1,7 +1,7 @@
 // The keyless network dependency map: every circuit that uses TapeRelay, and the nodes it names.
 // Route (Phase 1b item 3): factory -> processors -> circuits -> containers (opener.accountOf)
 // -> SiteRegistry paths -> the discovery file .well-known/taperelay.json -> its server names.
-import { parseDiscovery } from '@taperelay/client';
+import { parseDiscovery } from '@taperelay/client/src/discovery.mjs';
 import { CONTRACTS, dec, enc, many, sel, call, type Rpc } from './chain.ts';
 import { hostOf } from './http.ts';
 
