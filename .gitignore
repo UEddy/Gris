@@ -1,0 +1,22 @@
+# secrets: never commit
+.env
+.env.*
+*.env
+taperelay.env
+*.trkb
+*.pem
+*.key
+secrets/
+
+# dependencies and build output
+node_modules/
+dist/
+
+# local run output that may hold circuit data
+spikes/results/local/
+
+# editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
