@@ -1,0 +1,286 @@
+{
+  "script": "02-range",
+  "ranAt": "2026-11-22T18:47:55.781Z",
+  "node": "v22.23.5",
+  "hash": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+  "checks": [
+    {
+      "id": "2.relay1.taperelay.com.full",
+      "question": "full GET bytes hash to the object name",
+      "request": "GET https://relay1.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "response": {
+        "status": 200,
+        "bytes": 461,
+        "sha256": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb"
+      },
+      "pass": true
+    },
+    {
+      "id": "2.relay1.taperelay.com.range.0-0",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay1.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=0-0",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 0-0/461",
+        "contentLength": "1",
+        "got": 1,
+        "want": 1,
+        "sha256Got": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+        "sha256Want": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3"
+      },
+      "pass": true,
+      "note": "status 206, bytes 0-0/461"
+    },
+    {
+      "id": "2.relay1.taperelay.com.range.0-99",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay1.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=0-99",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 0-99/461",
+        "contentLength": "100",
+        "got": 100,
+        "want": 100,
+        "sha256Got": "de22351d90ac5caacc0597ff8ad8dd81d31a7831c33cfdba3a869d5b695df219",
+        "sha256Want": "de22351d90ac5caacc0597ff8ad8dd81d31a7831c33cfdba3a869d5b695df219"
+      },
+      "pass": true,
+      "note": "status 206, bytes 0-99/461"
+    },
+    {
+      "id": "2.relay1.taperelay.com.range.230-460",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay1.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=230-460",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 230-460/461",
+        "contentLength": "231",
+        "got": 231,
+        "want": 231,
+        "sha256Got": "228414b104afaf4538e24ea02f79abecdaf5e8f40921e75aafb5563a9804979f",
+        "sha256Want": "228414b104afaf4538e24ea02f79abecdaf5e8f40921e75aafb5563a9804979f"
+      },
+      "pass": true,
+      "note": "status 206, bytes 230-460/461"
+    },
+    {
+      "id": "2.relay1.taperelay.com.range.397-460",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay1.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=397-460",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 397-460/461",
+        "contentLength": "64",
+        "got": 64,
+        "want": 64,
+        "sha256Got": "7012e872bb1c9b0c56f449e2a4bfddae603ef063b978610580f1611cca5987d5",
+        "sha256Want": "7012e872bb1c9b0c56f449e2a4bfddae603ef063b978610580f1611cca5987d5"
+      },
+      "pass": true,
+      "note": "status 206, bytes 397-460/461"
+    },
+    {
+      "id": "2.relay1.taperelay.com.range.past-end",
+      "question": "a range past the end is refused (416), not filled with other bytes",
+      "request": "GET https://relay1.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=471-481",
+      "response": {
+        "status": 416,
+        "contentRange": "bytes */461"
+      },
+      "pass": true,
+      "note": "status 416"
+    },
+    {
+      "id": "2.relay2.taperelay.com.full",
+      "question": "full GET bytes hash to the object name",
+      "request": "GET https://relay2.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "response": {
+        "status": 200,
+        "bytes": 461,
+        "sha256": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb"
+      },
+      "pass": true
+    },
+    {
+      "id": "2.relay2.taperelay.com.range.0-0",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay2.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=0-0",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 0-0/461",
+        "contentLength": "1",
+        "got": 1,
+        "want": 1,
+        "sha256Got": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+        "sha256Want": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3"
+      },
+      "pass": true,
+      "note": "status 206, bytes 0-0/461"
+    },
+    {
+      "id": "2.relay2.taperelay.com.range.0-99",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay2.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=0-99",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 0-99/461",
+        "contentLength": "100",
+        "got": 100,
+        "want": 100,
+        "sha256Got": "de22351d90ac5caacc0597ff8ad8dd81d31a7831c33cfdba3a869d5b695df219",
+        "sha256Want": "de22351d90ac5caacc0597ff8ad8dd81d31a7831c33cfdba3a869d5b695df219"
+      },
+      "pass": true,
+      "note": "status 206, bytes 0-99/461"
+    },
+    {
+      "id": "2.relay2.taperelay.com.range.230-460",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay2.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=230-460",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 230-460/461",
+        "contentLength": "231",
+        "got": 231,
+        "want": 231,
+        "sha256Got": "228414b104afaf4538e24ea02f79abecdaf5e8f40921e75aafb5563a9804979f",
+        "sha256Want": "228414b104afaf4538e24ea02f79abecdaf5e8f40921e75aafb5563a9804979f"
+      },
+      "pass": true,
+      "note": "status 206, bytes 230-460/461"
+    },
+    {
+      "id": "2.relay2.taperelay.com.range.397-460",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay2.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=397-460",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 397-460/461",
+        "contentLength": "64",
+        "got": 64,
+        "want": 64,
+        "sha256Got": "7012e872bb1c9b0c56f449e2a4bfddae603ef063b978610580f1611cca5987d5",
+        "sha256Want": "7012e872bb1c9b0c56f449e2a4bfddae603ef063b978610580f1611cca5987d5"
+      },
+      "pass": true,
+      "note": "status 206, bytes 397-460/461"
+    },
+    {
+      "id": "2.relay2.taperelay.com.range.past-end",
+      "question": "a range past the end is refused (416), not filled with other bytes",
+      "request": "GET https://relay2.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=471-481",
+      "response": {
+        "status": 416,
+        "contentRange": "bytes */461"
+      },
+      "pass": true,
+      "note": "status 416"
+    },
+    {
+      "id": "2.relay3.taperelay.com.full",
+      "question": "full GET returns the object",
+      "request": "GET https://relay3.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "response": {
+        "status": 404
+      },
+      "pass": null,
+      "note": "object not on this node (not a range failure)"
+    },
+    {
+      "id": "2.relay4.taperelay.com.full",
+      "question": "full GET returns the object",
+      "request": "GET https://relay4.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "response": {
+        "status": 404
+      },
+      "pass": null,
+      "note": "object not on this node (not a range failure)"
+    },
+    {
+      "id": "2.relay5.taperelay.com.full",
+      "question": "full GET bytes hash to the object name",
+      "request": "GET https://relay5.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "response": {
+        "status": 200,
+        "bytes": 461,
+        "sha256": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb"
+      },
+      "pass": true
+    },
+    {
+      "id": "2.relay5.taperelay.com.range.0-0",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay5.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=0-0",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 0-0/461",
+        "contentLength": "1",
+        "got": 1,
+        "want": 1,
+        "sha256Got": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3",
+        "sha256Want": "e632b7095b0bf32c260fa4c539e9fd7b852d0de454e9be26f24d0d6f91d069d3"
+      },
+      "pass": true,
+      "note": "status 206, bytes 0-0/461"
+    },
+    {
+      "id": "2.relay5.taperelay.com.range.0-99",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay5.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=0-99",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 0-99/461",
+        "contentLength": "100",
+        "got": 100,
+        "want": 100,
+        "sha256Got": "de22351d90ac5caacc0597ff8ad8dd81d31a7831c33cfdba3a869d5b695df219",
+        "sha256Want": "de22351d90ac5caacc0597ff8ad8dd81d31a7831c33cfdba3a869d5b695df219"
+      },
+      "pass": true,
+      "note": "status 206, bytes 0-99/461"
+    },
+    {
+      "id": "2.relay5.taperelay.com.range.230-460",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay5.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=230-460",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 230-460/461",
+        "contentLength": "231",
+        "got": 231,
+        "want": 231,
+        "sha256Got": "228414b104afaf4538e24ea02f79abecdaf5e8f40921e75aafb5563a9804979f",
+        "sha256Want": "228414b104afaf4538e24ea02f79abecdaf5e8f40921e75aafb5563a9804979f"
+      },
+      "pass": true,
+      "note": "status 206, bytes 230-460/461"
+    },
+    {
+      "id": "2.relay5.taperelay.com.range.397-460",
+      "question": "ranged GET returns exactly the requested bytes",
+      "request": "GET https://relay5.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=397-460",
+      "response": {
+        "status": 206,
+        "contentRange": "bytes 397-460/461",
+        "contentLength": "64",
+        "got": 64,
+        "want": 64,
+        "sha256Got": "7012e872bb1c9b0c56f449e2a4bfddae603ef063b978610580f1611cca5987d5",
+        "sha256Want": "7012e872bb1c9b0c56f449e2a4bfddae603ef063b978610580f1611cca5987d5"
+      },
+      "pass": true,
+      "note": "status 206, bytes 397-460/461"
+    },
+    {
+      "id": "2.relay5.taperelay.com.range.past-end",
+      "question": "a range past the end is refused (416), not filled with other bytes",
+      "request": "GET https://relay5.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb  Range: bytes=471-481",
+      "response": {
+        "status": 416,
+        "contentRange": "bytes */461"
+      },
+      "pass": true,
+      "note": "status 416"
+    }
+  ]
+}

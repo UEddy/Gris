@@ -1,0 +1,1048 @@
+{
+  "script": "06-info",
+  "ranAt": "2026-11-22T18:48:08.669Z",
+  "node": "v22.23.5",
+  "circuit": "1.2.0.tape",
+  "operatorIds": {
+    "relay1.taperelay.com": "1",
+    "relay2.taperelay.com": "6",
+    "relay3.taperelay.com": "7",
+    "relay4.taperelay.com": "8",
+    "relay5.taperelay.com": "9"
+  },
+  "infos": {
+    "relay1.taperelay.com": {
+      "protocol": "taperelay",
+      "versions": [
+        "1"
+      ],
+      "servers": [
+        "relay1.taperelay.com:4246",
+        "relay1.taperelay.com:443"
+      ],
+      "operator": {
+        "name": "TapeRelay_1",
+        "contact": "https://x.com/TapeOutWorld",
+        "ids": {
+          "eip155:196": "1"
+        }
+      },
+      "quota": {
+        "storageBytes": 5368709120
+      },
+      "pricing": {
+        "model": "paid",
+        "url": "https://www.taperelay.com/#pricing",
+        "summary": "每枚电路 5 GiB 免费；套餐 5 GiB、90 天、0.005 BEM，在控制台「节点」页买 / 5 GiB free per circuit; package: 5 GiB, 90 days, 0.005 BEM, on the console Nodes page",
+        "payments": [
+          {
+            "chain": "eip155:196",
+            "contract": "0x0b02e11b0d4aa2ba7f497422d3aca59e6e2463c6",
+            "operator": "1"
+          }
+        ]
+      },
+      "retention": {
+        "afterLastReferenceDays": 30,
+        "afterNotOkDays": 90,
+        "afterOverQuotaDays": 90,
+        "inboxDays": 30,
+        "uploadDays": 30
+      },
+      "acceptsEncrypted": true,
+      "mirrors": [
+        "https://www.taperelay.com/mirror/relay1.taperelay.com"
+      ],
+      "features": [
+        "scopes",
+        "gateway-stats",
+        "server-messages",
+        "dev-keys",
+        "recycle-bin",
+        "push",
+        "self-id",
+        "self-keys",
+        "self-ephemeral"
+      ]
+    },
+    "relay2.taperelay.com": {
+      "protocol": "taperelay",
+      "versions": [
+        "1"
+      ],
+      "servers": [
+        "relay2.taperelay.com:4246",
+        "relay2.taperelay.com:443"
+      ],
+      "operator": {
+        "name": "TapeRelay_2",
+        "contact": "https://x.com/TapeOutWorld",
+        "ids": {
+          "eip155:196": "6"
+        }
+      },
+      "quota": {
+        "storageBytes": 5368709120
+      },
+      "pricing": {
+        "model": "paid",
+        "url": "https://www.taperelay.com/#pricing",
+        "summary": "每枚电路 5 GiB 免费；套餐 5 GiB、90 天、0.005 BEM，在控制台「节点」页买 / 5 GiB free per circuit; package: 5 GiB, 90 days, 0.005 BEM, on the console Nodes page",
+        "payments": [
+          {
+            "chain": "eip155:196",
+            "contract": "0x0b02e11b0d4aa2ba7f497422d3aca59e6e2463c6",
+            "operator": "6"
+          }
+        ]
+      },
+      "retention": {
+        "afterLastReferenceDays": 30,
+        "afterNotOkDays": 90,
+        "afterOverQuotaDays": 90,
+        "inboxDays": 30,
+        "uploadDays": 30
+      },
+      "acceptsEncrypted": true,
+      "features": [
+        "scopes",
+        "gateway-stats",
+        "server-messages",
+        "dev-keys",
+        "recycle-bin",
+        "push",
+        "self-id",
+        "self-keys",
+        "self-ephemeral"
+      ]
+    },
+    "relay3.taperelay.com": {
+      "protocol": "taperelay",
+      "versions": [
+        "1"
+      ],
+      "servers": [
+        "relay3.taperelay.com:4246",
+        "relay3.taperelay.com:443"
+      ],
+      "operator": {
+        "name": "TapeRelay_3",
+        "contact": "https://x.com/TapeOutWorld",
+        "ids": {
+          "eip155:196": "7"
+        }
+      },
+      "quota": {
+        "storageBytes": 5368709120
+      },
+      "pricing": {
+        "model": "paid",
+        "url": "https://www.taperelay.com/#pricing",
+        "summary": "每枚电路 5 GiB 免费；套餐 5 GiB、90 天、0.005 BEM，在控制台「节点」页买 / 5 GiB free per circuit; package: 5 GiB, 90 days, 0.005 BEM, on the console Nodes page",
+        "payments": [
+          {
+            "chain": "eip155:196",
+            "contract": "0x0b02e11b0d4aa2ba7f497422d3aca59e6e2463c6",
+            "operator": "7"
+          }
+        ]
+      },
+      "retention": {
+        "afterLastReferenceDays": 30,
+        "afterNotOkDays": 90,
+        "afterOverQuotaDays": 90,
+        "inboxDays": 30,
+        "uploadDays": 30
+      },
+      "acceptsEncrypted": true,
+      "features": [
+        "scopes",
+        "gateway-stats",
+        "server-messages",
+        "dev-keys",
+        "recycle-bin",
+        "push",
+        "self-id",
+        "self-keys",
+        "self-ephemeral"
+      ]
+    },
+    "relay4.taperelay.com": {
+      "protocol": "taperelay",
+      "versions": [
+        "1"
+      ],
+      "servers": [
+        "relay4.taperelay.com:4246",
+        "relay4.taperelay.com:443"
+      ],
+      "operator": {
+        "name": "TapeRelay_4",
+        "contact": "https://x.com/TapeOutWorld",
+        "ids": {
+          "eip155:196": "8"
+        }
+      },
+      "quota": {
+        "storageBytes": 5368709120
+      },
+      "pricing": {
+        "model": "paid",
+        "url": "https://www.taperelay.com/#pricing",
+        "summary": "每枚电路 5 GiB 免费；套餐 5 GiB、90 天、0.005 BEM，在控制台「节点」页买 / 5 GiB free per circuit; package: 5 GiB, 90 days, 0.005 BEM, on the console Nodes page",
+        "payments": [
+          {
+            "chain": "eip155:196",
+            "contract": "0x0b02e11b0d4aa2ba7f497422d3aca59e6e2463c6",
+            "operator": "8"
+          }
+        ]
+      },
+      "retention": {
+        "afterLastReferenceDays": 30,
+        "afterNotOkDays": 90,
+        "afterOverQuotaDays": 90,
+        "inboxDays": 30,
+        "uploadDays": 30
+      },
+      "acceptsEncrypted": true,
+      "features": [
+        "scopes",
+        "gateway-stats",
+        "server-messages",
+        "dev-keys",
+        "recycle-bin",
+        "push",
+        "self-id",
+        "self-keys",
+        "self-ephemeral"
+      ]
+    },
+    "relay5.taperelay.com": {
+      "protocol": "taperelay",
+      "versions": [
+        "1"
+      ],
+      "servers": [
+        "relay5.taperelay.com:4246",
+        "relay5.taperelay.com:443"
+      ],
+      "operator": {
+        "name": "TapeRelay_5",
+        "contact": "https://x.com/TapeOutWorld",
+        "ids": {
+          "eip155:196": "9"
+        }
+      },
+      "quota": {
+        "storageBytes": 5368709120
+      },
+      "pricing": {
+        "model": "paid",
+        "url": "https://www.taperelay.com/#pricing",
+        "summary": "每枚电路 5 GiB 免费；套餐 5 GiB、90 天、0.005 BEM，在控制台「节点」页买 / 5 GiB free per circuit; package: 5 GiB, 90 days, 0.005 BEM, on the console Nodes page",
+        "payments": [
+          {
+            "chain": "eip155:196",
+            "contract": "0x0b02e11b0d4aa2ba7f497422d3aca59e6e2463c6",
+            "operator": "9"
+          }
+        ]
+      },
+      "retention": {
+        "afterLastReferenceDays": 30,
+        "afterNotOkDays": 90,
+        "afterOverQuotaDays": 90,
+        "inboxDays": 30,
+        "uploadDays": 30
+      },
+      "acceptsEncrypted": true,
+      "features": [
+        "scopes",
+        "gateway-stats",
+        "server-messages",
+        "dev-keys",
+        "recycle-bin",
+        "push",
+        "self-id",
+        "self-keys",
+        "self-ephemeral"
+      ]
+    }
+  },
+  "chainReads": {
+    "relay1.taperelay.com": {
+      "operatorId": "1",
+      "packages": [
+        {
+          "id": "1",
+          "operatorId": "1",
+          "quotaBytes": "2147483648",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "20000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "2",
+          "operatorId": "1",
+          "quotaBytes": "100000",
+          "durationSeconds": "2592000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "12",
+          "operatorId": "1",
+          "quotaBytes": "107374182400",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "17",
+          "operatorId": "1",
+          "quotaBytes": "5368709120",
+          "durationSeconds": "7776000",
+          "active": true,
+          "price": "500000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        }
+      ],
+      "quotaOf": [
+        "2147483648",
+        "1802248867"
+      ],
+      "holdingsRaw": "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000006b6c22a300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000",
+      "holdingsError": null
+    },
+    "relay2.taperelay.com": {
+      "operatorId": "6",
+      "packages": [
+        {
+          "id": "8",
+          "operatorId": "6",
+          "quotaBytes": "2147483648",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "20000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "13",
+          "operatorId": "6",
+          "quotaBytes": "107374182400",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "18",
+          "operatorId": "6",
+          "quotaBytes": "5368709120",
+          "durationSeconds": "7776000",
+          "active": true,
+          "price": "500000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        }
+      ],
+      "quotaOf": [
+        "0",
+        "0"
+      ],
+      "holdingsRaw": "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000",
+      "holdingsError": null
+    },
+    "relay3.taperelay.com": {
+      "operatorId": "7",
+      "packages": [
+        {
+          "id": "9",
+          "operatorId": "7",
+          "quotaBytes": "2147483648",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "20000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "14",
+          "operatorId": "7",
+          "quotaBytes": "107374182400",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "19",
+          "operatorId": "7",
+          "quotaBytes": "5368709120",
+          "durationSeconds": "7776000",
+          "active": true,
+          "price": "500000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        }
+      ],
+      "quotaOf": [
+        "0",
+        "0"
+      ],
+      "holdingsRaw": "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000",
+      "holdingsError": null
+    },
+    "relay4.taperelay.com": {
+      "operatorId": "8",
+      "packages": [
+        {
+          "id": "10",
+          "operatorId": "8",
+          "quotaBytes": "2147483648",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "20000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "15",
+          "operatorId": "8",
+          "quotaBytes": "107374182400",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "20",
+          "operatorId": "8",
+          "quotaBytes": "5368709120",
+          "durationSeconds": "7776000",
+          "active": true,
+          "price": "500000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        }
+      ],
+      "quotaOf": [
+        "0",
+        "0"
+      ],
+      "holdingsRaw": "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000",
+      "holdingsError": null
+    },
+    "relay5.taperelay.com": {
+      "operatorId": "9",
+      "packages": [
+        {
+          "id": "11",
+          "operatorId": "9",
+          "quotaBytes": "2147483648",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "20000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "16",
+          "operatorId": "9",
+          "quotaBytes": "107374182400",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "21",
+          "operatorId": "9",
+          "quotaBytes": "5368709120",
+          "durationSeconds": "7776000",
+          "active": true,
+          "price": "500000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        }
+      ],
+      "quotaOf": [
+        "0",
+        "0"
+      ],
+      "holdingsRaw": "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000",
+      "holdingsError": null
+    }
+  },
+  "checks": [
+    {
+      "id": "6.relay1.taperelay.com.info",
+      "question": "/v1/info answers without a key and names the official payment contract",
+      "request": "GET https://relay1.taperelay.com/v1/info",
+      "response": {
+        "protocol": "taperelay",
+        "versions": [
+          "1"
+        ],
+        "servers": [
+          "relay1.taperelay.com:4246",
+          "relay1.taperelay.com:443"
+        ],
+        "operator": {
+          "name": "TapeRelay_1",
+          "contact": "https://x.com/TapeOutWorld",
+          "ids": {
+            "eip155:196": "1"
+          }
+        },
+        "quota": {
+          "storageBytes": 5368709120
+        },
+        "pricing": {
+          "model": "paid",
+          "url": "https://www.taperelay.com/#pricing",
+          "summary": "每枚电路 5 GiB 免费；套餐 5 GiB、90 天、0.005 BEM，在控制台「节点」页买 / 5 GiB free per circuit; package: 5 GiB, 90 days, 0.005 BEM, on the console Nodes page",
+          "payments": [
+            {
+              "chain": "eip155:196",
+              "contract": "0x0b02e11b0d4aa2ba7f497422d3aca59e6e2463c6",
+              "operator": "1"
+            }
+          ]
+        },
+        "retention": {
+          "afterLastReferenceDays": 30,
+          "afterNotOkDays": 90,
+          "afterOverQuotaDays": 90,
+          "inboxDays": 30,
+          "uploadDays": 30
+        },
+        "acceptsEncrypted": true,
+        "mirrors": [
+          "https://www.taperelay.com/mirror/relay1.taperelay.com"
+        ],
+        "features": [
+          "scopes",
+          "gateway-stats",
+          "server-messages",
+          "dev-keys",
+          "recycle-bin",
+          "push",
+          "self-id",
+          "self-keys",
+          "self-ephemeral"
+        ]
+      },
+      "pass": true,
+      "note": "quota 5368709120 bytes, retention {\"afterLastReferenceDays\":30,\"afterNotOkDays\":90,\"afterOverQuotaDays\":90,\"inboxDays\":30,\"uploadDays\":30}, payments operator 1, features 9"
+    },
+    {
+      "id": "6.relay2.taperelay.com.info",
+      "question": "/v1/info answers without a key and names the official payment contract",
+      "request": "GET https://relay2.taperelay.com/v1/info",
+      "response": {
+        "protocol": "taperelay",
+        "versions": [
+          "1"
+        ],
+        "servers": [
+          "relay2.taperelay.com:4246",
+          "relay2.taperelay.com:443"
+        ],
+        "operator": {
+          "name": "TapeRelay_2",
+          "contact": "https://x.com/TapeOutWorld",
+          "ids": {
+            "eip155:196": "6"
+          }
+        },
+        "quota": {
+          "storageBytes": 5368709120
+        },
+        "pricing": {
+          "model": "paid",
+          "url": "https://www.taperelay.com/#pricing",
+          "summary": "每枚电路 5 GiB 免费；套餐 5 GiB、90 天、0.005 BEM，在控制台「节点」页买 / 5 GiB free per circuit; package: 5 GiB, 90 days, 0.005 BEM, on the console Nodes page",
+          "payments": [
+            {
+              "chain": "eip155:196",
+              "contract": "0x0b02e11b0d4aa2ba7f497422d3aca59e6e2463c6",
+              "operator": "6"
+            }
+          ]
+        },
+        "retention": {
+          "afterLastReferenceDays": 30,
+          "afterNotOkDays": 90,
+          "afterOverQuotaDays": 90,
+          "inboxDays": 30,
+          "uploadDays": 30
+        },
+        "acceptsEncrypted": true,
+        "features": [
+          "scopes",
+          "gateway-stats",
+          "server-messages",
+          "dev-keys",
+          "recycle-bin",
+          "push",
+          "self-id",
+          "self-keys",
+          "self-ephemeral"
+        ]
+      },
+      "pass": true,
+      "note": "quota 5368709120 bytes, retention {\"afterLastReferenceDays\":30,\"afterNotOkDays\":90,\"afterOverQuotaDays\":90,\"inboxDays\":30,\"uploadDays\":30}, payments operator 6, features 9"
+    },
+    {
+      "id": "6.relay3.taperelay.com.info",
+      "question": "/v1/info answers without a key and names the official payment contract",
+      "request": "GET https://relay3.taperelay.com/v1/info",
+      "response": {
+        "protocol": "taperelay",
+        "versions": [
+          "1"
+        ],
+        "servers": [
+          "relay3.taperelay.com:4246",
+          "relay3.taperelay.com:443"
+        ],
+        "operator": {
+          "name": "TapeRelay_3",
+          "contact": "https://x.com/TapeOutWorld",
+          "ids": {
+            "eip155:196": "7"
+          }
+        },
+        "quota": {
+          "storageBytes": 5368709120
+        },
+        "pricing": {
+          "model": "paid",
+          "url": "https://www.taperelay.com/#pricing",
+          "summary": "每枚电路 5 GiB 免费；套餐 5 GiB、90 天、0.005 BEM，在控制台「节点」页买 / 5 GiB free per circuit; package: 5 GiB, 90 days, 0.005 BEM, on the console Nodes page",
+          "payments": [
+            {
+              "chain": "eip155:196",
+              "contract": "0x0b02e11b0d4aa2ba7f497422d3aca59e6e2463c6",
+              "operator": "7"
+            }
+          ]
+        },
+        "retention": {
+          "afterLastReferenceDays": 30,
+          "afterNotOkDays": 90,
+          "afterOverQuotaDays": 90,
+          "inboxDays": 30,
+          "uploadDays": 30
+        },
+        "acceptsEncrypted": true,
+        "features": [
+          "scopes",
+          "gateway-stats",
+          "server-messages",
+          "dev-keys",
+          "recycle-bin",
+          "push",
+          "self-id",
+          "self-keys",
+          "self-ephemeral"
+        ]
+      },
+      "pass": true,
+      "note": "quota 5368709120 bytes, retention {\"afterLastReferenceDays\":30,\"afterNotOkDays\":90,\"afterOverQuotaDays\":90,\"inboxDays\":30,\"uploadDays\":30}, payments operator 7, features 9"
+    },
+    {
+      "id": "6.relay4.taperelay.com.info",
+      "question": "/v1/info answers without a key and names the official payment contract",
+      "request": "GET https://relay4.taperelay.com/v1/info",
+      "response": {
+        "protocol": "taperelay",
+        "versions": [
+          "1"
+        ],
+        "servers": [
+          "relay4.taperelay.com:4246",
+          "relay4.taperelay.com:443"
+        ],
+        "operator": {
+          "name": "TapeRelay_4",
+          "contact": "https://x.com/TapeOutWorld",
+          "ids": {
+            "eip155:196": "8"
+          }
+        },
+        "quota": {
+          "storageBytes": 5368709120
+        },
+        "pricing": {
+          "model": "paid",
+          "url": "https://www.taperelay.com/#pricing",
+          "summary": "每枚电路 5 GiB 免费；套餐 5 GiB、90 天、0.005 BEM，在控制台「节点」页买 / 5 GiB free per circuit; package: 5 GiB, 90 days, 0.005 BEM, on the console Nodes page",
+          "payments": [
+            {
+              "chain": "eip155:196",
+              "contract": "0x0b02e11b0d4aa2ba7f497422d3aca59e6e2463c6",
+              "operator": "8"
+            }
+          ]
+        },
+        "retention": {
+          "afterLastReferenceDays": 30,
+          "afterNotOkDays": 90,
+          "afterOverQuotaDays": 90,
+          "inboxDays": 30,
+          "uploadDays": 30
+        },
+        "acceptsEncrypted": true,
+        "features": [
+          "scopes",
+          "gateway-stats",
+          "server-messages",
+          "dev-keys",
+          "recycle-bin",
+          "push",
+          "self-id",
+          "self-keys",
+          "self-ephemeral"
+        ]
+      },
+      "pass": true,
+      "note": "quota 5368709120 bytes, retention {\"afterLastReferenceDays\":30,\"afterNotOkDays\":90,\"afterOverQuotaDays\":90,\"inboxDays\":30,\"uploadDays\":30}, payments operator 8, features 9"
+    },
+    {
+      "id": "6.relay5.taperelay.com.info",
+      "question": "/v1/info answers without a key and names the official payment contract",
+      "request": "GET https://relay5.taperelay.com/v1/info",
+      "response": {
+        "protocol": "taperelay",
+        "versions": [
+          "1"
+        ],
+        "servers": [
+          "relay5.taperelay.com:4246",
+          "relay5.taperelay.com:443"
+        ],
+        "operator": {
+          "name": "TapeRelay_5",
+          "contact": "https://x.com/TapeOutWorld",
+          "ids": {
+            "eip155:196": "9"
+          }
+        },
+        "quota": {
+          "storageBytes": 5368709120
+        },
+        "pricing": {
+          "model": "paid",
+          "url": "https://www.taperelay.com/#pricing",
+          "summary": "每枚电路 5 GiB 免费；套餐 5 GiB、90 天、0.005 BEM，在控制台「节点」页买 / 5 GiB free per circuit; package: 5 GiB, 90 days, 0.005 BEM, on the console Nodes page",
+          "payments": [
+            {
+              "chain": "eip155:196",
+              "contract": "0x0b02e11b0d4aa2ba7f497422d3aca59e6e2463c6",
+              "operator": "9"
+            }
+          ]
+        },
+        "retention": {
+          "afterLastReferenceDays": 30,
+          "afterNotOkDays": 90,
+          "afterOverQuotaDays": 90,
+          "inboxDays": 30,
+          "uploadDays": 30
+        },
+        "acceptsEncrypted": true,
+        "features": [
+          "scopes",
+          "gateway-stats",
+          "server-messages",
+          "dev-keys",
+          "recycle-bin",
+          "push",
+          "self-id",
+          "self-keys",
+          "self-ephemeral"
+        ]
+      },
+      "pass": true,
+      "note": "quota 5368709120 bytes, retention {\"afterLastReferenceDays\":30,\"afterNotOkDays\":90,\"afterOverQuotaDays\":90,\"inboxDays\":30,\"uploadDays\":30}, payments operator 9, features 9"
+    },
+    {
+      "id": "6.relay1.taperelay.com.packages",
+      "question": "package list readable from the payment contract without a key",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 packageIdsOf(1,0,100) + getPackage(id)",
+      "response": [
+        {
+          "id": "1",
+          "operatorId": "1",
+          "quotaBytes": "2147483648",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "20000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "2",
+          "operatorId": "1",
+          "quotaBytes": "100000",
+          "durationSeconds": "2592000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "12",
+          "operatorId": "1",
+          "quotaBytes": "107374182400",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "17",
+          "operatorId": "1",
+          "quotaBytes": "5368709120",
+          "durationSeconds": "7776000",
+          "active": true,
+          "price": "500000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        }
+      ],
+      "pass": true,
+      "note": "4 package(s): #1, #2, #12, #17"
+    },
+    {
+      "id": "6.relay1.taperelay.com.expiry",
+      "question": "paid space and earliest expiry for 1.2.0.tape readable (quotaOf)",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 quotaOf(1,\"1.2.0.tape\")",
+      "response": [
+        "2147483648",
+        "1802248867"
+      ],
+      "pass": true,
+      "note": "paidBytes 2147483648, nextExpiry 1802248867 (Unix seconds, 0 = no package)"
+    },
+    {
+      "id": "6.relay1.taperelay.com.holdings",
+      "question": "per-package expiry list for 1.2.0.tape readable (holdingsOf)",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 holdingsOf(1,\"1.2.0.tape\")",
+      "response": "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000006b6c22a300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000",
+      "pass": true
+    },
+    {
+      "id": "6.relay2.taperelay.com.packages",
+      "question": "package list readable from the payment contract without a key",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 packageIdsOf(6,0,100) + getPackage(id)",
+      "response": [
+        {
+          "id": "8",
+          "operatorId": "6",
+          "quotaBytes": "2147483648",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "20000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "13",
+          "operatorId": "6",
+          "quotaBytes": "107374182400",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "18",
+          "operatorId": "6",
+          "quotaBytes": "5368709120",
+          "durationSeconds": "7776000",
+          "active": true,
+          "price": "500000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        }
+      ],
+      "pass": true,
+      "note": "3 package(s): #8, #13, #18"
+    },
+    {
+      "id": "6.relay2.taperelay.com.expiry",
+      "question": "paid space and earliest expiry for 1.2.0.tape readable (quotaOf)",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 quotaOf(6,\"1.2.0.tape\")",
+      "response": [
+        "0",
+        "0"
+      ],
+      "pass": true,
+      "note": "paidBytes 0, nextExpiry 0 (Unix seconds, 0 = no package)"
+    },
+    {
+      "id": "6.relay2.taperelay.com.holdings",
+      "question": "per-package expiry list for 1.2.0.tape readable (holdingsOf)",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 holdingsOf(6,\"1.2.0.tape\")",
+      "response": "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000",
+      "pass": true
+    },
+    {
+      "id": "6.relay3.taperelay.com.packages",
+      "question": "package list readable from the payment contract without a key",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 packageIdsOf(7,0,100) + getPackage(id)",
+      "response": [
+        {
+          "id": "9",
+          "operatorId": "7",
+          "quotaBytes": "2147483648",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "20000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "14",
+          "operatorId": "7",
+          "quotaBytes": "107374182400",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "19",
+          "operatorId": "7",
+          "quotaBytes": "5368709120",
+          "durationSeconds": "7776000",
+          "active": true,
+          "price": "500000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        }
+      ],
+      "pass": true,
+      "note": "3 package(s): #9, #14, #19"
+    },
+    {
+      "id": "6.relay3.taperelay.com.expiry",
+      "question": "paid space and earliest expiry for 1.2.0.tape readable (quotaOf)",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 quotaOf(7,\"1.2.0.tape\")",
+      "response": [
+        "0",
+        "0"
+      ],
+      "pass": true,
+      "note": "paidBytes 0, nextExpiry 0 (Unix seconds, 0 = no package)"
+    },
+    {
+      "id": "6.relay3.taperelay.com.holdings",
+      "question": "per-package expiry list for 1.2.0.tape readable (holdingsOf)",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 holdingsOf(7,\"1.2.0.tape\")",
+      "response": "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000",
+      "pass": true
+    },
+    {
+      "id": "6.relay4.taperelay.com.packages",
+      "question": "package list readable from the payment contract without a key",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 packageIdsOf(8,0,100) + getPackage(id)",
+      "response": [
+        {
+          "id": "10",
+          "operatorId": "8",
+          "quotaBytes": "2147483648",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "20000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "15",
+          "operatorId": "8",
+          "quotaBytes": "107374182400",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "20",
+          "operatorId": "8",
+          "quotaBytes": "5368709120",
+          "durationSeconds": "7776000",
+          "active": true,
+          "price": "500000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        }
+      ],
+      "pass": true,
+      "note": "3 package(s): #10, #15, #20"
+    },
+    {
+      "id": "6.relay4.taperelay.com.expiry",
+      "question": "paid space and earliest expiry for 1.2.0.tape readable (quotaOf)",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 quotaOf(8,\"1.2.0.tape\")",
+      "response": [
+        "0",
+        "0"
+      ],
+      "pass": true,
+      "note": "paidBytes 0, nextExpiry 0 (Unix seconds, 0 = no package)"
+    },
+    {
+      "id": "6.relay4.taperelay.com.holdings",
+      "question": "per-package expiry list for 1.2.0.tape readable (holdingsOf)",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 holdingsOf(8,\"1.2.0.tape\")",
+      "response": "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000",
+      "pass": true
+    },
+    {
+      "id": "6.relay5.taperelay.com.packages",
+      "question": "package list readable from the payment contract without a key",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 packageIdsOf(9,0,100) + getPackage(id)",
+      "response": [
+        {
+          "id": "11",
+          "operatorId": "9",
+          "quotaBytes": "2147483648",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "20000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "16",
+          "operatorId": "9",
+          "quotaBytes": "107374182400",
+          "durationSeconds": "7776000",
+          "active": false,
+          "price": "10000000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        },
+        {
+          "id": "21",
+          "operatorId": "9",
+          "quotaBytes": "5368709120",
+          "durationSeconds": "7776000",
+          "active": true,
+          "price": "500000",
+          "token": "0x60e62efa9405d6873c5deabd4e6cc91c25363952"
+        }
+      ],
+      "pass": true,
+      "note": "3 package(s): #11, #16, #21"
+    },
+    {
+      "id": "6.relay5.taperelay.com.expiry",
+      "question": "paid space and earliest expiry for 1.2.0.tape readable (quotaOf)",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 quotaOf(9,\"1.2.0.tape\")",
+      "response": [
+        "0",
+        "0"
+      ],
+      "pass": true,
+      "note": "paidBytes 0, nextExpiry 0 (Unix seconds, 0 = no package)"
+    },
+    {
+      "id": "6.relay5.taperelay.com.holdings",
+      "question": "per-package expiry list for 1.2.0.tape readable (holdingsOf)",
+      "request": "eth_call 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 holdingsOf(9,\"1.2.0.tape\")",
+      "response": "0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000",
+      "pass": true
+    }
+  ]
+}

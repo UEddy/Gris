@@ -1,0 +1,1289 @@
+{
+  "netlistHex": "0x010000130100001800000002000003000000090000090000000a0000040000000b00000b0000000c0000050000000d00000d0000000e00000600000008000008000000070000100000000f000011000000120000120000000700000700000008000008000000140000150000000f0000160000001700001700000018000013000000180000190000001300001900000018000018000000130000130000001c00001d0000001e00001e0000001a00001b00000019000019",
+  "nIn": 5,
+  "nOut": 3,
+  "nNand": 25,
+  "nLatch": 2,
+  "table": [
+    {
+      "inputs": "00000",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x00",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10000",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x01",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01000",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x02",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11000",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x03",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00100",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x04",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10100",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x05",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01100",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x06",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11100",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x07",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00010",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x08",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10010",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x09",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01010",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x0a",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11010",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x0b",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00110",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x0c",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10110",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x0d",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01110",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x0e",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11110",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x0f",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00001",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x10",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10001",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x11",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01001",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x12",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11001",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x13",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00101",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x14",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10101",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x15",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01101",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x16",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11101",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x17",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00011",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x18",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10011",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x19",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01011",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x1a",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11011",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x1b",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00111",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x1c",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10111",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x1d",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01111",
+      "state": 0,
+      "nextState": 1,
+      "verdict": "degraded",
+      "inputsHex": "0x1e",
+      "stateHex": "0x00",
+      "newStateHex": "0x01",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11111",
+      "state": 0,
+      "nextState": 0,
+      "verdict": "healthy",
+      "inputsHex": "0x1f",
+      "stateHex": "0x00",
+      "newStateHex": "0x00",
+      "outputsHex": "0x01"
+    },
+    {
+      "inputs": "00000",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x00",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10000",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x01",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01000",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x02",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11000",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x03",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00100",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x04",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10100",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x05",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01100",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x06",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11100",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x07",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00010",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x08",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10010",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x09",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01010",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x0a",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11010",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x0b",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00110",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x0c",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10110",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x0d",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01110",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x0e",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11110",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x0f",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00001",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x10",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10001",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x11",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01001",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x12",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11001",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x13",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00101",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x14",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10101",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x15",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01101",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x16",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11101",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x17",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00011",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x18",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10011",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x19",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01011",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x1a",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11011",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x1b",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "00111",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x1c",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "10111",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x1d",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "01111",
+      "state": 1,
+      "nextState": 2,
+      "verdict": "degraded",
+      "inputsHex": "0x1e",
+      "stateHex": "0x01",
+      "newStateHex": "0x02",
+      "outputsHex": "0x02"
+    },
+    {
+      "inputs": "11111",
+      "state": 1,
+      "nextState": 0,
+      "verdict": "healthy",
+      "inputsHex": "0x1f",
+      "stateHex": "0x01",
+      "newStateHex": "0x00",
+      "outputsHex": "0x01"
+    },
+    {
+      "inputs": "00000",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x00",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10000",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x01",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01000",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x02",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11000",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x03",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00100",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x04",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10100",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x05",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01100",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x06",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11100",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x07",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00010",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x08",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10010",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x09",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01010",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0a",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11010",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0b",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00110",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0c",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10110",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0d",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01110",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0e",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11110",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0f",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00001",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x10",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10001",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x11",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01001",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x12",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11001",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x13",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00101",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x14",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10101",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x15",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01101",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x16",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11101",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x17",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00011",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x18",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10011",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x19",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01011",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x1a",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11011",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x1b",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00111",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x1c",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10111",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x1d",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01111",
+      "state": 2,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x1e",
+      "stateHex": "0x02",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11111",
+      "state": 2,
+      "nextState": 0,
+      "verdict": "healthy",
+      "inputsHex": "0x1f",
+      "stateHex": "0x02",
+      "newStateHex": "0x00",
+      "outputsHex": "0x01"
+    },
+    {
+      "inputs": "00000",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x00",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10000",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x01",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01000",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x02",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11000",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x03",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00100",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x04",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10100",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x05",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01100",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x06",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11100",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x07",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00010",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x08",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10010",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x09",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01010",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0a",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11010",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0b",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00110",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0c",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10110",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0d",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01110",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0e",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11110",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x0f",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00001",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x10",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10001",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x11",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01001",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x12",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11001",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x13",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00101",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x14",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10101",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x15",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01101",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x16",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11101",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x17",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00011",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x18",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10011",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x19",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01011",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x1a",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11011",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x1b",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "00111",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x1c",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "10111",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x1d",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "01111",
+      "state": 3,
+      "nextState": 3,
+      "verdict": "down",
+      "inputsHex": "0x1e",
+      "stateHex": "0x03",
+      "newStateHex": "0x03",
+      "outputsHex": "0x04"
+    },
+    {
+      "inputs": "11111",
+      "state": 3,
+      "nextState": 0,
+      "verdict": "healthy",
+      "inputsHex": "0x1f",
+      "stateHex": "0x03",
+      "newStateHex": "0x00",
+      "outputsHex": "0x01"
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+{
+  "script": "10-verdict-circuit",
+  "ranAt": "2026-11-22T18:48:31.633Z",
+  "node": "v22.23.5",
+  "netlistHex": "0x010000130100001800000002000003000000090000090000000a0000040000000b00000b0000000c0000050000000d00000d0000000e00000600000008000008000000070000100000000f000011000000120000120000000700000700000008000008000000140000150000000f0000160000001700001700000018000013000000180000190000001300001900000018000018000000130000130000001c00001d0000001e00001e0000001a00001b00000019000019",
+  "checks": [
+    {
+      "id": "10.netlist",
+      "question": "the verdict netlist builds with forward-pointing latch d and outputs as the last 3 signals",
+      "request": "local build (src/netlist.ts)",
+      "response": {
+        "netlistHex": "0x010000130100001800000002000003000000090000090000000a0000040000000b00000b0000000c0000050000000d00000d0000000e00000600000008000008000000070000100000000f000011000000120000120000000700000700000008000008000000140000150000000f0000160000001700001700000018000013000000180000190000001300001900000018000018000000130000130000001c00001d0000001e00001e0000001a00001b00000019000019",
+        "bytes": 183,
+        "nNand": 25,
+        "nLatch": 2,
+        "nIn": 5,
+        "nOut": 3
+      },
+      "pass": true,
+      "note": "25 NAND + 2 LATCH, 183 bytes"
+    },
+    {
+      "id": "10.truth-table",
+      "question": "all 128 rows (32 inputs x 4 states) follow the rule and are one-hot",
+      "request": "local simulation",
+      "response": {
+        "oneHotOk": true,
+        "specOk": true,
+        "rows": 128,
+        "file": "results/10-verdict-truth-table.json"
+      },
+      "pass": true
+    },
+    {
+      "id": "10.scenario",
+      "question": "pass, fail, fail, fail, pass reads healthy, degraded, degraded, down, healthy",
+      "request": "local simulation",
+      "response": [
+        {
+          "inputs": "11111",
+          "verdict": "healthy"
+        },
+        {
+          "inputs": "10111",
+          "verdict": "degraded"
+        },
+        {
+          "inputs": "10111",
+          "verdict": "degraded"
+        },
+        {
+          "inputs": "10111",
+          "verdict": "down"
+        },
+        {
+          "inputs": "11111",
+          "verdict": "healthy"
+        }
+      ],
+      "pass": true
+    },
+    {
+      "id": "10.step-matches-chain",
+      "question": "my simulator matches on-chain step() for a real 2-latch circuit (Cerebr #14)",
+      "request": "eth_call 0xB04EB79D1A5EECaabAAfF7B77d7c27578EE693FF circuitInfo(14), netlist(14), step(14, state, inputs) for every state and input",
+      "response": {
+        "circuitInfo": [
+          "2",
+          "1",
+          "2",
+          "19"
+        ],
+        "agree": 16,
+        "total": 16,
+        "samples": [
+          {
+            "state": "00",
+            "inputs": "00",
+            "local": {
+              "ns": "00",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "00",
+              "out": "0"
+            }
+          },
+          {
+            "state": "00",
+            "inputs": "10",
+            "local": {
+              "ns": "10",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "10",
+              "out": "0"
+            }
+          },
+          {
+            "state": "00",
+            "inputs": "01",
+            "local": {
+              "ns": "00",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "00",
+              "out": "0"
+            }
+          },
+          {
+            "state": "00",
+            "inputs": "11",
+            "local": {
+              "ns": "00",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "00",
+              "out": "0"
+            }
+          },
+          {
+            "state": "10",
+            "inputs": "00",
+            "local": {
+              "ns": "10",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "10",
+              "out": "0"
+            }
+          },
+          {
+            "state": "10",
+            "inputs": "10",
+            "local": {
+              "ns": "01",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "01",
+              "out": "0"
+            }
+          },
+          {
+            "state": "10",
+            "inputs": "01",
+            "local": {
+              "ns": "00",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "00",
+              "out": "0"
+            }
+          },
+          {
+            "state": "10",
+            "inputs": "11",
+            "local": {
+              "ns": "00",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "00",
+              "out": "0"
+            }
+          },
+          {
+            "state": "01",
+            "inputs": "00",
+            "local": {
+              "ns": "01",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "01",
+              "out": "0"
+            }
+          },
+          {
+            "state": "01",
+            "inputs": "10",
+            "local": {
+              "ns": "00",
+              "out": "1"
+            },
+            "chain": {
+              "ns": "00",
+              "out": "1"
+            }
+          },
+          {
+            "state": "01",
+            "inputs": "01",
+            "local": {
+              "ns": "00",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "00",
+              "out": "0"
+            }
+          },
+          {
+            "state": "01",
+            "inputs": "11",
+            "local": {
+              "ns": "00",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "00",
+              "out": "0"
+            }
+          },
+          {
+            "state": "11",
+            "inputs": "00",
+            "local": {
+              "ns": "11",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "11",
+              "out": "0"
+            }
+          },
+          {
+            "state": "11",
+            "inputs": "10",
+            "local": {
+              "ns": "00",
+              "out": "1"
+            },
+            "chain": {
+              "ns": "00",
+              "out": "1"
+            }
+          },
+          {
+            "state": "11",
+            "inputs": "01",
+            "local": {
+              "ns": "00",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "00",
+              "out": "0"
+            }
+          },
+          {
+            "state": "11",
+            "inputs": "11",
+            "local": {
+              "ns": "00",
+              "out": "0"
+            },
+            "chain": {
+              "ns": "00",
+              "out": "0"
+            }
+          }
+        ]
+      },
+      "pass": true,
+      "note": "16/16 combinations agree"
+    }
+  ]
+}

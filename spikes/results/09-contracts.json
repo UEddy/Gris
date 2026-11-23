@@ -1,0 +1,172 @@
+{
+  "script": "09-contracts",
+  "ranAt": "2026-11-22T18:48:22.991Z",
+  "node": "v22.23.5",
+  "addresses": {
+    "BEM": "0x60e62Efa9405d6873C5deaBD4E6CC91c25363952",
+    "payments": "0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6",
+    "registry": "0x7F344D6e34803eFC9e78189528E1438de68c9b3E",
+    "directory": "0x45e1A892eC4b9DB3F0206E4B8c1F09F7a8F67A5b"
+  },
+  "source": "https://www.taperelay.com/ (Contracts and docs)",
+  "checks": [
+    {
+      "id": "9.chain",
+      "question": "the RPC is X Layer mainnet (chain 196)",
+      "request": "eth_chainId",
+      "response": "0xc4",
+      "pass": true
+    },
+    {
+      "id": "9.code.BEM",
+      "question": "BEM 0x60e62Efa9405d6873C5deaBD4E6CC91c25363952 has contract code",
+      "request": "eth_getCode 0x60e62Efa9405d6873C5deaBD4E6CC91c25363952",
+      "response": {
+        "bytes": 13138
+      },
+      "pass": true,
+      "note": "13138 bytes of code"
+    },
+    {
+      "id": "9.code.payments",
+      "question": "payments 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6 has contract code",
+      "request": "eth_getCode 0x0B02e11b0d4aa2BA7F497422D3AcA59e6e2463c6",
+      "response": {
+        "bytes": 24520
+      },
+      "pass": true,
+      "note": "24520 bytes of code"
+    },
+    {
+      "id": "9.code.registry",
+      "question": "registry 0x7F344D6e34803eFC9e78189528E1438de68c9b3E has contract code",
+      "request": "eth_getCode 0x7F344D6e34803eFC9e78189528E1438de68c9b3E",
+      "response": {
+        "bytes": 122
+      },
+      "pass": true,
+      "note": "122 bytes of code"
+    },
+    {
+      "id": "9.code.directory",
+      "question": "directory 0x45e1A892eC4b9DB3F0206E4B8c1F09F7a8F67A5b has contract code",
+      "request": "eth_getCode 0x45e1A892eC4b9DB3F0206E4B8c1F09F7a8F67A5b",
+      "response": {
+        "bytes": 4514
+      },
+      "pass": true,
+      "note": "4514 bytes of code"
+    },
+    {
+      "id": "9.bem",
+      "question": "BEM reads as a token with 8 decimals (home page says 8)",
+      "request": "eth_call 0x60e62Efa9405d6873C5deaBD4E6CC91c25363952 symbol(), decimals()",
+      "response": {
+        "symbol": "BEM",
+        "decimals": "8"
+      },
+      "pass": true,
+      "note": "BEM / 8 decimals"
+    },
+    {
+      "id": "9.registry.1",
+      "question": "operator 1 standing is readable from the Registry",
+      "request": "eth_call 0x7F344D6e34803eFC9e78189528E1438de68c9b3E inGoodStanding/getStake/getCutoff(1)",
+      "response": {
+        "inGoodStanding": true,
+        "stake": "1",
+        "status": "active",
+        "frozenUntil": "0",
+        "declaredAt": "0",
+        "exitAt": "0",
+        "addresses": [
+          "0x0000000000000000000000000000000000000000",
+          "0x0000000000000000000000000000000000000000"
+        ],
+        "cutoffOpen": false
+      },
+      "pass": true,
+      "note": "good=true stake=1 status=active cutoffOpen=false"
+    },
+    {
+      "id": "9.registry.6",
+      "question": "operator 6 standing is readable from the Registry",
+      "request": "eth_call 0x7F344D6e34803eFC9e78189528E1438de68c9b3E inGoodStanding/getStake/getCutoff(6)",
+      "response": {
+        "inGoodStanding": true,
+        "stake": "1",
+        "status": "active",
+        "frozenUntil": "0",
+        "declaredAt": "0",
+        "exitAt": "0",
+        "addresses": [
+          "0x0000000000000000000000000000000000000000",
+          "0x0000000000000000000000000000000000000000"
+        ],
+        "cutoffOpen": false
+      },
+      "pass": true,
+      "note": "good=true stake=1 status=active cutoffOpen=false"
+    },
+    {
+      "id": "9.registry.7",
+      "question": "operator 7 standing is readable from the Registry",
+      "request": "eth_call 0x7F344D6e34803eFC9e78189528E1438de68c9b3E inGoodStanding/getStake/getCutoff(7)",
+      "response": {
+        "inGoodStanding": true,
+        "stake": "1",
+        "status": "active",
+        "frozenUntil": "0",
+        "declaredAt": "0",
+        "exitAt": "0",
+        "addresses": [
+          "0x0000000000000000000000000000000000000000",
+          "0x0000000000000000000000000000000000000000"
+        ],
+        "cutoffOpen": false
+      },
+      "pass": true,
+      "note": "good=true stake=1 status=active cutoffOpen=false"
+    },
+    {
+      "id": "9.registry.8",
+      "question": "operator 8 standing is readable from the Registry",
+      "request": "eth_call 0x7F344D6e34803eFC9e78189528E1438de68c9b3E inGoodStanding/getStake/getCutoff(8)",
+      "response": {
+        "inGoodStanding": true,
+        "stake": "1",
+        "status": "active",
+        "frozenUntil": "0",
+        "declaredAt": "0",
+        "exitAt": "0",
+        "addresses": [
+          "0x0000000000000000000000000000000000000000",
+          "0x0000000000000000000000000000000000000000"
+        ],
+        "cutoffOpen": false
+      },
+      "pass": true,
+      "note": "good=true stake=1 status=active cutoffOpen=false"
+    },
+    {
+      "id": "9.registry.9",
+      "question": "operator 9 standing is readable from the Registry",
+      "request": "eth_call 0x7F344D6e34803eFC9e78189528E1438de68c9b3E inGoodStanding/getStake/getCutoff(9)",
+      "response": {
+        "inGoodStanding": true,
+        "stake": "1",
+        "status": "active",
+        "frozenUntil": "0",
+        "declaredAt": "0",
+        "exitAt": "0",
+        "addresses": [
+          "0x0000000000000000000000000000000000000000",
+          "0x0000000000000000000000000000000000000000"
+        ],
+        "cutoffOpen": false
+      },
+      "pass": true,
+      "note": "good=true stake=1 status=active cutoffOpen=false"
+    }
+  ]
+}

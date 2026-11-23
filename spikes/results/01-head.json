@@ -1,0 +1,330 @@
+{
+  "script": "01-head",
+  "ranAt": "2026-11-22T18:47:47.247Z",
+  "node": "v22.23.5",
+  "present": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+  "circuit": "1.2.0",
+  "discoveryNodes": [
+    "relay1.taperelay.com",
+    "relay1.taperelay.com",
+    "relay2.taperelay.com",
+    "relay2.taperelay.com",
+    "relay5.taperelay.com",
+    "relay5.taperelay.com"
+  ],
+  "absent": "edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+  "rows": [
+    {
+      "host": "relay1.taperelay.com",
+      "label": "present",
+      "hash": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "status": 200,
+      "ms": 577,
+      "contentLength": "461",
+      "contentType": "application/octet-stream",
+      "acceptRanges": "bytes",
+      "etag": "\"c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb\"",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "host": "relay1.taperelay.com",
+      "label": "absent",
+      "hash": "edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+      "status": 404,
+      "ms": 585,
+      "contentLength": null,
+      "contentType": "application/json; charset=utf-8",
+      "acceptRanges": null,
+      "etag": null,
+      "cacheControl": "no-store"
+    },
+    {
+      "host": "relay2.taperelay.com",
+      "label": "present",
+      "hash": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "status": 200,
+      "ms": 693,
+      "contentLength": "461",
+      "contentType": "application/octet-stream",
+      "acceptRanges": "bytes",
+      "etag": "\"c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb\"",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "host": "relay2.taperelay.com",
+      "label": "absent",
+      "hash": "edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+      "status": 404,
+      "ms": 705,
+      "contentLength": null,
+      "contentType": "application/json; charset=utf-8",
+      "acceptRanges": null,
+      "etag": null,
+      "cacheControl": "no-store"
+    },
+    {
+      "host": "relay3.taperelay.com",
+      "label": "present",
+      "hash": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "status": 404,
+      "ms": 669,
+      "contentLength": null,
+      "contentType": "application/json; charset=utf-8",
+      "acceptRanges": null,
+      "etag": null,
+      "cacheControl": "no-store"
+    },
+    {
+      "host": "relay3.taperelay.com",
+      "label": "absent",
+      "hash": "edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+      "status": 404,
+      "ms": 752,
+      "contentLength": null,
+      "contentType": "application/json; charset=utf-8",
+      "acceptRanges": null,
+      "etag": null,
+      "cacheControl": "no-store"
+    },
+    {
+      "host": "relay4.taperelay.com",
+      "label": "present",
+      "hash": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "status": 404,
+      "ms": 755,
+      "contentLength": null,
+      "contentType": "application/json; charset=utf-8",
+      "acceptRanges": null,
+      "etag": null,
+      "cacheControl": "no-store"
+    },
+    {
+      "host": "relay4.taperelay.com",
+      "label": "absent",
+      "hash": "edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+      "status": 404,
+      "ms": 772,
+      "contentLength": null,
+      "contentType": "application/json; charset=utf-8",
+      "acceptRanges": null,
+      "etag": null,
+      "cacheControl": "no-store"
+    },
+    {
+      "host": "relay5.taperelay.com",
+      "label": "present",
+      "hash": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "status": 200,
+      "ms": 897,
+      "contentLength": "461",
+      "contentType": "application/octet-stream",
+      "acceptRanges": "bytes",
+      "etag": "\"c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb\"",
+      "cacheControl": "public, max-age=31536000, immutable"
+    },
+    {
+      "host": "relay5.taperelay.com",
+      "label": "absent",
+      "hash": "edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+      "status": 404,
+      "ms": 724,
+      "contentLength": null,
+      "contentType": "application/json; charset=utf-8",
+      "acceptRanges": null,
+      "etag": null,
+      "cacheControl": "no-store"
+    }
+  ],
+  "checks": [
+    {
+      "id": "1.relay1.taperelay.com.present",
+      "question": "HEAD answers without a key for a present object (expect 200)",
+      "request": "HEAD https://relay1.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "response": {
+        "host": "relay1.taperelay.com",
+        "label": "present",
+        "hash": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+        "status": 200,
+        "ms": 577,
+        "contentLength": "461",
+        "contentType": "application/octet-stream",
+        "acceptRanges": "bytes",
+        "etag": "\"c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb\"",
+        "cacheControl": "public, max-age=31536000, immutable"
+      },
+      "pass": true,
+      "note": "status 200, content-length 461"
+    },
+    {
+      "id": "1.relay1.taperelay.com.absent",
+      "question": "HEAD answers without a key for a absent object (expect 404)",
+      "request": "HEAD https://relay1.taperelay.com/v1/objects/edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+      "response": {
+        "host": "relay1.taperelay.com",
+        "label": "absent",
+        "hash": "edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+        "status": 404,
+        "ms": 585,
+        "contentLength": null,
+        "contentType": "application/json; charset=utf-8",
+        "acceptRanges": null,
+        "etag": null,
+        "cacheControl": "no-store"
+      },
+      "pass": true,
+      "note": "status 404, content-length null"
+    },
+    {
+      "id": "1.relay2.taperelay.com.present",
+      "question": "HEAD answers without a key for a present object (expect 200)",
+      "request": "HEAD https://relay2.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "response": {
+        "host": "relay2.taperelay.com",
+        "label": "present",
+        "hash": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+        "status": 200,
+        "ms": 693,
+        "contentLength": "461",
+        "contentType": "application/octet-stream",
+        "acceptRanges": "bytes",
+        "etag": "\"c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb\"",
+        "cacheControl": "public, max-age=31536000, immutable"
+      },
+      "pass": true,
+      "note": "status 200, content-length 461"
+    },
+    {
+      "id": "1.relay2.taperelay.com.absent",
+      "question": "HEAD answers without a key for a absent object (expect 404)",
+      "request": "HEAD https://relay2.taperelay.com/v1/objects/edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+      "response": {
+        "host": "relay2.taperelay.com",
+        "label": "absent",
+        "hash": "edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+        "status": 404,
+        "ms": 705,
+        "contentLength": null,
+        "contentType": "application/json; charset=utf-8",
+        "acceptRanges": null,
+        "etag": null,
+        "cacheControl": "no-store"
+      },
+      "pass": true,
+      "note": "status 404, content-length null"
+    },
+    {
+      "id": "1.relay3.taperelay.com.present",
+      "question": "HEAD answers without a key for a present object (expect 404)",
+      "request": "HEAD https://relay3.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "response": {
+        "host": "relay3.taperelay.com",
+        "label": "present",
+        "hash": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+        "status": 404,
+        "ms": 669,
+        "contentLength": null,
+        "contentType": "application/json; charset=utf-8",
+        "acceptRanges": null,
+        "etag": null,
+        "cacheControl": "no-store"
+      },
+      "pass": true,
+      "note": "status 404, content-length null"
+    },
+    {
+      "id": "1.relay3.taperelay.com.absent",
+      "question": "HEAD answers without a key for a absent object (expect 404)",
+      "request": "HEAD https://relay3.taperelay.com/v1/objects/edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+      "response": {
+        "host": "relay3.taperelay.com",
+        "label": "absent",
+        "hash": "edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+        "status": 404,
+        "ms": 752,
+        "contentLength": null,
+        "contentType": "application/json; charset=utf-8",
+        "acceptRanges": null,
+        "etag": null,
+        "cacheControl": "no-store"
+      },
+      "pass": true,
+      "note": "status 404, content-length null"
+    },
+    {
+      "id": "1.relay4.taperelay.com.present",
+      "question": "HEAD answers without a key for a present object (expect 404)",
+      "request": "HEAD https://relay4.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "response": {
+        "host": "relay4.taperelay.com",
+        "label": "present",
+        "hash": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+        "status": 404,
+        "ms": 755,
+        "contentLength": null,
+        "contentType": "application/json; charset=utf-8",
+        "acceptRanges": null,
+        "etag": null,
+        "cacheControl": "no-store"
+      },
+      "pass": true,
+      "note": "status 404, content-length null"
+    },
+    {
+      "id": "1.relay4.taperelay.com.absent",
+      "question": "HEAD answers without a key for a absent object (expect 404)",
+      "request": "HEAD https://relay4.taperelay.com/v1/objects/edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+      "response": {
+        "host": "relay4.taperelay.com",
+        "label": "absent",
+        "hash": "edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+        "status": 404,
+        "ms": 772,
+        "contentLength": null,
+        "contentType": "application/json; charset=utf-8",
+        "acceptRanges": null,
+        "etag": null,
+        "cacheControl": "no-store"
+      },
+      "pass": true,
+      "note": "status 404, content-length null"
+    },
+    {
+      "id": "1.relay5.taperelay.com.present",
+      "question": "HEAD answers without a key for a present object (expect 200)",
+      "request": "HEAD https://relay5.taperelay.com/v1/objects/c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+      "response": {
+        "host": "relay5.taperelay.com",
+        "label": "present",
+        "hash": "c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb",
+        "status": 200,
+        "ms": 897,
+        "contentLength": "461",
+        "contentType": "application/octet-stream",
+        "acceptRanges": "bytes",
+        "etag": "\"c6d5257342c998359ac01835c116a4ea1d1203faaa194c4e08e41a41ef9f1feb\"",
+        "cacheControl": "public, max-age=31536000, immutable"
+      },
+      "pass": true,
+      "note": "status 200, content-length 461"
+    },
+    {
+      "id": "1.relay5.taperelay.com.absent",
+      "question": "HEAD answers without a key for a absent object (expect 404)",
+      "request": "HEAD https://relay5.taperelay.com/v1/objects/edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+      "response": {
+        "host": "relay5.taperelay.com",
+        "label": "absent",
+        "hash": "edd9465f038a8486c4999eb3bba406aa00b2438a7273e1de51b121e929930d73",
+        "status": 404,
+        "ms": 724,
+        "contentLength": null,
+        "contentType": "application/json; charset=utf-8",
+        "acceptRanges": null,
+        "etag": null,
+        "cacheControl": "no-store"
+      },
+      "pass": true,
+      "note": "status 404, content-length null"
+    }
+  ]
+}

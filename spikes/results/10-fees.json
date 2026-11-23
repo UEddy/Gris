@@ -1,0 +1,7 @@
+{
+  "factory": "0x1f09daefa827f02cbb40967cc91b259763760761",
+  "deployFeeWei": "10000000",
+  "mintProtocolFeeWei": "1000000",
+  "tapeoutFeeWeiOnCerebr": "1300000000000000",
+  "readAt": "2026-11-22T18:48:32.904Z"
+}

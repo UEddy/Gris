@@ -20,3 +20,4 @@ spikes/results/local/
 Thumbs.db
 .vscode/
 .idea/
+!.env.example
