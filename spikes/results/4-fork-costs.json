@@ -1,0 +1,82 @@
+{
+  "A": {
+    "rows": [
+      [
+        "mint(uint256,uint256)",
+        83599,
+        0.00066
+      ],
+      [
+        "mint(uint256,uint256)",
+        83634,
+        0.00066
+      ],
+      [
+        "tapeout(bytes,uint32,uint32)",
+        300682,
+        0.0013
+      ],
+      [
+        "create GrisScorecard",
+        1271122,
+        0.0
+      ]
+    ],
+    "gas": 1739037,
+    "valueOKB": 0.00262,
+    "gasOKB": 3.4780741739037e-05,
+    "effGP": [
+      15359137
+    ]
+  },
+  "B": {
+    "rows": [
+      [
+        "approve(address,uint256)",
+        46393,
+        0.0
+      ],
+      [
+        "createCPU(string,string,string,uint256,uint256)",
+        776817,
+        0.0
+      ],
+      [
+        "approve(address,uint256)",
+        46393,
+        0.0
+      ],
+      [
+        "mint(uint256,uint256)",
+        171399,
+        0.0
+      ],
+      [
+        "approve(address,uint256)",
+        46393,
+        0.0
+      ],
+      [
+        "mint(uint256,uint256)",
+        95434,
+        0.0
+      ],
+      [
+        "tapeout(bytes,uint32,uint32)",
+        317782,
+        0.0013
+      ],
+      [
+        "create GrisScorecard",
+        1271122,
+        0.0
+      ]
+    ],
+    "gas": 2771733,
+    "valueOKB": 0.0013,
+    "gasOKB": 5.5434662771733e-05,
+    "effGP": [
+      9024559
+    ]
+  }
+}
