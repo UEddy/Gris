@@ -43,7 +43,8 @@ From `docs/mainnet-steps.md`:
     ```bash
     read -rs -p "Bot token: " T && printf 'TELEGRAM_BOT_TOKEN=%s\nTELEGRAM_CHAT_ID=%s\n' "$T" "<chat id>" >> /etc/gris/watcher.env; unset T; echo
     ```
-  - `systemctl restart gris-watcher`.
+  - `systemctl restart gris-watcher`;
+  - the first daily summary arrives at 09:00 Lagos time, and alerts arrive for a failed or missed epoch, a relay degraded or down, and gas below 0.002 OKB.
 
   **10 min**
 
@@ -112,6 +113,8 @@ From `spikes/FINDINGS.md`, "How to run". I run them on Gris's own circuit, so no
 - [ ] Test it end to end with a file of my own: "Subscribe with my signature" on the dashboard. The watcher log then shows "1 subscribed owner(s)". **10 min**
 
 ## Block 5. Ship (Dec 4 to 6)
+
+The full final checklist, with a pass or fail box per line, is `docs/acceptance.md`.
 
 - [ ] Final video pass (`video/NOTES.md`):
   - recapture with real mainnet records;
