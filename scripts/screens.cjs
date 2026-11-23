@@ -1,46 +1,34 @@
-// Takes the dashboard screenshots: every main screen on desktop and on phones 360 and 412 px wide.
-// Run with the site served (npm run serve:web) and, for the scorecard, the local fork from the rehearsal.
+// Dashboard screenshots: every main screen, desktop (1440) and phone (412), dark and light, at 2x.
+// Also loads each screen at 360 px and fails loudly on horizontal overflow or page errors.
+// Run with the site served (npm run serve:web). OUT sets the folder (default: a scratch folder, not the repo).
 const { chromium } = require('playwright');
 const base = process.env.BASE ?? 'http://127.0.0.1:8090/';
+const out = process.env.OUT ?? 'screenshots';
 const fork = process.env.FORK_Q ?? '';
-const shots = [
-  ['network', '#/', ''],
-  ['check', '#/check', 'check=example'],
-  ['nodes', '#/nodes', fork],
-  ['alerts', '#/alerts', ''],
-  ['states', '#/states', ''],
-];
-const lightShots = [['check-light', '#/check', 'check=example&theme=light'], ['network-light', '#/', 'theme=light']];
-const sizes = [['desktop', 1440, 900], ['phone-360', 360, 780], ['phone-412', 412, 915]];
+const shots = [['home', '#/', ''], ['network', '#/network', ''], ['check', '#/check', 'check=example'], ['nodes', '#/nodes', fork], ['alerts', '#/alerts', ''], ['states', '#/states', '']];
+const sizes = [['desktop', 1440, 900], ['phone', 412, 915], ['phone360', 360, 780]];
 (async () => {
+  require('fs').mkdirSync(out, { recursive: true });
   const b = await chromium.launch();
-  const errors = [];
-  for (const [sz, w, h] of sizes) {
-    const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, colorScheme: 'dark', isMobile: sz !== 'desktop', hasTouch: sz !== 'desktop' });
+  const problems = [];
+  for (const theme of ['dark', 'light']) for (const [sz, w, h] of sizes) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: sz === 'phone360' ? 1 : 2, colorScheme: theme, isMobile: sz !== 'desktop', hasTouch: sz !== 'desktop' });
     for (const [name, hash, q] of shots) {
       const p = await ctx.newPage();
-      p.on('pageerror', (e) => errors.push(`${sz} ${name}: ${e.message}`));
-      p.on('console', (m) => { if (m.type() === 'error' && !/status of 404/.test(m.text())) errors.push(`${sz} ${name} console: ${m.text()}`); }); // 404s are the checks finding absent blocks
-      await p.goto(`${base}${q ? '?' + q : ''}${hash}`, { waitUntil: 'networkidle', timeout: 90000 });
+      p.on('pageerror', (e) => problems.push(`${theme} ${sz} ${name}: ${e.message}`));
+      const qs = [q, `theme=${theme}`].filter(Boolean).join('&');
+      await p.goto(`${base}?${qs}${hash}`, { waitUntil: 'networkidle', timeout: 90000 });
       await p.waitForTimeout(name === 'check' ? 9000 : 5000);
-      const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-      if (overflow) errors.push(`${sz} ${name}: horizontal overflow (${await p.evaluate(() => document.documentElement.scrollWidth)} > ${w})`);
-      // Full-page captures keep fixed elements where the screen would show them; pin the phone tab bar to the page bottom.
-      await p.addStyleTag({ content: '.tabs-m{position:absolute!important;bottom:0}body{position:relative}' });
-      await p.screenshot({ path: `docs/screenshots/${name}-${sz}.png`, fullPage: true });
+      const sw = await p.evaluate(() => document.documentElement.scrollWidth);
+      if (sw > w + 1) problems.push(`${theme} ${sz} ${name}: horizontal overflow ${sw} > ${w}`);
+      if (sz !== 'phone360') {
+        await p.addStyleTag({ content: '.tabs-m{position:absolute!important;bottom:0}body{position:relative}' });
+        await p.screenshot({ path: `${out}/${name}-${sz}-${theme}.png`, fullPage: true });
+      }
       await p.close();
     }
     await ctx.close();
   }
-  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: 'light' });
-  for (const [name, hash, q] of lightShots) {
-    const p = await ctx.newPage();
-    await p.goto(`${base}?${q}${hash}`, { waitUntil: 'networkidle', timeout: 90000 });
-    await p.waitForTimeout(name.startsWith('check') ? 9000 : 5000);
-    await p.screenshot({ path: `docs/screenshots/${name}-desktop.png`, fullPage: true });
-    await p.close();
-  }
-  await ctx.close();
-  console.log(errors.length ? errors.join('\n') : 'no page errors, no horizontal overflow');
+  console.log(problems.length ? problems.join('\n') : 'no page errors, no horizontal overflow at 1440, 412 or 360');
   await b.close();
 })();

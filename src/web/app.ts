@@ -11,7 +11,7 @@ import { networkMap } from '../engine/network.ts';
 import { repairMissing } from './owner.ts';
 
 type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string };
-type MapData = { at: string; processors: number; circuits: number; taperelay: Array<{ circuit: string; nodes: string[] }> };
+type MapData = { at: string; processors: number; circuits: number; taperelay: Array<{ circuit: string; nodes: string[]; title?: string | null }> };
 type NodeLive = { host: string; ok: boolean; ms: number; operatorId: string | null; standing: Standing | null };
 
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
@@ -20,7 +20,6 @@ const short = (h: string) => h.replace('.taperelay.com', '');
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 const kib = (n: number | null) => (n === null ? '?' : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MiB` : n >= 1024 ? `${Math.round(n / 1024)} KiB` : `${n} bytes`);
-const MARK = '<span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i></span>';
 const OPERATOR: Record<string, string> = { 'relay1.taperelay.com': '1', 'relay2.taperelay.com': '6', 'relay3.taperelay.com': '7', 'relay4.taperelay.com': '8', 'relay5.taperelay.com': '9' };
 
 const params = new URLSearchParams(location.search);
@@ -36,121 +35,163 @@ const S = {
   score: null as null | { info: Awaited<ReturnType<typeof scorecardInfo>>; history: Record<string, ScoreRecord[]> } | { error: string },
 };
 
-// ---------- small renderers ----------
+// ---------- shared parts ----------
 
+const logo = () => document.querySelector('.brand .logo')?.outerHTML ?? '';
+const name = (a: { circuit: string; title?: string | null }) => a.title ?? a.circuit;
 const tone = (s: CellState | 'healthy' | 'degraded' | 'down') => (['ok', 'healthy'].includes(s) ? '' : ['missing', 'hash-mismatch', 'recorded-unreadable', 'taken-down', 'down'].includes(s) ? 'bad' : 'warn');
 const verdictTone = (v: number) => (v === 0 ? '' : v === 1 ? 'warn' : 'bad');
 const VERDICT = ['healthy', 'degraded', 'down'];
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+const word = (n: number) => WORDS[n] ?? String(n);
 
 function cell(state: CellState | 'absent' | 'unchecked', sampled = false, title = '') {
-  return `<span class="c ${state}${sampled ? ' s' : ''}" title="${esc(title || (state === 'absent' ? 'not stored here (not one of its nodes)' : state === 'unchecked' ? 'not checked' : stateText(state as CellState)))}"></span>`;
+  return `<span class="c ${state}${sampled ? ' s' : ''}" title="${esc(title || (state === 'absent' ? 'not stored here' : state === 'unchecked' ? 'not checked' : stateText(state as CellState)))}"></span>`;
 }
 
-function legend() {
-  const L: Array<[string, string]> = [['ok', 'healthy'], ['missing', 'missing'], ['taken-down', 'taken down (451)'], ['unreachable', 'node unreachable'], ['size-mismatch', 'wrong size or unreadable'], ['hash-mismatch', 'corrupted, or recorded but unreadable'], ['absent', 'not one of its nodes'], ['unchecked', 'not checked']];
-  return `<div class="legend"><span class="faint">I index · B block · E envelope · M manifest</span>${L.map(([c, t]) => `<span>${cell(c as CellState)}${esc(t)}</span>`).join('')}<span><span class="c s"></span>bytes fully hashed this round</span></div>`;
+function legendItems() {
+  const L: Array<[string, string]> = [['ok', 'healthy'], ['missing', 'missing'], ['taken-down', 'taken down (451)'], ['unreachable', 'node unreachable'], ['size-mismatch', 'wrong size or unreadable'], ['hash-mismatch', 'corrupted, or recorded but unreadable'], ['absent', 'not one of its nodes']];
+  return `${L.map(([c, t]) => `<span>${cell(c as CellState)}${esc(t)}</span>`).join('')}<span><span class="c s"></span>bytes hashed this round</span><span class="faint">I index · B block · E envelope</span>`;
+}
+const legend = () => `<div class="legend">${legendItems()}</div><details class="key"><summary>What the squares mean</summary><div class="legend">${legendItems()}</div></details>`;
+
+/** Apps sorted by how many nodes they use, fewest first. */
+const appsByRisk = () => [...(S.map?.taperelay ?? [])].sort((a, b) => a.nodes.length - b.nodes.length || name(a).localeCompare(name(b)));
+
+/** The signature grid: one row per node, one column per app, a square where the app keeps its files. */
+function matrix() {
+  const apps = appsByRisk();
+  return `<div class="mx" style="--n:${apps.length}" role="img" aria-label="${apps.length} apps across ${S.cfg.nodes.length} nodes">${S.cfg.nodes.map((n) => `<div class="r"><span>${short(n)}</span>${apps.map((a) => `<i class="q ${a.nodes.includes(n) ? (a.nodes.length === 1 ? 'hi' : 'on') : ''}"></i>`).join('')}</div>`).join('')}</div>`;
+}
+
+// ---------- home ----------
+
+function viewHome() {
+  const m = S.map;
+  const sole = m ? m.taperelay.filter((a) => a.nodes.length === 1) : [];
+  const node = sole[0] ? short(sole[0].nodes[0]) : '';
+  const finding = !m ? '<span class="skel">Reading the network on X Layer</span>'
+    : sole.length ? `Live finding: <b>${sole.length} of ${m.taperelay.length} apps</b> keep every copy of their files on one node, ${esc(node)}. A second node would let their files survive an outage. <a href="#/network">See which</a>`
+    : `Live finding: every one of the <b>${m.taperelay.length} apps</b> keeps its files on at least two nodes.`;
+  return `<section class="hero"><div>
+    <p class="kicker">Live on X Layer · watching TapeRelay</p>
+    <h1>Gris.<br><span>The availability layer for decentralized storage.</span></h1>
+    <p class="lede">Independent proof that storage nodes keep their promise.</p>
+    <p class="finding"><span class="dot" style="margin-top:7px"></span><span>${finding}</span></p>
+    <div class="actions"><a class="btn primary" href="#/check">Check a link</a><a class="btn" href="#/network">See the network</a></div>
+  </div>
+  <figure class="art" style="margin:0">${m ? matrix() : '<div class="skel" style="height:110px"></div>'}
+    <figcaption class="cap"><span>Each column is an app, each square a node that holds its files.</span><span class="num">${m ? m.taperelay.length + ' apps' : ''}</span></figcaption></figure></section>
+  <section class="steps3">
+    <div><span class="n">01</span><b>Check</b><p>Paste a share link. Gris lists every block of the file and asks each node for it, without a wallet or a key.</p></div>
+    <div><span class="n">02</span><b>Grade</b><p>Each round, every node is graded by a TapeOut circuit on X Layer. Anyone can rerun the same rule and get the same grade.</p></div>
+    <div><span class="n">03</span><b>Warn</b><p>When a copy goes missing, Gris tells the owner while the 30-day deletion clock still has time on it, and repair takes one signature.</p></div>
+  </section>`;
 }
 
 // ---------- network ----------
 
-function nodeChannel(host: string) {
-  const live = S.live.find((n) => n.host === host);
-  const count = S.map ? S.map.taperelay.filter((c) => c.nodes.includes(host)).length : 0;
-  const total = S.map?.taperelay.length ?? 0;
-  const st = live?.standing;
-  const status = !live ? '<span class="badge skel">checking</span>'
-    : !live.ok ? '<span class="badge warn">not answering</span>'
-    : st?.cutoff.open ? `<span class="badge bad">cutoff proposed</span>`
-    : st && !st.inGoodStanding ? `<span class="badge bad">${esc(st.status)}</span>`
-    : `<span class="badge">answering</span>`;
-  return `<button class="ch" aria-pressed="${S.whatIf === host}" data-whatif="${host}">
-    <div class="name"><h3>${short(host)}</h3><span class="faint mono" style="font-size:12px">operator ${OPERATOR[host] ?? '?'}</span></div>
-    <div class="grow">
-      <div class="kv"><span>apps that name it</span><b class="num">${count}/${total}</b></div>
-      <div class="meter"><i style="width:${total ? (count / total) * 100 : 0}%"></i></div>
-      <div class="kv">${status}<span class="num faint">${live?.ok ? live.ms + ' ms' : ''}</span></div>
-      <div class="kv hide-m"><span>registry</span><b>${st ? (st.cutoff.open ? `executable ${day(st.cutoff.executableAt)}` : st.inGoodStanding ? 'in good standing' : esc(st.status)) : '…'}</b></div>
-    </div>
-    <span class="big num">${count}</span>
-  </button>`;
-}
-
-function whatIf() {
-  if (!S.map) return '';
-  const down = S.whatIf;
-  const apps = S.map.taperelay;
-  const lost = apps.filter((a) => a.nodes.length && a.nodes.every((n) => n === down));
-  const thin = apps.filter((a) => a.nodes.includes(down) && a.nodes.filter((n) => n !== down).length === 1);
-  const touched = apps.filter((a) => a.nodes.includes(down));
-  const say = lost.length || thin.length
-    ? `If <b>${short(down)}</b> goes down, ${lost.length ? `<span class="bad-t">${plural(lost.length, 'app')} lose${lost.length === 1 ? 's' : ''} every copy</span>` : 'no app loses every copy'}${thin.length ? `, and <span class="warn-t">${plural(thin.length, 'app')} ${thin.length === 1 ? 'is' : 'are'} left on a single node</span>` : ''}.`
-    : `If <b>${short(down)}</b> goes down, ${touched.length ? `${plural(touched.length, 'app')} lose${touched.length === 1 ? 's' : ''} one copy and keep at least two.` : 'no app is affected.'}`;
-  const order = [...apps].sort((a, b) => Number(lost.includes(b)) - Number(lost.includes(a)) || Number(thin.includes(b)) - Number(thin.includes(a)));
-  return `<div class="whatif">
-    <div class="panel pad"><h2>What if a node goes down?</h2><p class="say" style="margin:12px 0 8px">${say}</p>
-      <p class="muted" style="margin:0;font-size:13.5px">Pick a node above to see who depends on it. Each app stores its files on the nodes its discovery file names, and nodes do not copy to each other.</p>
-      <p class="faint" style="margin:12px 0 0;font-size:12.5px;display:flex;gap:8px;align-items:center"><span class="pips" style="display:inline-flex;gap:3px"><i style="width:7px;height:7px;border-radius:2px;background:var(--cell-hi)"></i><i style="width:7px;height:7px;border-radius:2px;box-shadow:inset 0 0 0 1px var(--ink-3)"></i><i style="width:7px;height:7px;border-radius:2px;background:var(--cell-off)"></i></span>Each tile shows relay1 to relay5: used, the node you picked, not used.</p></div>
-    <div class="apps" role="list">${order.map((a) => {
-      const cls = lost.includes(a) ? 'lost' : thin.includes(a) ? 'thin' : '';
-      return `<div class="app ${cls}" role="listitem"><span class="mono" style="font-size:13px">${esc(a.circuit)}</span><span class="pips" aria-label="${esc(a.nodes.map(short).join(', '))}">${S.cfg.nodes.map((n) => `<i class="${a.nodes.includes(n) ? (n === down ? 'gone' : 'on') : ''}"></i>`).join('')}</span></div>`;
-    }).join('')}</div>
-  </div>`;
-}
-
 function viewNetwork() {
   const m = S.map;
-  if (!m) return `<p class="kicker">TapeRelay network</p><h1 class="skel">Reading the network…</h1>`;
+  if (!m) return `<p class="kicker">Network resilience</p><h1 class="skel">Reading the network…</h1>`;
   const sole = m.taperelay.filter((a) => a.nodes.length === 1);
-  return `<p class="kicker">TapeRelay network on X Layer</p>
-  <h1>${plural(m.taperelay.length, 'app')} keep files on TapeRelay. ${sole.length ? `${plural(sole.length, 'depends', 'depend')} on a single node.` : 'None depends on a single node.'}</h1>
-  <p class="lede">Five nodes, all run by one team during the test. Gris checks each one without a key and grades it with a rule anyone can rerun on chain.</p>
-  <section class="section"><div class="section-head"><h2>Nodes</h2><span class="faint" style="font-size:12.5px">live from each node and the TapeRelay registry</span></div>
-    <div class="channels">${S.cfg.nodes.map(nodeChannel).join('')}</div>
-    ${whatIf()}
-  </section>
-  <p class="foot">Counted from the discovery file of every TapeOut circuit on X Layer (${m.circuits.toLocaleString('en')} circuits on ${m.processors} processors), ${esc(m.at.slice(0, 16).replace('T', ' '))} UTC. <button class="btn ghost" data-act="recount">Recount from chain now</button></p>`;
+  const soleNodes = [...new Set(sole.map((a) => a.nodes[0]))];
+  const h1 = sole.length ? `${word(sole.length)} ${sole.length === 1 ? 'app keeps' : 'apps keep'} every copy on ${soleNodes.map(short).join(' and ')}.` : 'Every app keeps at least two copies.';
+  const insight = sole.length ? `<div class="insight">${sole.map((a) => `<div><span class="nm">${esc(name(a))}</span><small>${a.title ? esc(a.circuit) + ' · ' : ''}files on ${esc(a.nodes.map(short).join(', '))} only</small><span class="muted" style="font-size:14px">Adding one more node to its discovery file gives it a copy that survives an outage.</span></div>`).join('')}</div>` : '';
+  return `<p class="kicker">Network resilience</p><h1>${esc(h1)}</h1>
+  <p class="lede">Most of the ${m.taperelay.length} TapeRelay apps spread their files over two or three nodes, so a node going down costs them one copy, not their files. ${sole.length ? `These ${sole.length === 1 ? 'one depends' : word(sole.length).toLowerCase() + ' depend'} on a single node.` : ''}</p>
+  <div class="section" style="margin-top:28px">${insight}</div>
+  <section class="section whatif"><div class="side">${whatIfSide()}</div><div>${dependencyRows()}</div></section>
+  <section class="section"><div class="head"><h2>Nodes</h2><span class="faint">live from each node and the TapeRelay registry</span></div>${nodeTable()}</section>
+  <p class="foot">Read from the discovery file of every TapeOut circuit on X Layer (${m.circuits.toLocaleString('en')} circuits on ${m.processors} processors) at ${esc(m.at.slice(0, 16).replace('T', ' '))} UTC. Names are each app's on-chain site title. <button class="link" data-act="recount">Recount from chain now</button></p>`;
+}
+
+function whatIfCounts(down: string) {
+  const apps = S.map?.taperelay ?? [];
+  const touched = apps.filter((a) => a.nodes.includes(down));
+  const lost = touched.filter((a) => a.nodes.length === 1);
+  const thin = touched.filter((a) => a.nodes.length === 2);
+  return { apps, touched, lost, thin, fine: apps.length - lost.length - thin.length };
+}
+
+function whatIfSide() {
+  const down = S.whatIf;
+  const { touched, lost, thin, fine } = whatIfCounts(down);
+  const say = !touched.length ? `If <b>${short(down)}</b> goes down, no app is affected.`
+    : `If <b>${short(down)}</b> goes down, ${lost.length ? `<span class="warn-t">${plural(lost.length, 'app')} lose${lost.length === 1 ? 's' : ''} every copy</span>` : 'no app loses its files'}${thin.length ? `, ${plural(thin.length, 'app')} keep${thin.length === 1 ? 's' : ''} a single copy` : ''}, and the rest keep two or more.`;
+  return `<h2>What if a node goes down?</h2>
+    <div class="seg" role="group" aria-label="Pick a node">${S.cfg.nodes.map((n) => `<button data-whatif="${n}" aria-pressed="${n === down}">${short(n).replace('relay', 'relay ')}</button>`).join('')}</div>
+    <p class="big-say">${say}</p>
+    <div class="tally"><div class="${lost.length ? 'w' : ''}"><b>${lost.length}</b>lose every copy</div><div><b>${thin.length}</b>keep one copy</div><div><b>${fine}</b>keep two or more</div></div>
+    <p class="faint" style="margin:0;font-size:13px">Nodes do not copy to each other: a file is only on the nodes its app named, so this is the whole picture.</p>`;
+}
+
+function dependencyRows() {
+  const down = S.whatIf;
+  const order = appsByRisk().sort((a, b) => {
+    const r = (x: typeof a) => (x.nodes.includes(down) ? (x.nodes.length === 1 ? 0 : x.nodes.length === 2 ? 1 : 2) : 3);
+    return r(a) - r(b);
+  });
+  return `<div class="colk"><span>app</span><span class="cells">${S.cfg.nodes.map((n) => `<span>${short(n).replace('relay', 'r')}</span>`).join('')}</span><span style="text-align:right">if ${short(down)} goes down</span></div>
+  <div class="deps" role="list">${order.map((a) => {
+    const hit = a.nodes.includes(down);
+    const left = a.nodes.filter((n) => n !== down).length;
+    const cls = hit && left === 0 ? 'lost' : hit && left === 1 ? 'thin' : '';
+    const say = !hit ? 'not affected' : left === 0 ? 'loses every copy' : left === 1 ? 'one copy left' : `${left} copies left`;
+    return `<div class="dep ${cls}" role="listitem"><span class="nm"><b>${esc(name(a))}</b><small>${esc(a.circuit)}</small></span><span class="cells">${S.cfg.nodes.map((n) => `<i class="q ${a.nodes.includes(n) ? (n === down ? (left === 0 ? 'lost' : 'gone') : 'hi') : ''}" title="${short(n)}"></i>`).join('')}</span><span class="say">${say}</span></div>`;
+  }).join('')}</div>`;
+}
+
+function nodeTable() {
+  const total = S.map?.taperelay.length ?? 0;
+  return `<div class="tbl"><div class="tr th"><span>Node</span><span>Now</span><span class="reg">Registry</span><span>Apps that name it</span></div>${S.cfg.nodes.map((host) => {
+    const live = S.live.find((n) => n.host === host);
+    const st = live?.standing;
+    const count = S.map ? S.map.taperelay.filter((c) => c.nodes.includes(host)).length : 0;
+    const now = !live ? '<span class="skel">checking</span>' : live.ok ? `<span class="dot"></span>answering · <span class="num">${live.ms} ms</span>` : '<span class="dot warn"></span><span class="warn-t">not answering</span>';
+    const reg = !st ? '<span class="faint">…</span>' : st.cutoff.open ? `<span class="bad-t">cutoff proposed, executable ${day(st.cutoff.executableAt)}</span>` : st.inGoodStanding ? 'in good standing' : `<span class="bad-t">${esc(st.status)}</span>`;
+    return `<div class="tr"><span><b>${short(host)}</b> <span class="faint mono" style="font-size:12px">op ${OPERATOR[host]}</span></span><span class="st">${now}</span><span class="reg muted">${reg}</span><span class="bar2"><span class="meter"><i style="width:${total ? (count / total) * 100 : 0}%"></i></span><span class="num" style="text-align:right">${count}/${total}</span></span></div>`;
+  }).join('')}</div>`;
 }
 
 // ---------- check a link ----------
 
-const STEPS = ['Reading the link', 'Finding its nodes on X Layer', 'Opening the file index', 'Checking every object on every node', 'Reading package dates from the payment contract'];
+const STEPS = ['Reading the link', 'Finding its nodes on X Layer', 'Opening the file index', 'Checking every block on every node', 'Reading package dates from the payment contract'];
 
 function viewCheck() {
   const c = S.check;
   const ask = `<p class="kicker">Share-link checker</p><h1>Is this link still alive?</h1>
     <p class="lede">Paste a TapeRelay share link. Gris lists every block of the file and asks each node for it. <b>No wallet.</b> The key in your link stays in this page.</p>
     <form class="ask" data-form="check"><label class="field"><span class="sr">Share link</span><input name="link" autocomplete="off" spellcheck="false" placeholder="https://www.taperelay.com/f/…#k=…" value="${esc(c.input)}"></label><button class="btn primary" ${c.state === 'loading' ? 'disabled' : ''}>Check the link</button></form>
-    <div class="hint"><button class="btn ghost" data-act="example">Try the TapeRelay whitepaper</button><span>Also accepts a public manifest hash with its circuit, like <span class="mono">hash@1.2.0</span>.</span></div>`;
-  if (c.state === 'empty') return ask + `<div class="section empty">${MARK}<p style="margin:0">Nothing checked yet. Results appear here: one row per node, one cell per block.</p></div>`;
-  if (c.state === 'loading') return ask + `<ol class="steps" aria-live="polite">${STEPS.map((s, i) => `<li class="${i < c.step ? 'done' : i === c.step ? 'now' : ''}"><i></i>${s}${i < c.step ? '' : i === c.step ? '…' : ''}</li>`).join('')}</ol>`;
-  if (c.state === 'error') return ask + `<div class="section error" role="alert"><b>Could not check this link.</b><p style="margin:6px 0 0">${esc(c.error)}</p></div>`;
+    <div class="hint"><button class="link" data-act="example">Try the TapeRelay whitepaper</button><span>A public manifest hash works too, with its app: <span class="mono">hash@1.2.0</span></span></div>`;
+  if (c.state === 'empty') return ask + `<div class="section empty">${logo()}<p style="margin:0">Nothing checked yet. The result shows one row per node and one square per block.</p></div>`;
+  if (c.state === 'loading') return ask + `<ol class="load" aria-live="polite">${STEPS.map((s, i) => `<li class="${i < c.step ? 'done' : i === c.step ? 'now' : ''}"><i></i>${s}${i === c.step ? '…' : ''}</li>`).join('')}</ol>`;
+  if (c.state === 'error') return ask + `<div class="section error" role="alert"><b>Could not check this link.</b><p style="margin:6px 0 0" class="muted">${esc(c.error)}</p></div>`;
   return ask + result(c.report!);
 }
 
 function result(r: FileReport) {
   const exp = r.perNode.filter((n) => n.expected);
-  const word = r.healthyCopies === 0 ? ['Down', 'bad'] : r.healthyCopies < 2 ? ['At risk', 'bad'] : r.healthyCopies < r.expectedCopies ? ['Thin', 'warn'] : ['Alive', ''];
+  const w = r.healthyCopies === 0 ? ['Down', 'bad'] : r.healthyCopies < 2 ? ['At risk', 'bad'] : r.healthyCopies < r.expectedCopies ? ['Thin', 'warn'] : ['Alive', ''];
   const problems = exp.filter((n) => n.state !== 'ok');
   const sentence = r.healthyCopies === r.expectedCopies
     ? `Every block is on all ${r.expectedCopies} of its nodes, at the right size${r.sampled.length ? ', and the bytes checked this round hash to their names' : ''}.`
     : `${plural(r.healthyCopies, 'healthy copy', 'healthy copies')} of ${r.expectedCopies}. ${problems.map((p) => `${short(p.host)}: ${stateText(p.state)}`).join('; ')}.`;
   const objs = r.file.objects;
-  const head = `<div class="colhead" aria-hidden="true">${objs.map((o) => `<span title="${o.role}">${o.role === 'envelope' ? 'E' : o.role === 'manifest' ? 'M' : o.role === 'index' ? 'I' : 'B'}</span>`).join('')}</div>`;
-  const rowFor = (host: string) => r.file.objects.map((o) => {
+  const rowFor = (host: string, expected: boolean) => objs.map((o) => {
     const c = r.cells.find((x) => x.host === host && x.object === o.hash);
-    const expected = r.perNode.find((n) => n.host === host)?.expected;
     if (!c) return cell('unchecked');
     if (!expected && c.state === 'missing') return cell('absent');
     return cell(c.state, r.sampled.includes(o.hash) && c.sample !== null, `${o.role} ${o.hash.slice(0, 12)}… on ${short(host)}: ${stateText(c.state)}`);
   }).join('');
-  const grid = `<div class="grid" style="grid-template-columns:auto auto 1fr"><span></span>${head}<span></span>${r.perNode.map((n) => `<div class="lbl${n.expected ? '' : ' dim'}"><b>${short(n.host)}</b><small>${n.expected ? 'one of its nodes' : 'not one of its nodes'}</small></div><div class="cells">${rowFor(n.host)}</div><div class="state ${n.expected ? tone(n.state) + '-t' : 'faint'}">${n.expected ? stateText(n.state) : 'not stored here'}</div>`).join('')}</div>`;
-  const mobile = `<div class="mcov">${r.perNode.filter((n) => n.expected).map((n) => `<div class="mnode"><div class="hd"><b>${short(n.host)}</b><span class="${tone(n.state)}-t" style="font-size:13px">${stateText(n.state)}</span></div><div class="cells">${rowFor(n.host)}</div><span class="faint" style="font-size:12px">${n.objectsOk} of ${n.objects} objects healthy</span></div>`).join('')}</div>`;
-  return `<div class="verdict"><div class="word2 ${word[1]}">${word[0]}</div><p>${esc(sentence)}</p></div>
+  const head = `<span></span><div class="colhead" aria-hidden="true">${objs.map((o) => `<span>${o.role === 'envelope' ? 'E' : o.role === 'manifest' ? 'M' : o.role === 'index' ? 'I' : 'B'}</span>`).join('')}</div><span></span>`;
+  const grid = `<div class="grid">${head}${r.perNode.map((n) => `<div class="lbl${n.expected ? '' : ' dim'}"><b>${short(n.host)}</b><small>${n.expected ? 'one of its nodes' : 'not one of its nodes'}</small></div><div class="cells${n.expected ? '' : ' dim'}">${rowFor(n.host, n.expected)}</div><div class="state ${n.expected ? tone(n.state) + '-t' : 'faint'}">${n.expected ? stateText(n.state) : 'not stored here'}</div>`).join('')}</div>`;
+  return `<div class="verdict"><div class="w ${w[1]}">${w[0]}</div><p>${esc(sentence)}</p></div>
   <div class="facts"><span>File<b>${esc(r.file.name ?? r.file.id.slice(0, 16))}</b></span><span>Size<b class="num">${kib(r.file.size)}</b></span><span>Blocks and index<b class="num">${objs.length} objects</b></span><span>App<b class="mono">${esc((r.file.circuit ?? '').replace(/\.tape$/, ''))}</b></span><span>Kind<b>${r.file.kind === 'encrypted' ? 'encrypted' : 'public'}</b></span></div>
-  <section class="section"><div class="section-head"><h2>Coverage map</h2><span class="faint" style="font-size:12.5px">${r.sampled.length} of ${new Set(objs.map((o) => o.hash)).size} objects fully hashed this round</span></div>
-    <div class="panel pad cmap">${grid}${mobile}${legend()}</div></section>
+  <section class="section"><div class="head"><h2>Coverage map</h2><span class="faint">${r.sampled.length} of ${new Set(objs.map((o) => o.hash)).size} objects fully hashed this round</span></div>
+    <div class="cmap">${grid}</div>${legend()}</section>
   ${countdowns(r)}
-  ${problems.length ? repairCard(r) : ''}`;
+  ${problems.length ? repairBlock(r) : ''}`;
 }
 
 function countdowns(r: FileReport) {
@@ -160,127 +201,142 @@ function countdowns(r: FileReport) {
     const c = p ? packageExpiry(p.nextExpiry, now) : null;
     const d = c ? daysLeft(c.at, now) : null;
     const t = d === null ? '' : d <= 7 ? 'bad' : d <= 30 ? 'warn' : '';
-    return `<div class="row"><b>${short(n.host)}</b><span class="what muted">${c ? esc(c.text) : p ? 'No paid package: the free 5 GiB only, which does not expire.' : 'Package date could not be read.'}</span><span class="days num ${t}">${d !== null && d > 0 ? `${d}d` : '<span class="faint" style="font-size:15px">no date</span>'}</span></div>`;
+    return `<div class="row"><b>${short(n.host)}</b><span class="what muted">${c ? esc(c.text) : p ? 'Free 5 GiB only, which does not expire.' : 'Package date could not be read.'}</span><span class="days ${t}">${d !== null && d > 0 ? `${d}d` : '<span class="faint" style="font-size:14px;font-family:var(--sans)">no date</span>'}</span></div>`;
   }).join('');
-  return `<section class="section"><div class="section-head"><h2>Risk countdowns</h2><span class="faint" style="font-size:12.5px">deletion rules from the developer guide</span></div>
-  <div class="panel pad"><div class="rows">${rows}
-    <div class="row locked"><b>Over quota</b><span class="what">90 days after an app goes over its space, the newest records are removed. Usage needs the owner's signature.</span><span class="lock">owner only</span></div>
-    <div class="row locked"><b>Unrecorded copy</b><span class="what">Bytes no longer recorded are deleted after 30 days (${RECYCLE_BIN_DAYS} more in the recycle bin after a key delete). Needs the owner's listing.</span><span class="lock">owner only</span></div>
-  </div></div></section>`;
-}
-
-function repairCard(r: FileReport) {
-  const bad = r.perNode.filter((n) => n.expected && n.state !== 'ok');
-  const src = r.perNode.find((n) => n.expected && n.state === 'ok');
-  return `<section class="section"><div class="section-head"><h2>Repair</h2></div><div class="panel pad">
-    <p style="margin:0 0 6px;font-size:17px">Restore ${bad.map((b) => short(b.host)).join(' and ')} ${src ? `from ${short(src.host)}, which still has every block` : 'once a node with every block is found'}.</p>
-    <p class="muted" style="margin:0">Repair first asks the node to re-record bytes it still holds, then copies what is missing. Nothing is paid and no transaction is sent; the proof is the nodes' own answers.</p>
-    <div style="display:flex;gap:14px;align-items:center;margin-top:16px;flex-wrap:wrap"><button class="btn primary" data-act="repair" disabled>Repair with my signature</button><span class="lock">Turns on when signed checks are switched on. Only the app's owner can sign.</span></div>
+  return `<section class="section"><div class="head"><h2>Risk countdowns</h2><span class="faint">deletion rules from the developer guide</span></div>
+  <div class="rows">${rows}
+    <div class="row locked"><b>Over quota</b><span class="what">90 days after an app goes over its space, the newest records are removed. Usage needs the owner's signature.</span><span class="why">owner only</span></div>
+    <div class="row locked"><b>Unrecorded copy</b><span class="what">Bytes no longer recorded are deleted after 30 days (${RECYCLE_BIN_DAYS} more in the recycle bin after a key delete). Needs the owner's listing.</span><span class="why">owner only</span></div>
   </div></section>`;
 }
 
-// ---------- nodes (scorecards) ----------
+function repairBlock(r: FileReport) {
+  const bad = r.perNode.filter((n) => n.expected && n.state !== 'ok');
+  const src = r.perNode.find((n) => n.expected && n.state === 'ok');
+  return `<section class="section"><div class="head"><h2>Repair</h2></div>
+    <p style="margin:0 0 6px;font-size:17px">Restore ${bad.map((b) => short(b.host)).join(' and ')} ${src ? `from ${short(src.host)}, which still has every block` : 'once a node with every block is found'}.</p>
+    <p class="muted" style="margin:0">Repair asks the node to re-record bytes it still holds, then copies what is missing. No fee and no transaction: the proof is the nodes' own answers.</p>
+    <div class="actions"><button class="btn primary" data-act="repair" disabled>Repair with my signature</button><span class="why" style="align-self:center">Turns on with signed checks. Only the app's owner can sign.</span></div></section>`;
+}
 
-function viewNodes() {
+// ---------- nodes (scorecard) ----------
+
+type Row = { host: string; verdict: number; avail: number | null; latency: number | null; objects: string | null; strip: Array<{ epoch: number; verdict: number }>; tested: boolean };
+
+function scoreRows(): { rows: Row[]; source: 'chain' | 'live'; epochs: number; gaps: number } {
   const sc = S.score;
-  const head = `<p class="kicker">Node scorecards</p><h1>Every node, graded by a rule anyone can rerun.</h1>
-    <p class="lede">Each round checks five things: reachable, recorded, right size, right bytes, fast enough. A TapeOut circuit turns them into a grade: one failed round is <b>degraded</b>, three in a row is <b>down</b>, one good round resets it.</p>`;
-  if (!S.cfg.scorecard) return head + `<div class="section empty">${MARK}<p style="margin:0 0 6px"><b>The on-chain scorecard starts with the watcher.</b></p><p style="margin:0">Until then this page grades each node live, from this browser, for one round.</p></div>` + liveGrades();
-  if (!sc) return head + `<div class="section cards">${S.cfg.nodes.map(() => '<div class="card"><div class="v skel">healthy</div><div class="strip skel"></div></div>').join('')}</div>`;
-  if ('error' in sc) return head + `<div class="section error" role="alert"><b>Could not read the scorecard.</b><p style="margin:6px 0 0">${esc(sc.error)}</p></div>` + liveGrades();
-  const cards = S.cfg.nodes.map((host) => {
-    const all = sc.history[host] ?? [];
-    // Start at this node's first record: epochs before the scorecard existed are not gaps.
-    const first = all.findIndex((x) => x.epoch);
-    const h = first < 0 ? [] : all.slice(first);
-    const rec = h.filter((x) => x.epoch);
-    const last = rec.at(-1);
-    const v = last ? last.verdict : -1;
-    const avail = rec.length ? Math.round((rec.filter((x) => x.verdict === 0).length / rec.length) * 100) : null;
-    const lat = rec.length ? rec.map((x) => x.latencyMs).sort((a, b) => a - b)[Math.floor(rec.length / 2)] : null;
-    const leds = last ? ledsFor(last.bits, last.objectsChecked > 0) : '';
-    return `<article class="card ${v > 0 ? verdictTone(v) : ''}"><div class="top"><div><h3>${short(host)}</h3><span class="faint mono" style="font-size:12px">operator ${OPERATOR[host]}</span></div><div class="v ${v > 0 ? verdictTone(v) : ''}">${v < 0 ? '<span class="faint">no record</span>' : VERDICT[v]}</div></div>
-      <div class="stats"><div>healthy rounds<b>${avail === null ? '–' : avail + '%'}</b></div><div>median latency<b>${lat === null ? '–' : lat + ' ms'}</b></div><div>objects ok<b>${last ? (last.objectsChecked ? `${last.objectsOk}/${last.objectsChecked}` : '<span class="faint" style="font-size:13px;font-family:var(--sans)">no watched file</span>') : '–'}</b></div></div>
-      <div><div class="strip" aria-label="last ${h.length} epochs">${h.map((x) => `<i class="${!x.epoch ? 'gap' : x.verdict ? 'd' + x.verdict : ''}" title="${x.epoch ? `epoch ${x.epoch}: ${VERDICT[x.verdict]}` : 'no record (gap)'}"></i>`).join('')}</div>
-      <div class="kv faint" style="margin-top:6px"><span>${plural(rec.length, 'epoch')} recorded</span><span>${h.length - rec.length ? `${plural(h.length - rec.length, 'gap')}, shown empty` : 'no gaps'}</span></div></div>
-      <div class="leds">${leds}</div></article>`;
-  }).join('');
-  return head + `<p class="foot" style="margin-top:20px">Read from scorecard <span class="mono">${esc(S.cfg.scorecard)}</span> · ${sc.info.batches} epochs written · graded by TapeOut circuit #${sc.info.verdictCircuitId} on <span class="mono">${esc(sc.info.verdictCircuits.slice(0, 10))}…</span> · writer <span class="mono">${esc(sc.info.watcher.slice(0, 10))}…</span></p><div class="section cards">${cards}</div>`;
-}
-
-function ledsFor(bits: number, tested: boolean) {
-  const names = ['reachable', 'recorded', 'right size', 'right bytes', 'fast enough'];
-  return names.map((n, i) => {
-    const on = (bits >> i) & 1;
-    const na = !tested && i > 0 && i < 4;
-    return `<span class="led ${na ? 'na' : on ? '' : 'off'}" title="${na ? 'not tested this round: no watched file on this node' : on ? 'passed' : 'failed'}"><i></i>${n}</span>`;
-  }).join('');
-}
-
-function liveGrades() {
+  if (S.cfg.scorecard && sc && !('error' in sc)) {
+    // Every node's history covers the same window of epochs, ending at the last epoch written.
+    const len = Math.max(0, ...S.cfg.nodes.map((h) => (sc.history[h] ?? []).length));
+    const from = sc.info.lastEpoch - len + 1;
+    const start = Math.min(...S.cfg.nodes.map((h) => (sc.history[h] ?? []).find((x) => x.epoch)?.epoch ?? Infinity)); // the watcher's first write
+    const span = (h: string) => (sc.history[h] ?? []).filter((_, i) => from + i >= start);
+    const rows = S.cfg.nodes.map((host) => {
+      const h = span(host);
+      const rec = h.filter((x) => x.epoch);
+      const last = rec.at(-1);
+      return { host, verdict: last ? last.verdict : -1, avail: rec.length ? Math.round((rec.filter((x) => x.verdict === 0).length / rec.length) * 100) : null,
+        latency: rec.length ? rec.map((x) => x.latencyMs).sort((a, b) => a - b)[Math.floor(rec.length / 2)] : null,
+        objects: last && last.objectsChecked ? `${last.objectsOk}/${last.objectsChecked}` : null, strip: h.map((x) => ({ epoch: x.epoch, verdict: x.verdict })), tested: !!last?.objectsChecked };
+    });
+    const spanLen = Number.isFinite(start) ? sc.info.lastEpoch - start + 1 : 0;
+    const written = sc.info.batches;
+    return { rows, source: 'chain', epochs: written, gaps: Math.max(0, spanLen - written) };
+  }
   const r = S.check.report;
-  const cards = S.cfg.nodes.map((host) => {
+  const rows = S.cfg.nodes.map((host) => {
     const live = S.live.find((n) => n.host === host);
     const expected = !!r?.perNode.find((n) => n.host === host && n.expected);
     const b: Bits = r && expected ? bitsFor(host, [r], !!live?.ok) : { reachable: !!live?.ok, recorded: true, sizeMatch: true, hashMatch: true, latencyInBand: !!live?.ok && (live?.ms ?? 9999) <= 3000 };
-    const v = verdictStep(b, 0).verdict;
-    const bits = (b.reachable ? 1 : 0) | (b.recorded ? 2 : 0) | (b.sizeMatch ? 4 : 0) | (b.hashMatch ? 8 : 0) | (b.latencyInBand ? 16 : 0);
-    return `<article class="card ${v === 'healthy' ? '' : tone(v as any)}"><div class="top"><div><h3>${short(host)}</h3><span class="faint mono" style="font-size:12px">operator ${OPERATOR[host]}</span></div><div class="v ${v === 'healthy' ? '' : tone(v as any)}">${live ? v : '<span class="skel">healthy</span>'}</div></div>
-      <div class="stats"><div>answer time<b>${live ? live.ms + ' ms' : '–'}</b></div><div>objects ok<b>${r && expected ? `${r.perNode.find((n) => n.host === host)!.objectsOk}/${r.file.objects.length}` : '–'}</b></div><div>round<b>live</b></div></div>
-      <div class="leds">${ledsFor(bits, !!(r && expected))}</div></article>`;
-  }).join('');
-  return `<div class="section"><div class="section-head"><h2>This round, from your browser</h2><span class="faint" style="font-size:12.5px">${r ? `with ${esc(r.file.name ?? 'your file')}` : 'check a link to test the stored bytes too'}</span></div><div class="cards">${cards}</div></div>`;
+    const v = live ? ['healthy', 'degraded', 'down'].indexOf(verdictStep(b, 0).verdict) : -1;
+    const node = r?.perNode.find((n) => n.host === host);
+    return { host, verdict: v, avail: null, latency: live?.ms ?? null, objects: r && expected && node ? `${node.objectsOk}/${r.file.objects.length}` : null, strip: [], tested: expected };
+  });
+  return { rows, source: 'live', epochs: 0, gaps: 0 };
+}
+
+function viewNodes() {
+  const { rows, source, epochs, gaps } = scoreRows();
+  const known = rows.filter((r) => r.verdict >= 0);
+  const healthy = known.filter((r) => r.verdict === 0).length;
+  const worstV = Math.max(-1, ...known.map((r) => r.verdict));
+  const sc = S.score && !('error' in S.score) ? S.score : null;
+  const sub = source === 'chain' && sc
+    ? `Graded on chain by TapeOut circuit #${sc.info.verdictCircuitId}. ${plural(epochs, 'epoch')} since the watcher started${gaps ? `, ${plural(gaps, 'gap')} shown empty` : ', no gaps'}.`
+    : S.cfg.scorecard && S.score && 'error' in S.score ? `Could not read the scorecard (${esc(S.score.error)}). This is one live round from your browser.`
+    : 'One live round from your browser. The on-chain scorecard starts with the watcher.';
+  const untested = rows.filter((r) => !r.tested && r.verdict >= 0).map((r) => short(r.host));
+  return `<p class="kicker">Node scorecards</p>
+  <div class="sum"><span class="big ${known.length && healthy < known.length ? verdictTone(worstV) : ''}">${known.length ? `${healthy} of ${rows.length}` : '<span class="skel">5 of 5</span>'}</span><span class="lede" style="font-size:22px;color:var(--ink)">healthy</span></div>
+  <p class="lede" style="margin-top:10px">${sub}</p>
+  <section class="section" style="margin-top:32px"><div class="sc">
+    <div class="sr2 th"><span>Node</span><span>Grade</span><span>Healthy rounds</span><span class="hide-t">Latency</span><span>Objects</span><span>${source === 'chain' ? 'Epochs, oldest left' : ''}</span></div>
+    ${rows.map((r) => `<div class="sr2"><b>${short(r.host)}</b><span class="g ${r.verdict > 0 ? verdictTone(r.verdict) : ''}"><span class="dot ${r.verdict > 0 ? verdictTone(r.verdict) : r.verdict < 0 ? 'off' : ''}"></span>${r.verdict < 0 ? 'no record' : VERDICT[r.verdict]}</span><span class="d">${r.avail === null ? '<span class="faint">–</span>' : `${r.avail}<small>%</small>`}</span><span class="d hide-m hide-t">${r.latency === null ? '–' : `${r.latency}<small>ms</small>`}</span><span class="d hide-m">${r.objects ?? '<span class="faint">–</span>'}</span><span class="strip" aria-label="${r.strip.length} epochs">${r.strip.map((x) => `<i class="${!x.epoch ? 'gap' : x.verdict ? 'd' + x.verdict : ''}" title="${x.epoch ? `epoch ${x.epoch}: ${VERDICT[x.verdict]}` : 'no record (gap)'}"></i>`).join('')}</span></div>`).join('')}
+  </div>
+  <p class="note">${untested.length ? `${untested.join(' and ')} ${untested.length === 1 ? 'holds' : 'hold'} none of the files Gris watches, so ${untested.length === 1 ? 'it is' : 'they are'} graded on reachability and speed only. ` : ''}Each round checks five things: reachable, recorded, right size, right bytes, fast enough. One failed round is degraded, three in a row is down, one good round resets it.${sc ? ` Read from scorecard <span class="mono">${esc(S.cfg.scorecard!.slice(0, 10))}…</span>, written by <span class="mono">${esc(sc.info.watcher.slice(0, 10))}…</span>.` : ''}</p></section>`;
 }
 
 // ---------- alerts ----------
 
 function viewAlerts() {
+  const now = Date.now();
+  const at = (minutes: number) => new Date(now - minutes * 60000).toISOString().slice(11, 16) + ' UTC';
+  const delDay = new Date(now + 30 * 86400000).toISOString().slice(0, 10);
   const cut = S.live.filter((n) => n.standing?.cutoff.open);
-  const list = [
-    ...cut.map((n) => ({ level: 'bad' as const, text: `A forced cutoff was proposed on ${short(n.host)}. The arbiter can execute it from ${day(n.standing!.cutoff.executableAt)}. Files there need other copies before then.`, at: n.standing!.cutoff.proposedAt * 1000 })),
-    ...S.live.filter((n) => !n.ok).map((n) => ({ level: 'warn' as const, text: `${short(n.host)} is not answering from your browser.`, at: S.liveAt })),
-    ...S.alerts,
-  ];
-  const calm = `<div class="alert"><i></i><div><b>No cutoff proposed on any node.</b><div class="muted" style="font-size:13.5px">Gris reads the TapeRelay registry. A proposal gives 3 days of warning before a node can be pushed out.</div></div><time>${S.liveAt ? new Date(S.liveAt).toISOString().slice(11, 16) + ' UTC' : ''}</time></div>`;
-  return `<p class="kicker">Alerts and repair</p><h1>Know before a copy disappears.</h1>
-  <p class="lede">The deletion rules keep running whether anyone watches or not. Gris watches the nodes and the registry, and tells you while there is still time to act.</p>
-  <section class="section"><div class="section-head"><h2>Now</h2></div><div class="alerts">${list.length ? list.map((a) => `<div class="alert ${a.level}"><i></i><div>${esc(a.text)}</div><time>${new Date(a.at).toISOString().slice(0, 16).replace('T', ' ')}</time></div>`).join('') : ''}${cut.length ? '' : calm}</div></section>
-  <section class="section two">
-    <div class="panel pad"><h2>Get alerts</h2><ol class="flow"><li>Sign once as the app's owner.</li><li>Gris sends alerts as gas-free TapeRelay messages to your app, and to Telegram if you add a bot.</li><li>You hear about a missing copy, a cutoff or a deadline days ahead.</li></ol>
-      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="btn primary" disabled>Subscribe with my signature</button><span class="lock">Turns on with signed checks.</span></div></div>
-    <div class="panel pad"><h2>Repair a copy</h2><ol class="flow"><li>Gris finds the node that lost a copy and one that still has it.</li><li>You sign in this page. Your key never leaves it.</li><li>The node re-records or receives the bytes. The proof is its answer, shown here.</li></ol>
-      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="btn" data-act="repair" disabled>Repair with my signature</button><span class="lock">Turns on with signed checks.</span></div></div>
-  </section>`;
+  const liveLine = cut.length
+    ? cut.map((n) => `<div class="now"><span class="dot bad"></span><span>A forced cutoff was proposed on ${short(n.host)}. It can be executed from ${day(n.standing!.cutoff.executableAt)}.</span></div>`).join('')
+    : `<div class="now"><span class="dot"></span><span>No cutoff proposed on any node. A proposal gives 3 days of warning before a node can be pushed out.</span><span class="faint" style="margin-left:auto;font-size:12px">${S.liveAt ? new Date(S.liveAt).toISOString().slice(11, 16) + ' UTC' : ''}</span></div>`;
+  return `<p class="kicker">Alerts and repair</p><h1>Know thirty days before a copy disappears.</h1>
+  <p class="lede">TapeRelay's deletion rules keep running whether anyone watches or not. Gris watches, and gives the owner one signature to fix it.</p>
+  <div style="margin-top:22px"><span class="example">Example data · signed checks are not switched on yet</span></div>
+  <div class="stage"><ol class="tl">
+    <li class="bad"><i></i><div><time>${at(4)}</time><p>Round check of <b>file.pdf</b> on its three nodes. relay2 answers that block 2 of 3 is no longer recorded under the app.</p></div></li>
+    <li class="bad"><i></i><div><time>${at(4)} · alert sent</time>
+      <div class="hero-alert"><p class="t">relay2 will delete its copy of <em>file.pdf</em> in 30 days. Repair now.</p>
+        <div class="kv3"><span>Missing on<b>relay2</b></span><span>Still on<b>relay1, relay5</b></span><span>Deleted from<b class="num">${delDay}</b></span></div>
+        <div class="actions" style="margin-top:4px"><button class="btn primary" disabled>Repair now</button><span class="why" style="align-self:center">Sent as a TapeRelay message and on Telegram.</span></div></div></div></li>
+    <li class="ok"><i></i><div><time>${at(2)} · repaired with one signature</time>
+      <div class="resp"><div><span>relay2</span><span class="ok">POST /v1/objects/claim</span><span>200 · claimed 3, missing 0</span></div>
+      <div><span>relay2</span><span class="ok">GET /v1/objects (listing)</span><span>200 · 3 of 3 recorded</span></div>
+      <div><span>relay1, 5</span><span class="ok">HEAD each object</span><span>200 · 200 · 200</span></div></div>
+      <p class="done-line" style="margin-top:12px"><span class="dot"></span>Repaired. file.pdf has 3 healthy copies again. No fee and no transaction: the proof is the nodes' answers above.</p></div></li>
+    <li class="ok"><i></i><div><time>next round</time><p>Healthy on all three nodes. The deletion clock on relay2 is gone.</p></div></li>
+  </ol>
+  <div class="phone" aria-label="The alert as a TapeRelay message"><div class="scr"><div class="app-h">${logo()}<span>TapeRelay messages</span><span style="margin-left:auto">now</span></div>
+    <div class="msg"><span class="from">from gris · circuit message</span><b>relay2 will delete its copy of file.pdf in 30 days.</b><span class="muted">Block 2 of 3 is no longer recorded there. relay1 and relay5 still have it.</span><span class="cta">Repair now</span></div>
+    <div class="msg2">Also sent to Telegram. Gas-free, encrypted to your app.</div></div></div>
+  </div>
+  <section class="section"><div class="head"><h2>Live right now</h2><span class="faint">TapeRelay registry, read without a key</span></div>${liveLine}
+    <div class="actions"><button class="btn primary" disabled>Subscribe with my signature</button><span class="why" style="align-self:center">Alerts to your app and to Telegram turn on with signed checks.</span></div></section>`;
 }
 
 // ---------- states gallery ----------
 
 function viewStates() {
-  const st: Array<[CellState, string]> = [['ok', 'Every block present, right size, right bytes.'], ['missing', 'The node answers 404 for this block.'], ['taken-down', 'The operator took it down for legal reasons (HTTP 451).'], ['unreachable', 'The node did not answer, or answered 429 or 5xx.'], ['size-mismatch', 'The length differs from the known size.'], ['hash-mismatch', 'The bytes do not hash to the block\'s name.'], ['unreadable', 'The node says it has it, but the bytes cannot be read.'], ['recorded-unreadable', 'The owner\'s listing says it is recorded there, but it cannot be read.'], ['unrecorded', 'The bytes are there but no longer recorded, so they will be deleted.']];
-  const verdicts = [0, 1, 2].map((v) => `<article class="card ${verdictTone(v)}"><div class="top"><h3>relay${v + 1}</h3><div class="v ${verdictTone(v)}">${VERDICT[v]}</div></div><div class="strip">${Array.from({ length: 24 }, (_, i) => `<i class="${i === 9 ? 'gap' : v && i > 21 - v * 2 ? 'd' + Math.min(v, i > 21 ? v : 1) : ''}"></i>`).join('')}</div><div class="leds">${ledsFor(v === 0 ? 31 : v === 1 ? 29 : 28, true)}</div></article>`).join('');
-  return `<span class="example">Example data</span><p class="kicker">Every state, designed</p><h1>What each square means.</h1>
-  <p class="lede">These are examples, not live data. Live screens use the same parts.</p>
-  <section class="section"><div class="section-head"><h2>Cells</h2></div><div class="gallery">${st.map(([s, t]) => `<div class="panel pad" style="display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start">${cell(s)}<div><b class="${tone(s)}-t">${esc(stateText(s))}</b><div class="muted" style="font-size:13.5px">${esc(t)}</div></div></div>`).join('')}</div></section>
-  <section class="section"><div class="section-head"><h2>Grades</h2></div><div class="cards">${verdicts}</div></section>
-  <section class="section"><div class="section-head"><h2>Page states</h2></div><div class="two">
-    <div class="empty">${MARK}<p style="margin:0">Empty: nothing checked yet.</p></div>
-    <div class="panel pad"><ol class="steps" style="margin:0">${STEPS.slice(0, 4).map((s, i) => `<li class="${i < 2 ? 'done' : i === 2 ? 'now' : ''}"><i></i>${s}</li>`).join('')}</ol></div>
-    <div class="error"><b>Could not check this link.</b><p style="margin:6px 0 0">No node could serve the envelope. The file may be deleted, or every node is down.</p></div>
-    <div class="alert bad" style="align-self:start"><i></i><div>A forced cutoff was proposed on relay3. The arbiter can execute it in 3 days.</div><time>example</time></div>
-  </div></section>`;
+  const st: Array<[CellState, string]> = [['ok', 'Present, right size, right bytes.'], ['missing', 'The node answers 404 for this block.'], ['taken-down', 'Taken down for legal reasons (HTTP 451).'], ['unreachable', 'No answer, or 429 or 5xx.'], ['size-mismatch', 'The length differs from the known size.'], ['hash-mismatch', 'The bytes do not hash to the block\'s name.'], ['unreadable', 'Listed, but the bytes cannot be read.'], ['recorded-unreadable', 'Recorded there, but it cannot be read.'], ['unrecorded', 'There, but no longer recorded: it will be deleted.']];
+  return `<span class="example">Example data</span><p class="kicker" style="margin-top:18px">Every state, designed</p><h1>What each square means.</h1>
+  <p class="lede">Examples, not live data. Live screens use the same parts.</p>
+  <section class="section"><div class="gal">${st.map(([s, t]) => `<div>${cell(s)}<div><b class="${tone(s)}-t">${esc(stateText(s))}</b><span class="muted">${esc(t)}</span></div></div>`).join('')}</div></section>
+  <section class="section"><div class="head"><h2>Grades</h2></div><div class="sc">${[0, 1, 2].map((v) => `<div class="sr2"><b>relay${v + 1}</b><span class="g ${verdictTone(v)}"><span class="dot ${verdictTone(v)}"></span>${VERDICT[v]}</span><span class="d">${[100, 92, 61][v]}<small>%</small></span><span class="d hide-m hide-t">${[240, 880, 3400][v]}<small>ms</small></span><span class="d hide-m">${['6/6', '5/6', '0/6'][v]}</span><span class="strip">${Array.from({ length: 24 }, (_, i) => `<i class="${i === 9 ? 'gap' : v && i > 21 - v * 2 ? 'd' + v : v === 2 && i === 20 ? 'd1' : ''}"></i>`).join('')}</span></div>`).join('')}</div></section>
+  <section class="section two">
+    <div class="empty" style="padding:36px 0">${logo()}<p style="margin:0">Empty: nothing checked yet.</p></div>
+    <ol class="load" style="margin:0">${STEPS.slice(0, 4).map((s, i) => `<li class="${i < 2 ? 'done' : i === 2 ? 'now' : ''}"><i></i>${s}</li>`).join('')}</ol>
+    <div class="error"><b>Could not check this link.</b><p style="margin:6px 0 0" class="muted">No node could serve the envelope. The file may be deleted, or every node is down.</p></div>
+    <div class="now"><span class="dot bad"></span><span>A forced cutoff was proposed on relay3. It can be executed in 3 days.</span></div>
+  </section>`;
 }
 
 // ---------- routing and loading ----------
 
-const ROUTES: Record<string, () => string> = { '': viewNetwork, check: viewCheck, nodes: viewNodes, alerts: viewAlerts, states: viewStates };
+const ROUTES: Record<string, () => string> = { '': viewHome, network: viewNetwork, check: viewCheck, nodes: viewNodes, alerts: viewAlerts, states: viewStates };
 function route() { return location.hash.replace(/^#\/?/, '').split('?')[0]; }
 function render() {
   const r = route();
-  const v = ROUTES[r] ?? viewNetwork;
+  const v = ROUTES[r] ?? viewHome;
   $('#view').innerHTML = v();
   document.querySelectorAll('.nav a, .tabs-m a').forEach((a) => { if ((a as HTMLAnchorElement).hash.replace(/^#\/?/, '') === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const ok = S.live.filter((n) => n.ok).length, cut = S.live.some((n) => n.standing?.cutoff.open);
-  $('#pulse').innerHTML = S.live.length ? `<span class="dot ${cut ? 'bad' : ok < S.cfg.nodes.length ? 'warn' : ''}"></span><span>${ok} of ${S.cfg.nodes.length} nodes answering</span><span class="long faint">· ${cut ? 'cutoff proposed' : 'no cutoff'}</span>` : '<span class="dot"></span><span>Reading the nodes…</span>';
+  $('#pulse').innerHTML = S.live.length ? `<span class="dot ${cut ? 'bad' : ok < S.cfg.nodes.length ? 'warn' : ''}"></span><span>${ok} of ${S.cfg.nodes.length} nodes answering</span><span class="long faint">· ${cut ? 'cutoff proposed' : 'no cutoff proposed'}</span>` : '<span class="dot"></span><span>Reading the nodes…</span>';
 }
 
 async function loadLive() {
@@ -339,7 +395,7 @@ async function recount() {
   if (btn) { btn.disabled = true; btn.textContent = 'Counting every circuit on chain…'; }
   try {
     const m = await networkMap(S.rpc);
-    S.map = { at: m.at, processors: m.processors, circuits: m.circuits, taperelay: m.taperelay.map((c) => ({ circuit: c.circuit, nodes: c.nodes })) };
+    S.map = { at: m.at, processors: m.processors, circuits: m.circuits, taperelay: m.taperelay.map((c) => ({ circuit: c.circuit, nodes: c.nodes, title: c.title })) };
   } catch (e) { if (btn) btn.textContent = `Could not recount: ${String((e as Error)?.message ?? e).slice(0, 60)}`; return; }
   render();
 }

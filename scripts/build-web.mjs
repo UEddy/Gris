@@ -17,7 +17,7 @@ writeFileSync(join(OUT, 'app.css'), css);
 writeFileSync(join(OUT, 'index.html'), readFileSync('web/index.html', 'utf8').replace(/\n\s*/g, '\n'));
 copyFileSync('web/config.json', join(OUT, 'config.json'));
 const map = JSON.parse(readFileSync('data/network-map.json', 'utf8'));
-writeFileSync(join(OUT, 'network.json'), JSON.stringify({ at: map.at, processors: map.processors, circuits: map.circuits, taperelay: map.taperelay.map((c) => ({ circuit: c.circuit, nodes: c.nodes })) }));
+writeFileSync(join(OUT, 'network.json'), JSON.stringify({ at: map.at, processors: map.processors, circuits: map.circuits, taperelay: map.taperelay.map((c) => ({ circuit: c.circuit, nodes: c.nodes, title: c.title ?? null })) }));
 
 let total = 0, txs = 0;
 const rows = [];

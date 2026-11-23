@@ -7,7 +7,7 @@ import { hostOf } from './http.ts';
 
 export const DISCOVERY_PATH = '.well-known/taperelay.json';
 
-export type MapCircuit = { circuit: string; container: string; servers: string[]; nodes: string[] };
+export type MapCircuit = { circuit: string; container: string; servers: string[]; nodes: string[]; title: string | null };
 export type NetworkMap = { at: string; processors: number; circuits: number; openedContainers: number; sites: number; taperelay: MapCircuit[]; nodeUse: Record<string, number>; soleNode: Record<string, string[]> };
 
 const u = (h: string | null) => (h && h.length >= 66 ? BigInt(h.slice(0, 66)) : null);
@@ -22,6 +22,17 @@ export function summarise(circuits: MapCircuit[]): Pick<NetworkMap, 'nodeUse' | 
     if (c.nodes.length === 1) (soleNode[c.nodes[0]] ??= []).push(c.circuit);
   }
   return { nodeUse, soleNode };
+}
+
+/**
+ * The app's own name, as its DeWEB site publishes it: the <title> of its on-chain index.html, cleaned. Pure.
+ * (Custom domains bound through DomainBinding cannot be listed: the contract has no reverse lookup.)
+ */
+export function titleFromHtml(html: string): string | null {
+  const m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
+  if (!m) return null;
+  const t = m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+  return t ? t.slice(0, 60) : null;
 }
 
 /** Node hosts from a discovery file's bytes. Pure; returns [] when the file does not parse. */
@@ -50,11 +61,15 @@ export async function networkMap(rpc: Rpc, onProgress: (s: string) => void = () 
   const disc = await many(rpc, withSite.map((i) => ({ to: CONTRACTS.siteRegistry, data: enc('fileInfo(address,string)', ['address', 'string'], [accounts[i], DISCOVERY_PATH]) })), 50);
   const has = withSite.filter((_, k) => { try { return Number((dec(['uint', 'string', 'bytes32', 'uint', 'uint'], disc[k]!) as bigint[])[4]) > 0; } catch { return false; } });
   const reads = await many(rpc, has.map((i) => ({ to: CONTRACTS.siteRegistry, data: enc('read(address,string)', ['address', 'string'], [accounts[i], DISCOVERY_PATH]) })), 25);
+  // Site titles: index.html of each TapeRelay app that has one.
+  const pages = await many(rpc, has.map((i) => ({ to: CONTRACTS.siteRegistry, data: enc('read(address,string)', ['address', 'string'], [accounts[i], 'index.html']) })), 10);
   const taperelay: MapCircuit[] = has.map((i, k) => {
     const circuit = `${circuits[i].id}.2.${circuits[i].cpuIndex}`;
     let bytes: Uint8Array = new Uint8Array();
     try { bytes = dec(['bytes'], reads[k]!)[0] as Uint8Array; } catch { /* unreadable */ }
-    return { circuit, container: accounts[i]!, ...nodesFromDiscovery(bytes, `${circuit}.tape`) };
+    let title: string | null = null;
+    try { title = titleFromHtml(new TextDecoder().decode(dec(['bytes'], pages[k]!)[0] as Uint8Array)); } catch { /* no index.html */ }
+    return { circuit, container: accounts[i]!, title, ...nodesFromDiscovery(bytes, `${circuit}.tape`) };
   });
   return { at: new Date().toISOString(), processors: list.length, circuits: circuits.length, openedContainers: live.length, sites: withSite.length, taperelay, ...summarise(taperelay) };
 }
