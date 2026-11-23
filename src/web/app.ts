@@ -262,7 +262,7 @@ function viewNodes() {
   const worstV = Math.max(-1, ...known.map((r) => r.verdict));
   const sc = S.score && !('error' in S.score) ? S.score : null;
   const sub = source === 'chain' && sc
-    ? `Graded on chain by TapeOut circuit #${sc.info.verdictCircuitId}. ${plural(epochs, 'epoch')} since the watcher started${gaps ? `, ${plural(gaps, 'gap')} shown empty` : ', no gaps'}.`
+    ? `Graded on chain by TapeOut circuit #${sc.info.verdictCircuitId}. ${plural(epochs + gaps, 'epoch')} since the watcher started: ${epochs} written${gaps ? `, ${gaps} missed and shown empty` : ', none missed'}.`
     : S.cfg.scorecard && S.score && 'error' in S.score ? `Could not read the scorecard (${esc(S.score.error)}). This is one live round from your browser.`
     : 'One live round from your browser. The on-chain scorecard starts with the watcher.';
   const untested = rows.filter((r) => !r.tested && r.verdict >= 0).map((r) => short(r.host));

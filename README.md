@@ -69,7 +69,14 @@ Options for `check`: `--all-nodes` (also look on all five official nodes), `--sa
 | Scorecard | `contracts/` | One record per node per epoch. The grade is computed on chain by the taped-out verdict circuit. |
 | Gris Action | `action/` | Record checks in the owner's own CI, with the owner's key in the owner's secrets. |
 
-Four compressed screenshots are in `docs/` (under 1 MB in total). The full set, desktop and phone, dark and light, comes from `node scripts/screens.cjs` and is not kept in the repo.
+Four compressed screenshots are in `docs/` (292 KB in total):
+
+![Home](docs/home-desktop-dark.png)
+![Alerts](docs/alerts-desktop-dark.png)
+![Node scorecards](docs/nodes-desktop-light.png)
+![Network on a phone](docs/network-phone-dark.png)
+
+ The full set, desktop and phone, dark and light, comes from `node scripts/screens.cjs` and is not kept in the repo.
 
 The dashboard reads discovery files with a lighter reader than the official `@taperelay/client` one, so the bundle stays small. I checked it against the official reader on all 25 TapeRelay circuits and they matched on every one (`spikes/3/readers-vs-kernel.ts`).
 
