@@ -1,6 +1,6 @@
 # Mainnet steps (route B: Gris's own processor)
 
-I run every step here myself and sign every transaction myself. My main key is only ever typed at forge's hidden `--interactives` prompt. It is never put in a file, an environment variable, a command line or shell history. The watcher gets its own small key, made on the droplet and written straight into a root-only file.
+I run every step here myself and sign every transaction myself. My main wallet is never used. Everything is signed by a dedicated account, "Gris deployer", that I make in OKX Wallet and fund with only what the deploy needs. Its key goes once into a password-protected Foundry keystore (`cast wallet import ... --interactive`, which hides what I paste). After that, forge only asks for the keystore password. The key is never in a file in plain text, an environment variable, a command line or shell history. The watcher gets its own small key, made on the droplet and written straight into a root-only file.
 
 Target: the watcher is writing records on mainnet by **Nov 29**. Steps 1 to 4 take about an hour. I plan them for Nov 24 or 25 so there is slack.
 
@@ -17,7 +17,7 @@ The whole path below (steps 2, 3, 4, then a signed watcher epoch) was rehearsed 
 
 Gas on X Layer was about 0.02 gwei on Nov 23, so all of steps 2 to 4 cost well under 0.001 OKB in gas. 0.005 OKB keeps the watcher writing for about two weeks at that price.
 
-So my own wallet needs, on X Layer: **at least 0.12 BEM** (I buy 0.13) and **at least 0.01 OKB** (0.0013 tapeout + gas + 0.005 for the watcher + a margin), plus the OKB I swap for BEM.
+So the Gris deployer account needs, on X Layer: **about 0.13 BEM** (0.12 is spent; I buy 0.13 for the tax and a margin) and **about 0.02 OKB** (0.0013 tapeout + gas + 0.005 for the watcher + a margin). I send it the OKB for the BEM swap as well. On the fork rehearsal with exactly 0.13 BEM and 0.02 OKB, the deployer was left with 0.01 BEM and 0.0187 OKB.
 
 ## Explorer
 
@@ -45,40 +45,51 @@ cd ~/Gris && git fetch origin && git checkout ccr-729695e7-w7jtq3 && git pull
 git submodule update --init contracts/lib/forge-std
 cd contracts && forge build && forge test     # 16 passed, 3 skipped (fork tests need XLAYER_RPC)
 
-ME=0x...                    # my OKX Wallet address on X Layer (public, safe to type)
+ME=0x...                    # the Gris deployer address from step 1 (public, safe to type)
+
+# Once, after step 1 has made the account: put the deployer key into an encrypted Foundry keystore.
+# In OKX Wallet: Gris deployer account, Export private key. I paste it only at this hidden prompt, then pick a password.
+cast wallet import gris-deployer --interactive
+cast wallet address --account gris-deployer      # asks for the password; must print the same address as $ME
 RPC=https://rpc.xlayer.tech
 ```
+
+The keystore is an encrypted file in `~/.foundry/keystores/`. When the deploy is done and the leftover funds are moved back, I can delete it with `rm ~/.foundry/keystores/gris-deployer`.
 
 Every `forge script` below is run twice: first **without** `--broadcast` and without any key, as a free simulation against live mainnet state, then for real. If the simulation fails, I stop.
 
 ## Step 1. Buy about 0.13 BEM
 
-OKX Wallet (phone app or browser extension), Swap:
+OKX Wallet (phone app or browser extension):
 
-1. Network at the top of the swap screen: **X Layer**. Both the "from" and the "to" side must say X Layer.
-2. From: **OKB** on X Layer.
-3. To: I do **not** pick BEM from the list by name or logo. I paste the contract address into the token search: `0x60e62efa9405d6873c5deabd4e6cc91c25363952`. If more than one result appears, I take only the one whose contract matches.
-4. I open the token's details and compare the contract address **character by character**, all 40 characters after `0x`: `60e62efa9405d6873c5deabd4e6cc91c25363952`. The network must be X Layer. If the wallet shows a risk or "unverified" warning, I stop.
-5. Price: about **$9 per BEM** (it was $9.245 on Nov 23). If it is far from that, it is the wrong token or a broken pool, and I stop.
-6. Amount: I type **0.13** into the "to" (BEM) side, so I pay about $1.20 in OKB.
-7. Slippage: BEM has a **0.9% transfer tax**, so I set slippage to **2%** (not higher).
-8. "Minimum received" must be **at least 0.121 BEM**. "Price impact" should be under 1% (the pool has about $169K of liquidity).
-9. OKB is the native coin, so no approval is needed. If the wallet asks me to approve some other token, I stop.
-10. I confirm the swap.
+1. Add a new account (not a new wallet, not an import) and name it **Gris deployer**. I copy its X Layer address into my notes as `ME`.
+2. From my main account, I send it about **0.02 OKB plus the OKB for the swap** (about $1.25 worth) on X Layer. That is the only thing my main account does.
+3. I switch to the Gris deployer account and open Swap:
+
+   1. Network at the top of the swap screen: **X Layer**. Both the "from" and the "to" side must say X Layer.
+   2. From: **OKB** on X Layer.
+   3. To: I do **not** pick BEM from the list by name or logo. I paste the contract address into the token search: `0x60e62efa9405d6873c5deabd4e6cc91c25363952`. If more than one result appears, I take only the one whose contract matches.
+   4. I open the token's details and compare the contract address **character by character**, all 40 characters after `0x`: `60e62efa9405d6873c5deabd4e6cc91c25363952`. The network must be X Layer. If the wallet shows a risk or "unverified" warning, I stop.
+   5. Price: about **$9 per BEM** (it was $9.245 on Nov 23). If it is far from that, it is the wrong token or a broken pool, and I stop.
+   6. Amount: I type **0.13** into the "to" (BEM) side, so I pay about $1.20 in OKB.
+   7. Slippage: BEM has a **0.9% transfer tax**, so I set slippage to **2%** (not higher).
+   8. "Minimum received" must be **at least 0.121 BEM**. "Price impact" should be under 1% (the pool has about $169K of liquidity).
+   9. OKB is the native coin, so no approval is needed. If the wallet asks me to approve some other token, I stop.
+   10. I confirm the swap.
 
 **Check before step 2.**
 
 Explorer, on the swap transaction:
 - Status Success, network X Layer.
-- Under token transfers, BEM from contract `0x60e62efa…25363952` arrives at my address.
+- Under token transfers, BEM from contract `0x60e62efa…25363952` arrives at the deployer address.
 
-Explorer, on my address page:
+Explorer, on the deployer's address page:
 - The token holdings show BEM with that contract, balance at least 0.12.
 
 Local (WSL Ubuntu), from `contracts/`:
 
 ```bash
-./script/check.sh balances $ME       # both lines must say ok: >= 0.12 BEM and >= 0.003 OKB
+./script/check.sh balances $ME       # both lines must say ok: >= 0.12 BEM and >= 0.01 OKB
 ```
 
 ## Step 2. Create the Gris processor
@@ -93,8 +104,8 @@ Local (WSL Ubuntu), from `contracts/`:
 # Simulation, no key, nothing sent. Must end with "Script ran successfully" and list 2 transactions.
 STAGE=processor forge script script/Deploy.s.sol --rpc-url $RPC --sender $ME
 
-# For real. Forge asks "Enter private key:" and hides what I type.
-STAGE=processor forge script script/Deploy.s.sol --rpc-url $RPC --broadcast --slow --interactives 1
+# For real. Forge asks for the gris-deployer keystore password.
+STAGE=processor forge script script/Deploy.s.sol --rpc-url $RPC --broadcast --slow --account gris-deployer --sender $ME
 
 ./script/check.sh txs                               # lists approve and createCPU with their hashes and status
 ./script/check.sh processor <createCPU hash>        # every line must say ok
@@ -107,8 +118,8 @@ If forge stops with an error **after** it has sent createCPU, I do **not** run s
 
 - The approve transaction: Status Success, To is the BEM contract `0x60e62efa…25363952`.
 - The createCPU transaction:
-  - Status Success, From is my address, To is the factory `0x1f09daef…60761`;
-  - 0.1 BEM leaves my address under token transfers.
+  - Status Success, From is the deployer address, To is the factory `0x1f09daef…60761`;
+  - 0.1 BEM leaves the deployer address under token transfers.
 - The circuits contract address page (`CIRCUITS`):
   - it is a contract;
   - token name **Gris**, symbol **GRIS**.
@@ -124,7 +135,7 @@ Local (WSL Ubuntu), from `contracts/`:
 
 ```bash
 STAGE=circuit CIRCUITS=$CIRCUITS forge script script/Deploy.s.sol --rpc-url $RPC --sender $ME
-STAGE=circuit CIRCUITS=$CIRCUITS forge script script/Deploy.s.sol --rpc-url $RPC --broadcast --slow --interactives 1
+STAGE=circuit CIRCUITS=$CIRCUITS forge script script/Deploy.s.sol --rpc-url $RPC --broadcast --slow --account gris-deployer --sender $ME
 
 ./script/check.sh txs
 ./script/check.sh circuit $CIRCUITS <tapeout hash>
@@ -140,11 +151,11 @@ If forge stops before `tapeout` was sent, it is safe to run step 3 again: it cou
 
 **Check before the watcher key and step 4.** Explorer:
 
-- Both mint transactions: Status Success, To is the transistors contract, 0.01 BEM out of my address each.
+- Both mint transactions: Status Success, To is the transistors contract, 0.01 BEM out of the deployer address each.
 - The tapeout transaction:
   - Status Success, To is `CIRCUITS`, Value **0.0013 OKB**;
-  - an NFT (ERC-721) transfer of token id `CIRCUIT_ID` to my address;
-  - the 25 NAND and 2 LATCH tokens are burned from my address.
+  - an NFT (ERC-721) transfer of token id `CIRCUIT_ID` to the deployer address;
+  - the 25 NAND and 2 LATCH tokens are burned from the deployer address.
 
 ## Step 5a. Make the watcher key on the droplet (before step 4)
 
@@ -197,7 +208,7 @@ Local (WSL Ubuntu), from `contracts/`:
 ```bash
 WATCHER=0x...               # the address printed in step 5a
 STAGE=scorecard CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID WATCHER=$WATCHER forge script script/Deploy.s.sol --rpc-url $RPC --sender $ME
-STAGE=scorecard CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID WATCHER=$WATCHER forge script script/Deploy.s.sol --rpc-url $RPC --broadcast --slow --interactives 1
+STAGE=scorecard CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID WATCHER=$WATCHER forge script script/Deploy.s.sol --rpc-url $RPC --broadcast --slow --account gris-deployer --sender $ME
 
 cat deployments/196.json     # chainId, deployer, watcher, verdictCircuits, verdictCircuitId, scorecard
 SC=0x...                     # the scorecard address
@@ -215,7 +226,7 @@ Before sending anything, the script refuses if `CIRCUIT_ID` is not a 5-in, 3-out
 - `lastEpoch` 0.
 
 Explorer, on the deployment transaction:
-- Status Success, From is my address, Value 0;
+- Status Success, From is the deployer address, Value 0;
 - it created the contract `SC`.
 
 On the `SC` address page, it is a contract with no balance.
@@ -233,14 +244,14 @@ Then I commit `contracts/deployments/196.json`: it holds only public addresses.
 
 ## Step 5b. Fund the watcher
 
-OKX Wallet:
+OKX Wallet, in the **Gris deployer** account:
 1. Send, network **X Layer**, asset **OKB**.
 2. To: `WATCHER`. I check the first 6 and last 6 characters against my notes.
 3. Amount: **0.005 OKB**.
 
 **Check before step 5c.** Explorer, on the `WATCHER` address page:
 - balance 0.005 OKB on X Layer;
-- the transfer from my address with Status Success.
+- the transfer from the deployer address with Status Success.
 
 ## Step 5c. Switch the watcher to mainnet and start it
 

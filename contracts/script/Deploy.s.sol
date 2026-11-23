@@ -11,7 +11,7 @@ import {TapeOutVerdict} from "./TapeOutVerdict.sol";
 ///  2. (unless CIRCUIT_ID is set) the verdict circuit, taped out on that processor;
 ///  3. the scorecard, with WATCHER as the only writer.
 /// The same script runs on a local fork (for the rehearsal) and later on mainnet, signed by me in my own wallet:
-///   forge script script/Deploy.s.sol --rpc-url <url> --broadcast --interactives 1
+///   forge script script/Deploy.s.sol --rpc-url <url> --broadcast --account gris-deployer --sender <deployer address>
 /// STAGE splits it so I can check each part on the explorer before the next (default "all"):
 ///   STAGE=processor                                   step 1 only
 ///   STAGE=circuit   CIRCUITS=0x..                     step 2 only

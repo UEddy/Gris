@@ -36,9 +36,9 @@ Mainnet costs, read 2026-11-23:
 - about 3.8 million gas.
 
 ```bash
-WATCHER=0x<watcher address> forge script script/Deploy.s.sol --rpc-url https://rpc.xlayer.tech --broadcast --interactives 1
+WATCHER=0x<watcher address> forge script script/Deploy.s.sol --rpc-url https://rpc.xlayer.tech --broadcast --account gris-deployer --sender $ME
 ```
 
-`--interactives 1` asks for my key in the terminal; it is never written to a file. To reuse an existing processor or circuit, set `CIRCUITS` and `CIRCUIT_ID`.
+`--account gris-deployer` signs with a dedicated deployer account whose key sits in an encrypted Foundry keystore (imported once with `cast wallet import gris-deployer --interactive`); forge only asks for the keystore password. My main wallet is never used. To reuse an existing processor or circuit, set `CIRCUITS` and `CIRCUIT_ID`.
 
 I run it in three stages (`STAGE=processor`, `circuit`, `scorecard`) and check each on the explorer and with `script/check.sh` (read-only) before the next. The exact steps are in `docs/mainnet-steps.md`. The fork rehearsal runs the same three stages and checks.

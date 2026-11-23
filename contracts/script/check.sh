@@ -58,7 +58,7 @@ for t,r in zip(d["transactions"],d["receipts"]):
     okb=$("$cast" balance --rpc-url "$RPC" "$me")
     echo "BEM: $(python3 -I -c "print(f'{$bem/1e8:.8f}')")   OKB: $("$cast" from-wei "$okb")"
     [ "$bem" -ge 12000000 ] && ok "at least 0.12 BEM (0.1 processor fee + 2 x 0.01 mint fee)" || bad "need at least 0.12 BEM"
-    python3 -I -c "import sys; sys.exit(0 if $okb >= 3*10**15 else 1)" && ok "at least 0.003 OKB (0.0013 tapeout fee + gas)" || bad "need at least 0.003 OKB"
+    python3 -I -c "import sys; sys.exit(0 if $okb >= 10**16 else 1)" && ok "at least 0.01 OKB (0.0013 tapeout fee + gas + 0.005 for the watcher)" || bad "need at least 0.01 OKB"
     ;;
   processor)
     tx=$2; receipt_or_die "$tx"
