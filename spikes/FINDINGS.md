@@ -248,3 +248,172 @@ Before item 8:
 - Put the recovery code in `.env` as `TAPERELAY_RECOVERY`.
 
 Keyed runs save their results to `results/local/`, which git ignores, and never print the key.
+
+## Phase 1b (2026-11-23): three read-only checks
+
+- No key, no wallet, no transaction. Everything below is an `eth_call`, a log read or a public HTTP request.
+- Scripts are in `1b/`. Results are in `results/1b-*.json`.
+- How I label each claim:
+  - "verified": I read it on chain or at the source.
+  - "simulated": an `eth_call` from that address. Nothing was sent.
+  - "inferred": my reading of the evidence, not proven.
+
+| # | Question | Result |
+|---|---|---|
+| 1 | Forced cutoff: who can propose, execute, cancel; what the evidence must commit to; proxy, admin, owner; verified source | Only the arbiter, a 3-of-5 Safe. The evidence hash is not checked at all. UUPS proxy. Source not verified on Sourcify. No cutoff has ever been proposed |
+| 2 | Keyless path from a public share link to every object hash, then HEAD on its nodes | YES for the whitepaper link: 3 objects, each on all 3 of the circuit's nodes |
+| 3 | Can containers and sites be listed on chain for a census? | YES for circuits, containers, sites and TapeRelay circuits (25 found). NO public file lists exist on chain, so the public file census finds 0 files |
+
+### 1. Forced cutoff on the TapeRelay registry
+
+Script: `1b/01-cutoff.ts`, result: `results/1b-01-cutoff.json`.
+
+**Proxy (verified)**
+- `0x7F344D6e34803eFC9e78189528E1438de68c9b3E` is 122 bytes of code that delegate every call to the address in the EIP-1967 implementation slot.
+- Implementation: `0xc701c50fe06cda6f4acdd76c40393ece49497436` (23,831 bytes).
+- The EIP-1967 admin slot and beacon slot are both empty. The implementation has `upgradeToAndCall(address,bytes)` and `proxiableUUID()`. So it is a UUPS proxy: upgrades go through the implementation, gated by its `upgradeAdmin()` role.
+- There is no `owner()` function (the call reverts). The roles are:
+  - `upgradeAdmin()` = `0xb3d85b42a045c1a88d800cad0f55d2566a4d3138`
+  - `arbiter()` = `currentArbiter()` = the same address
+  - `pendingArbiter()` = none
+- The proxy was deployed in block 75,530,471 (2026-11-10 08:31 UTC) by `0x571d447f4f24688ec35ccf07f1d6993655f6af15`.
+
+**Who the arbiter is (verified)**
+- `0xb3d8…3138` is a Safe 1.4.1 multisig: `getThreshold()` = 3, `nonce()` = 6, singleton `0x29fcb43b46531bca003ddc8fcb67ffe91900c762`.
+- Its 5 owners (`getOwners()`):
+  - `0x571d447f4f24688ec35ccf07f1d6993655f6af15`
+  - `0x1183a1a0f98dd2ef8f66895c6811bbf43032843e`
+  - `0x10234c956afb92e72981395bd2d7bfb93be83efa`
+  - `0x9e511687c9cb754c9879e94409c8c68e33968789`
+  - `0x847fd73f075130b5913b72d846fdb8b947091bc5`
+- The same Safe is `owner()` of the TapeOut processor factory `0x1f09…0761`.
+- The first owner, `0x571d…af15`, has several other roles:
+  - it deployed the registry;
+  - it is the factory's protocol wallet;
+  - it holds circuit `1.2.0`;
+  - it is the `stakedBy` address of operator 1.
+- So one team controls the factory upgrades, the registry upgrades, every cutoff and one of the official node stakes.
+
+**Functions (verified by exact keccak match)**
+- The implementation's dispatcher has 74 selectors. 53 of them match a signature I hashed myself. I used the public openchain signature database only for suggestions; every name I report I checked by computing keccak256.
+- Cutoff functions:
+  - `proposeCutoff(uint64,bytes32)` (0xb4ff183c)
+  - `executeCutoff(uint64)` (0x458be6c1)
+  - `cancelCutoff(uint64)` (0x8c83fa78)
+  - `getCutoff(uint64)` (0xab446c07)
+- Other functions found: `stake(uint64,uint256,uint256)`, `declareExit(uint64)`, `completeExit(uint64)`, `isFrozen(uint64)`, a slash flow (`getSlash`, `executeSlash`, `cancelSlash`, `expireSlash`), and payout pools with Merkle claims (`getPool`, `claim(uint256,address,uint256,bytes32[])`, `claimedBy`).
+
+**Who can call what (simulated)**
+
+| Caller | `proposeCutoff(1, random hash)` | `proposeCutoff(1, 0x00…00)` | `proposeCutoff(999, …)` | `executeCutoff(1)` | `cancelCutoff(1)` |
+|---|---|---|---|---|---|
+| random new address | NotArbiter() | NotArbiter() | NotArbiter() | NotArbiter() | NotArbiter() |
+| operator 1's staker `0x571d…` | NotArbiter() | NotArbiter() | NotArbiter() | NotArbiter() | NotArbiter() |
+| arbiter Safe `0xb3d8…` | succeeds | succeeds | NoStake() | 0xa3fada56 | 0xa3fada56 |
+
+The error names `NotArbiter()` (0xccb665a6) and `NoStake()` (0xcacf989a) are exact keccak matches. I could not name 0xa3fada56.
+
+What this means:
+- Propose: only the arbiter. Verified by simulation. Other callers, including a node's own staker, are refused before any other check.
+- Execute and cancel: refused for everyone except the arbiter today. For the arbiter, they fail with 0xa3fada56, most likely "no open cutoff" (inferred). The auth check runs first even when nothing is open, so I infer these are arbiter-only too. I could not prove that a non-arbiter is still refused once a cutoff is open. That needs a propose followed by an execute in one simulation, and the X Layer RPC refuses `eth_simulateV1` ("rpc method is not whitelisted"). A local fork (anvil) would settle it in Phase 2 without spending.
+- Evidence: the contract takes any `bytes32`, including all zeros (simulated). Nothing on chain says what it must commit to. In the client library it is only called "evidence hash". So the evidence is whatever the arbiter chooses (inferred). That is exactly the gap an independent public performance record could fill.
+- Timing: the contract has `MIN_DELAY()` = 1 day and `MAX_DELAY()` = 30 days. I could not read the delay used for a cutoff (inferred: somewhere in that range).
+- Other live parameters (verified):
+
+| Parameter | Value |
+|---|---|
+| `minStake()` | 1 |
+| `grace()` | 7 days |
+| `slashWindow()` | 30 days |
+| `reviewPeriod()` | 30 days |
+| `rootDelay()` | 7 days |
+| `maxFreeze()` | 30 days |
+| `EXIT_NOTICE()` | 90 days |
+| `MIN_NOTICE()` | 7 days |
+| `MIN_REVIEW()` | 7 days |
+| `MAX_REVIEW()` | 180 days |
+| `MAX_FREEZE()` | 90 days |
+| `slashCount()`, `releaseCount()`, `poolCount()` | 0 each |
+
+**Events (verified)**
+- I read every log of the registry from block 75,530,471 to the head (11,096 windows of 100 blocks, 0 failed requests). There are 16 logs, none of them a cutoff:
+  - at deployment: `Upgraded`, `ArbiterChanged(address,address)` and `UpgradeAdminChanged(address,address)`;
+  - 9 `Staked(uint64,address,uint256,uint256)`;
+  - 4 events from `declareExit(uint64)` calls by `0x571d…`, for operator ids 2, 3, 4 and 5.
+- Operator ids 2 to 5 are not in today's `/v1/info`. The live nodes use ids 1, 6, 7, 8 and 9. So early test operators were retired by exit, not by cutoff (inferred).
+- `slashCount()` = 0 agrees: no cutoff or slash has happened.
+
+**Is the source verified?**
+- Sourcify (`https://sourcify.dev/server/v2/contract/196/<address>`) has no match for the proxy or the implementation. Verified.
+- web3.okx.com's explorer shows a bot check to automated browsers, so I stopped there. OKLink's address page loaded but returned no contract data.
+- So on the X Layer explorers the status is unknown. I need to open https://www.oklink.com/x-layer/address/0x7f344d6e34803efc9e78189528e1438de68c9b3e by hand and look for a "Contract" tab with source code.
+- I found no published Solidity for `TapeRelayStake` on GitHub or in the examples package.
+
+### 2. Keyless public file lists
+
+Script: `1b/02-public-files.ts`, result: `results/1b-02-public-files.json`.
+
+**Share link to every object (verified)**
+- The English whitepaper link on the home page is `https://www.taperelay.com/f/1.2.0.tape/e578…84f4#k=…`. It is an encrypted file whose file key is in the link after `#k=`.
+- `parseShareLink` gives the circuit, the envelope hash and the key.
+- `serversOf("1.2.0.tape")` gives relay1, relay2 and relay5.
+- `readEncryptedFileWithKey` opens and verifies the whole file: 431,246 bytes, `XIP-TapeRelay-EN.pdf`, `application/pdf`.
+- I wrapped the client's `fetch` and recorded every object it requested: 3 objects (the envelope first, then the file's other objects).
+- HEAD on all five nodes: each of the 3 objects returns 200 on relay1, relay2 and relay5 (its own nodes) and 404 on relay3 and relay4. That is 3 healthy copies of every object.
+
+So anyone who holds a share link has keyless coverage of that file, down to every object.
+
+**Public files, no key at all (by code, not by a live file)**
+- For a public file from `store.upload`, `fileObjects(client, servers, "manifest", hash)` lists every object from the manifest hash alone. The guide says public files can be read by anyone.
+- The script supports `--manifest <sha256> --circuit <name>` for this case. I could not run it, because I found no public manifest hash anywhere public (item 3).
+
+**The §7.1 claim (verified, and it changes the premise)**
+- The header comment in `siteregistry.mjs` says public file manifests can be written to the container's on-chain site.
+- No function in `@taperelay/client` or `@tapestore/client` 0.1.0-test.132 does that on its own. `writeSiteFile` is called only for the discovery file and for whole-site publishing.
+- Circuit `1.2.0`'s site holds only `.well-known/taperelay.json`. None of the 25 TapeRelay circuits found in item 3 has a manifest or file list on its site.
+- Conclusion: apps don't publish file lists on chain today. Keyless coverage needs a share link or a manifest hash given to Gris.
+
+**Cost note:** listing an encrypted file's objects this way downloads the whole file once (431 KB here). For large files, the list should be cached after the first read, and later checks use HEAD only.
+
+### 3. Census: what can be enumerated on chain
+
+Script: `1b/03-census.ts`, result: `results/1b-03-census.json`. All reads are batched through Multicall3.
+
+| Step | Call | Count (verified) |
+|---|---|---|
+| Processors | factory `cpuCount()`, `cpus(i)` | 442 |
+| Circuits | each processor's `nextId()` | 12,141 |
+| Containers | opener `accountOf(circuits, id)`, `isOpened` | 12,141 addresses, 160 opened |
+| Sites | SiteRegistry `pathCount(container)`, `pathsRange` | 110 containers with a site, 1,695 paths |
+| TapeRelay circuits | site holds `.well-known/taperelay.json` | 25 |
+
+- The 25 circuits: `1.2.0, 105.2.0, 1.2.2, 1.2.168, 1.2.179, 1.2.245, 152.2.265, 1388.2.265, 1389.2.265, 1390.2.265, 1392.2.265 to 1400.2.265, 43.2.287, 303.2.323, 1.2.333, 1.2.420, 2.2.420, 1.2.429`.
+- How many of them list each node in their discovery file (`parseDiscovery`): relay1 20, relay2 19, relay3 16, relay4 11, relay5 11.
+
+Public files:
+- Paths on TapeRelay circuit sites, other than the discovery file: 58. None is typed or named like a TapeRelay manifest or list. They are website files such as `index.html` and `app.js`.
+- I read every site file up to 96,000 bytes: 1,534 of 1,695, across all 110 sites. No share link (`/f/<circuit>.tape/<hash>`) appears in any of them.
+- The TapeRelay circuit sites contain 18 distinct 64-hex strings. None of them is served by any node (HEAD 404 on all five), so none is a TapeRelay object.
+- Result: 0 public files can be found from the chain alone, so I can't count files with fewer than 2 healthy copies network-wide.
+- The only public files I know of are the two whitepapers linked from the home page. Their objects have 3 copies each.
+
+What can be enumerated:
+- Circuits, containers, sites, which circuits use TapeRelay, and which nodes each one names. Verified.
+- Operators: the Directory contract lists them (Phase 1 item 7).
+- Not files. Inferred from the above: those are listed only by the signed `GET /v1/objects`, or by links that live off chain.
+
+### What Phase 1b changes in the spec
+
+1. Coverage has three inputs, not one:
+   - a share link (keyless, verified);
+   - a public manifest hash (keyless, by code);
+   - the owner's signed listing (everything, including encrypted files never shared).
+   The spec's "A plus B" stays, with "paste a share link" added as the zero-signature entry point. It also makes the demo easier: the whitepaper link works today.
+2. "Find the app" by circuit gives its nodes, not its files. The screen after pasting a circuit should say so plainly and offer the three inputs above.
+3. A network-level view is possible without anyone's key. Gris can show all 25 TapeRelay circuits and which nodes each depends on (relay1 is in 20 of 25). It is a real, verified number for the scorecard page. A per-file census is not possible.
+4. The cutoff story is stronger than the spec says:
+   - one 3-of-5 Safe proposes, executes and cancels cutoffs;
+   - the same Safe upgrades the registry and owns the TapeOut factory;
+   - the evidence field accepts any 32 bytes, even zeros.
+   Suggested wording for the spec row: "Cutoffs are decided by one 3-of-5 multisig and the evidence field is unchecked; there is no public, independent record a cutoff could point to." Gris's on-chain epoch records could be that record. That last part is my pitch, not a fact about TapeRelay.
+5. Phase 2 test to add: a local fork (anvil, free) to run propose then execute and see whether execute is arbiter-only, and the real cutoff delay.

@@ -1,0 +1,104 @@
+{
+  "script": "1b-02-public-files",
+  "ranAt": "2026-11-23T04:46:58.053Z",
+  "node": "v22.23.5",
+  "link": {
+    "circuit": "1.2.0.tape",
+    "envelope": "e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4",
+    "objects": [
+      "e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4",
+      "caafe0e1d28a2c66cf256cfb73cac515d1ca383d9c52b3472ca863468618f75f",
+      "af959f22271b4c6b2925ae66e434eb427b539a7d7b3ccb6fc06bbb6b931290df"
+    ]
+  },
+  "checks": [
+    {
+      "id": "1b.2.link-read",
+      "question": "a keyless reader with the share link can open and verify the whole file",
+      "request": "parseShareLink + serversOf(\"1.2.0.tape\") + readEncryptedFileWithKey",
+      "response": {
+        "circuit": "1.2.0.tape",
+        "envelope": "e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4",
+        "nodes": [
+          "relay1.taperelay.com:4246",
+          "relay1.taperelay.com:443",
+          "relay2.taperelay.com:4246",
+          "relay2.taperelay.com:443",
+          "relay5.taperelay.com:4246",
+          "relay5.taperelay.com:443"
+        ],
+        "size": 431246,
+        "manifestSize": 431246,
+        "name": "XIP-TapeRelay-EN.pdf",
+        "contentType": "application/pdf",
+        "sha256": "e753532b9c87042c2736814b8c1b826f9a986f18a5506738190ea0990f1ea56b",
+        "ms": 2349
+      },
+      "pass": true,
+      "note": "431246 bytes, \"XIP-TapeRelay-EN.pdf\" (application/pdf)"
+    },
+    {
+      "id": "1b.2.link-objects",
+      "question": "that read yields the full list of object hashes (envelope, index objects, blocks)",
+      "request": "hashes recorded from every GET /v1/objects/{sha256} the client made",
+      "response": {
+        "count": 3,
+        "objects": [
+          "e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4",
+          "caafe0e1d28a2c66cf256cfb73cac515d1ca383d9c52b3472ca863468618f75f",
+          "af959f22271b4c6b2925ae66e434eb427b539a7d7b3ccb6fc06bbb6b931290df"
+        ]
+      },
+      "pass": true,
+      "note": "3 objects, envelope first"
+    },
+    {
+      "id": "1b.2.link-coverage",
+      "question": "every object is on every node listed in the discovery file (HEAD 200)",
+      "request": "HEAD /v1/objects/{sha256} for each object on relay1 to relay5",
+      "response": {
+        "hosts": [
+          "relay1.taperelay.com",
+          "relay2.taperelay.com",
+          "relay5.taperelay.com"
+        ],
+        "grid": {
+          "relay1.taperelay.com": {
+            "e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4": 200,
+            "caafe0e1d28a2c66cf256cfb73cac515d1ca383d9c52b3472ca863468618f75f": 200,
+            "af959f22271b4c6b2925ae66e434eb427b539a7d7b3ccb6fc06bbb6b931290df": 200
+          },
+          "relay2.taperelay.com": {
+            "e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4": 200,
+            "caafe0e1d28a2c66cf256cfb73cac515d1ca383d9c52b3472ca863468618f75f": 200,
+            "af959f22271b4c6b2925ae66e434eb427b539a7d7b3ccb6fc06bbb6b931290df": 200
+          },
+          "relay3.taperelay.com": {
+            "e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4": 404,
+            "caafe0e1d28a2c66cf256cfb73cac515d1ca383d9c52b3472ca863468618f75f": 404,
+            "af959f22271b4c6b2925ae66e434eb427b539a7d7b3ccb6fc06bbb6b931290df": 404
+          },
+          "relay4.taperelay.com": {
+            "e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4": 404,
+            "caafe0e1d28a2c66cf256cfb73cac515d1ca383d9c52b3472ca863468618f75f": 404,
+            "af959f22271b4c6b2925ae66e434eb427b539a7d7b3ccb6fc06bbb6b931290df": 404
+          },
+          "relay5.taperelay.com": {
+            "e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4": 200,
+            "caafe0e1d28a2c66cf256cfb73cac515d1ca383d9c52b3472ca863468618f75f": 200,
+            "af959f22271b4c6b2925ae66e434eb427b539a7d7b3ccb6fc06bbb6b931290df": 200
+          }
+        },
+        "copies": {
+          "e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4": 3,
+          "caafe0e1d28a2c66cf256cfb73cac515d1ca383d9c52b3472ca863468618f75f": 3,
+          "af959f22271b4c6b2925ae66e434eb427b539a7d7b3ccb6fc06bbb6b931290df": 3
+        },
+        "onOwnNodes": true,
+        "minCopies": 3
+      },
+      "pass": true,
+      "note": "own nodes relay1.taperelay.com, relay2.taperelay.com, relay5.taperelay.com; fewest copies of any object: 3"
+    }
+  ]
+}

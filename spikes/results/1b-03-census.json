@@ -1,0 +1,781 @@
+{
+  "script": "1b-03-census",
+  "ranAt": "2026-11-23T05:01:36.000Z",
+  "node": "v22.23.5",
+  "factory": "0x1f09daefa827f02cbb40967cc91b259763760761",
+  "opener": "0x536add8f30f03b69f6fbf29d425a816a0dc50106",
+  "siteRegistry": "0xd6efb7adcc9c83dc4924ad56f6a8e4e969b9adb6",
+  "checks": [
+    {
+      "id": "1b.3.circuits",
+      "question": "every processor and circuit can be listed from the factory",
+      "request": "0x1f09daefa827f02cbb40967cc91b259763760761 cpuCount(), cpus(i); each processor nextId()",
+      "response": {
+        "cpuCount": 442,
+        "processors": 442,
+        "circuits": 12141
+      },
+      "pass": true,
+      "note": "442 processors, 12141 circuits"
+    },
+    {
+      "id": "1b.3.containers",
+      "question": "every circuit maps to its container address on chain (opener.accountOf)",
+      "request": "0x536add8f30f03b69f6fbf29d425a816a0dc50106 accountOf(circuits, id), isOpened(circuits, id) for each circuit",
+      "response": {
+        "circuits": 12141,
+        "withAddress": 12141,
+        "opened": 160
+      },
+      "pass": true,
+      "note": "160 of 12141 containers opened"
+    },
+    {
+      "id": "1b.3.sites",
+      "question": "container sites and their file paths can be listed on chain",
+      "request": "0xd6efb7adcc9c83dc4924ad56f6a8e4e969b9adb6 pathCount(container), pathsRange(container, 0, n)",
+      "response": {
+        "containersChecked": 160,
+        "withSite": 110,
+        "totalPaths": 1695
+      },
+      "pass": true,
+      "note": "110 containers have a site, 1695 paths listed"
+    },
+    {
+      "id": "1b.3.taperelay-circuits",
+      "question": "circuits that use TapeRelay can be found on chain (discovery file on their site)",
+      "request": "paths include \".well-known/taperelay.json\"; read(container, path) for each",
+      "response": {
+        "count": 25,
+        "nodeUse": {
+          "relay1.taperelay.com": 20,
+          "relay2.taperelay.com": 19,
+          "relay5.taperelay.com": 11,
+          "relay3.taperelay.com": 16,
+          "relay4.taperelay.com": 11
+        },
+        "circuits": [
+          {
+            "circuit": "1.2.0",
+            "container": "0xe2e5ffd861c8a0b50ce21a7bcbdd6bb5aac250ab",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay5.taperelay.com:4246",
+              "relay5.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "105.2.0",
+            "container": "0x2895adec1727c9df2dfb69d4f492dbdead3d55cb",
+            "servers": [
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443",
+              "relay5.taperelay.com:4246",
+              "relay5.taperelay.com:443"
+            ],
+            "otherPaths": [
+              "index.html",
+              "app.js",
+              "style.css"
+            ]
+          },
+          {
+            "circuit": "1.2.2",
+            "container": "0xfe3218367d05c32654cf9b60c82c39c2bef448f2",
+            "servers": [
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay5.taperelay.com:4246",
+              "relay5.taperelay.com:443"
+            ],
+            "otherPaths": [
+              "index.html"
+            ]
+          },
+          {
+            "circuit": "1.2.168",
+            "container": "0xf053f07efcc2ade76d35dfbb6ed7c0f8eb976d35",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443"
+            ],
+            "otherPaths": [
+              "vendor/tapesend.bundle.mjs",
+              "tools/judge-key-crypto.mjs",
+              "tools/judge-api.mjs",
+              "app/protocol/scv1-ref.mjs",
+              "app/protocol/scv1-reveal.mjs",
+              "judge-worker/src/protocol.mjs",
+              "index.html",
+              "app/scoring/rules.mjs"
+            ]
+          },
+          {
+            "circuit": "1.2.179",
+            "container": "0x993d964a890122552a2c9bd950d974de823a15c7",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay4.taperelay.com:4246",
+              "relay4.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443",
+              "relay4.taperelay.com:4246",
+              "relay4.taperelay.com:443",
+              "relay5.taperelay.com:4246",
+              "relay5.taperelay.com:443"
+            ],
+            "otherPaths": [
+              "21-nand-driver.png",
+              "app.js.gz",
+              "index.html",
+              "tapeid-default.png",
+              "tapeid-default.svg",
+              "claim.html",
+              "claim.js.gz",
+              "flipbook/flip.js",
+              "flipbook/flipbook.css",
+              "flipbook/i18n.js",
+              "flipbook/index.html",
+              "flipbook/tapeout.js",
+              "flipbook/viewer.js",
+              "flipbook/frame.svg",
+              ".flip/f/1.json",
+              ".flip/head.json",
+              ".flip/f/2.json",
+              ".flip/k/3/flipbook/frame.svg",
+              ".flip/f/3.json",
+              ".flip/f/4.json",
+              ".flip/f/5.json",
+              ".flip/f/6.json",
+              "flipbook/about.txt",
+              ".flip/f/7.json",
+              "bard/v8g/SHA256SUMS.txt",
+              "bard/v8g/get.js",
+              "bard/v8g/index.html",
+              "bard/v8g/int_c16_machine.oas.part1",
+              "bard/v8g/int_c16_machine.oas.part2",
+              "bard/v8g/manifest.json"
+            ]
+          },
+          {
+            "circuit": "152.2.265",
+            "container": "0xc94440dfc3008d585e0afec5327d66b95fa346e9",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay4.taperelay.com:4246",
+              "relay4.taperelay.com:443"
+            ],
+            "otherPaths": [
+              "GAME_LOGIC.md",
+              "PROMPT_DESIGN.md",
+              "scripts/distribute.js",
+              "server/worker.js",
+              "server/package.json",
+              "server/server.js",
+              "server/README.md",
+              "index.html",
+              "DEPLOY_LOG.md",
+              "index-original (1).html"
+            ]
+          },
+          {
+            "circuit": "1388.2.265",
+            "container": "0xc2890e5cbbe1b9303680dfc3caf84a1ad3f90b38",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443"
+            ],
+            "otherPaths": [
+              "index.html",
+              "app.js",
+              "style.css"
+            ]
+          },
+          {
+            "circuit": "1389.2.265",
+            "container": "0xdd73105768d4a92a91f3fc750d30cd101ef9a5f6",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443",
+              "relay5.taperelay.com:4246",
+              "relay5.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1390.2.265",
+            "container": "0xb3279da2d094a0b70c553cdb66c623da74627e53",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay4.taperelay.com:4246",
+              "relay4.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1392.2.265",
+            "container": "0x7521803a9bc6eb905c6ca03e7b31fa7a57e49417",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay5.taperelay.com:4246",
+              "relay5.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1393.2.265",
+            "container": "0x3cc011df0eb454dc9bdffc54ea7b99dc8dd08e9f",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay4.taperelay.com:4246",
+              "relay4.taperelay.com:443",
+              "relay5.taperelay.com:4246",
+              "relay5.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1394.2.265",
+            "container": "0xbae543dcf53d9b21aa7e4246067efa8d66ad2432",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443",
+              "relay4.taperelay.com:4246",
+              "relay4.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1395.2.265",
+            "container": "0x33fbe63ba2a6a2097e927de2deeaef962b4c9662",
+            "servers": [
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443",
+              "relay4.taperelay.com:4246",
+              "relay4.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1396.2.265",
+            "container": "0x4a8f7f5793c8cf1ad6b52b380a528c779a2b6a17",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1397.2.265",
+            "container": "0xde523b146b1ab62da929aa91e29ae233bffccfe6",
+            "servers": [
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443",
+              "relay4.taperelay.com:4246",
+              "relay4.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1398.2.265",
+            "container": "0xaddb39f69f1998103644aaf735af2da015ba5566",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1399.2.265",
+            "container": "0x0cf9ed61463d4ad26ec2d0d2f68f68b1a21c5390",
+            "servers": [
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443",
+              "relay5.taperelay.com:4246",
+              "relay5.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1400.2.265",
+            "container": "0x4e209780b164abc33acc1b7b3fa9e91b15f032e7",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "43.2.287",
+            "container": "0xbbad62c7b68dea03b265b0f4a9bc053198a467bd",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443",
+              "relay4.taperelay.com:4246",
+              "relay4.taperelay.com:443",
+              "relay5.taperelay.com:4246",
+              "relay5.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "303.2.323",
+            "container": "0x749072070c0c3cbee929341aa6ecf46ccd123681",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443",
+              "relay4.taperelay.com:4246",
+              "relay4.taperelay.com:443",
+              "relay5.taperelay.com:4246",
+              "relay5.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1.2.333",
+            "container": "0xcfc8381f969df389310d82f59762b12f16b29932",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443",
+              "relay4.taperelay.com:4246",
+              "relay4.taperelay.com:443",
+              "relay5.taperelay.com:4246",
+              "relay5.taperelay.com:443"
+            ],
+            "otherPaths": [
+              "_tapedeck/sealed/8a27eb4f2461c053e3850476e90fef19.bin",
+              "index.html",
+              "_tapedeck/avatar.jpg"
+            ]
+          },
+          {
+            "circuit": "1.2.420",
+            "container": "0xc1e190161ff9af43a26a38c7fa72b74a89e00ec3",
+            "servers": [
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "2.2.420",
+            "container": "0x8d9f94b201f4d99fa455a0d22631c3539c01bb31",
+            "servers": [
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:443"
+            ],
+            "otherPaths": []
+          },
+          {
+            "circuit": "1.2.429",
+            "container": "0xe16c8639e6fdad840a1b08edf8033b093b416b91",
+            "servers": [
+              "relay1.taperelay.com:4246",
+              "relay1.taperelay.com:443",
+              "relay2.taperelay.com:4246",
+              "relay2.taperelay.com:443",
+              "relay3.taperelay.com:4246",
+              "relay3.taperelay.com:443"
+            ],
+            "otherPaths": []
+          }
+        ]
+      },
+      "pass": true,
+      "note": "25 TapeRelay circuits; nodes used: {\"relay1.taperelay.com\":20,\"relay2.taperelay.com\":19,\"relay5.taperelay.com\":11,\"relay3.taperelay.com\":16,\"relay4.taperelay.com\":11}"
+    },
+    {
+      "id": "1b.3.public-lists",
+      "question": "TapeRelay circuits publish public file manifests or file lists on their sites",
+      "request": "fileInfo(container, path) for every other path on TapeRelay circuit sites",
+      "response": {
+        "otherPaths": 58,
+        "taperelayTyped": [],
+        "sample": [
+          {
+            "circuit": "105.2.0",
+            "container": "0x2895adec1727c9df2dfb69d4f492dbdead3d55cb",
+            "path": "index.html",
+            "contentType": "text/html; charset=utf-8",
+            "size": 1222
+          },
+          {
+            "circuit": "105.2.0",
+            "container": "0x2895adec1727c9df2dfb69d4f492dbdead3d55cb",
+            "path": "app.js",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 169441
+          },
+          {
+            "circuit": "105.2.0",
+            "container": "0x2895adec1727c9df2dfb69d4f492dbdead3d55cb",
+            "path": "style.css",
+            "contentType": "text/css; charset=utf-8",
+            "size": 6352
+          },
+          {
+            "circuit": "1.2.2",
+            "container": "0xfe3218367d05c32654cf9b60c82c39c2bef448f2",
+            "path": "index.html",
+            "contentType": "text/html; charset=utf-8",
+            "size": 37514
+          },
+          {
+            "circuit": "1.2.168",
+            "container": "0xf053f07efcc2ade76d35dfbb6ed7c0f8eb976d35",
+            "path": "vendor/tapesend.bundle.mjs",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 162627
+          },
+          {
+            "circuit": "1.2.168",
+            "container": "0xf053f07efcc2ade76d35dfbb6ed7c0f8eb976d35",
+            "path": "tools/judge-key-crypto.mjs",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 2029
+          },
+          {
+            "circuit": "1.2.168",
+            "container": "0xf053f07efcc2ade76d35dfbb6ed7c0f8eb976d35",
+            "path": "tools/judge-api.mjs",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 2492
+          },
+          {
+            "circuit": "1.2.168",
+            "container": "0xf053f07efcc2ade76d35dfbb6ed7c0f8eb976d35",
+            "path": "app/protocol/scv1-ref.mjs",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 1740
+          },
+          {
+            "circuit": "1.2.168",
+            "container": "0xf053f07efcc2ade76d35dfbb6ed7c0f8eb976d35",
+            "path": "app/protocol/scv1-reveal.mjs",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 891
+          },
+          {
+            "circuit": "1.2.168",
+            "container": "0xf053f07efcc2ade76d35dfbb6ed7c0f8eb976d35",
+            "path": "judge-worker/src/protocol.mjs",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 3078
+          },
+          {
+            "circuit": "1.2.168",
+            "container": "0xf053f07efcc2ade76d35dfbb6ed7c0f8eb976d35",
+            "path": "index.html",
+            "contentType": "text/html",
+            "size": 644104
+          },
+          {
+            "circuit": "1.2.168",
+            "container": "0xf053f07efcc2ade76d35dfbb6ed7c0f8eb976d35",
+            "path": "app/scoring/rules.mjs",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 4105
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "21-nand-driver.png",
+            "contentType": "image/png",
+            "size": 50451
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "app.js.gz",
+            "contentType": "application/gzip",
+            "size": 231186
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "index.html",
+            "contentType": "text/html; charset=utf-8",
+            "size": 12702
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "tapeid-default.png",
+            "contentType": "image/png",
+            "size": 49882
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "tapeid-default.svg",
+            "contentType": "image/svg+xml",
+            "size": 10016
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "claim.html",
+            "contentType": "text/html; charset=utf-8",
+            "size": 10677
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "claim.js.gz",
+            "contentType": "application/gzip",
+            "size": 118943
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "flipbook/flip.js",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 9253
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "flipbook/flipbook.css",
+            "contentType": "text/css; charset=utf-8",
+            "size": 817
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "flipbook/i18n.js",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 61333
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "flipbook/index.html",
+            "contentType": "text/html; charset=utf-8",
+            "size": 1454
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "flipbook/tapeout.js",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 27230
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "flipbook/viewer.js",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 2369
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "flipbook/frame.svg",
+            "contentType": "image/svg+xml",
+            "size": 292
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": ".flip/f/1.json",
+            "contentType": "application/json",
+            "size": 263
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": ".flip/head.json",
+            "contentType": "application/json",
+            "size": 89
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": ".flip/f/2.json",
+            "contentType": "application/json",
+            "size": 327
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": ".flip/k/3/flipbook/frame.svg",
+            "contentType": "image/svg+xml",
+            "size": 271
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": ".flip/f/3.json",
+            "contentType": "application/json",
+            "size": 365
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": ".flip/f/4.json",
+            "contentType": "application/json",
+            "size": 327
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": ".flip/f/5.json",
+            "contentType": "application/json",
+            "size": 327
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": ".flip/f/6.json",
+            "contentType": "application/json",
+            "size": 327
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "flipbook/about.txt",
+            "contentType": "text/plain; charset=utf-8",
+            "size": 123
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": ".flip/f/7.json",
+            "contentType": "application/json",
+            "size": 548
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "bard/v8g/SHA256SUMS.txt",
+            "contentType": "text/plain; charset=utf-8",
+            "size": 1121
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "bard/v8g/get.js",
+            "contentType": "text/javascript; charset=utf-8",
+            "size": 1275
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "bard/v8g/index.html",
+            "contentType": "text/html; charset=utf-8",
+            "size": 1959
+          },
+          {
+            "circuit": "1.2.245",
+            "container": "0x75c6e2d063963561c08c838476111adda7a1a6cd",
+            "path": "bard/v8g/int_c16_machine.oas.part1",
+            "contentType": "application/octet-stream",
+            "size": 5577816
+          }
+        ]
+      },
+      "pass": null,
+      "note": "58 other site paths on TapeRelay circuits; 0 look like TapeRelay manifests or lists"
+    },
+    {
+      "id": "1b.3.share-links",
+      "question": "share links to TapeRelay files that appear inside on-chain site files",
+      "request": "read(container, path) for every site file up to 96,000 bytes (1534 of 1695); regex /f/<circuit>.tape/<sha256>",
+      "response": {
+        "scanned": 1534,
+        "ofPaths": 1695,
+        "links": []
+      },
+      "pass": null,
+      "note": "0 distinct linked files; 0 whose first object has fewer than 2 copies"
+    },
+    {
+      "id": "1b.3.hashes-in-sites",
+      "question": "hashes written into TapeRelay circuit sites that nodes serve, and their copy counts",
+      "request": "18 distinct 64-hex strings; HEAD on relay1 to relay5; fileObjects(manifest) on each served one",
+      "response": {
+        "candidates": 18,
+        "served": []
+      },
+      "pass": null,
+      "note": "0 served by a node; 0 are public file manifests; 0 with fewer than 2 copies of some object"
+    },
+    {
+      "id": "1b.3.census",
+      "question": "public files found on chain, and how many have fewer than 2 healthy copies",
+      "request": "fileObjects + HEAD on relay1 to relay5 for each manifest hash found",
+      "response": {
+        "files": 0,
+        "fewerThan2": 0,
+        "census": []
+      },
+      "pass": null,
+      "note": "0 public files found on chain; 0 with fewer than 2 healthy copies"
+    }
+  ]
+}

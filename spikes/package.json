@@ -6,6 +6,7 @@
     "node": ">=22.12"
   },
   "dependencies": {
+    "@noble/hashes": "2.4.0",
     "@taperelay/client": "0.1.0-test.132",
     "@tapestore/client": "0.1.0-test.132"
   },
@@ -15,6 +16,7 @@
     "typescript": "7.0.2"
   },
   "scripts": {
+    "10": "tsx src/10-verdict-circuit.ts",
     "01": "tsx src/01-head.ts",
     "02": "tsx src/02-range.ts",
     "03": "tsx --env-file-if-exists=.env src/03-05-release-repair.ts",
@@ -22,8 +24,10 @@
     "07": "tsx src/07-serversof.ts",
     "08": "tsx --env-file-if-exists=.env src/08-messages.ts",
     "09": "tsx src/09-contracts.ts",
-    "10": "tsx src/10-verdict-circuit.ts",
     "keyless": "npm run 01 && npm run 02 && npm run 06 && npm run 07 && npm run 09 && npm run 10",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "1b:01": "tsx 1b/01-cutoff.ts",
+    "1b:02": "tsx 1b/02-public-files.ts",
+    "1b:03": "tsx 1b/03-census.ts"
   }
 }
