@@ -1,0 +1,36 @@
+# Dead-watcher check: every hour, read the scorecard on X Layer (no key) and alert my Telegram if no epoch was
+# written in the last 2 hours. Runs on GitHub's free tier, outside the droplet, so it still works when the
+# droplet or the watcher is down.
+# - Off until scripts/after-mainnet.mjs puts the scorecard address in web/config.json.
+# - The bot token and chat id come only from the repo's Actions secrets (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID).
+# - GitHub runs scheduled workflows from the default branch only.
+name: dead-watcher check
+
+on:
+  schedule:
+    - cron: '23 * * * *'   # every hour, off the top of the hour
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deadman
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned by commit
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0, pinned by commit
+        with:
+          node-version: '22.23.5'
+      - name: Read the scorecard and alert if the watcher is silent
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/deadman.mjs --max-hours 2

@@ -20,7 +20,8 @@
     "build:web": "node scripts/build-web.mjs",
     "serve:web": "node scripts/serve-web.mjs",
     "after-mainnet": "node scripts/after-mainnet.mjs",
-    "fork:selfalerts": "node scripts/fork-selfalerts.mjs"
+    "fork:selfalerts": "node scripts/fork-selfalerts.mjs",
+    "fork:deadman": "node scripts/fork-deadman.mjs"
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",

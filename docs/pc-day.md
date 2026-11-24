@@ -48,6 +48,13 @@ From `docs/mainnet-steps.md`:
 
   **10 min**
 
+- [ ] Dead-watcher check on GitHub:
+  - in the repo's Settings, Secrets and variables, Actions, add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` (the same bot);
+  - the check stays off until `after-mainnet` has put the scorecard in `web/config.json` and that commit is on the default branch. GitHub only runs scheduled workflows from the default branch;
+  - run it once by hand (Actions, "dead-watcher check", Run workflow). It must say "Alive".
+
+  **10 min**
+
 ## Block 2. DeWEB: the dashboard on chain (about 30 min, right after block 1)
 
 From `docs/deweb-steps.md`:
