@@ -9,15 +9,18 @@ import { createClient } from '@taperelay/client';
 import { developerKeyAuth, serversOfKey } from '@taperelay/client/src/devkey.mjs';
 import { publicKeyOf } from '@taperelay/client/src/sealedbox.mjs';
 import { SIGNED_FEATURES } from '../signed/flag.ts';
-import { readSubscriptions, sendAlert, type Subscription } from '../signed/messages.ts';
+import { openAlert, preferLongInbox, readSubscriptions, sendAlert, type Subscription } from '../signed/messages.ts';
+import { pullInbox, verifyPulled } from '@taperelay/client/src/inbox.mjs';
 import { holderReader, recipientKeyOf } from '../signed/identity.ts';
 import type { Auth, BoxKeyPair, RelayClient } from '../signed/types.ts';
 import type { Rpc } from '../engine/chain.ts';
+import { nodeInfo } from '../engine/http.ts';
 import type { Alert, AlertSink } from './alerts.ts';
+import type { FileRef } from '../engine/types.ts';
 
 /** Which subscribers an alert concerns. Copy alerts go to owners of that file; node and cutoff alerts to everyone. */
 export function routeAlert(a: Alert, subs: Subscription[]): Subscription[] {
-  if (a.kind === 'copies') return subs.filter((s) => s.files.some((f) => a.text.startsWith(`${f.label} `) || a.text.includes(f.root)));
+  if (a.kind === 'copies') return a.file ? subs.filter((s) => s.files.some((f) => f.root === a.file)) : [];
   if (a.kind === 'verdict' || a.kind.startsWith('cutoff')) return subs;
   return [];   // gap and mismatch alerts are about the watcher itself: they stay in my own log and Telegram
 }
@@ -26,39 +29,66 @@ export type RelayDeps = {
   client: RelayClient; servers: string[]; auth: Auth; gris: string; keyPair: BoxKeyPair;
   holderOf: (account: string) => Promise<string | null>; recipientKeyOf: (account: string) => Promise<Uint8Array>;
   link: string; now: () => number; log: (line: string) => void;
+  inboxDays?: () => Promise<Record<string, number>>;   // host -> days unread messages are kept, from /v1/info
 };
 
 /** The sink itself, with everything injected so it is tested against the mock nodes. */
-export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): AlertSink & { refresh(): Promise<number> } {
+export type RelaySink = AlertSink & { refresh(): Promise<number>; subscribers(): Subscription[]; sendTest(): Promise<number>; inboxAlerts(): Promise<Array<{ from: string; at: number; text: string }>> };
+
+export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): RelaySink {
   const enabled = opts.enabled ?? SIGNED_FEATURES;
   let subs: Subscription[] = [];
-  let cursors: Record<string, string | null> = {};
+  let ordered = false;
   const sink = (async (a: Alert) => {
     if (!enabled) return;
     for (const s of routeAlert(a, subs)) {
       try {
         const recipientKey = await d.recipientKeyOf(s.owner);
-        const file = s.files.find((f) => a.text.startsWith(`${f.label} `))?.label ?? '';
+        const file = s.files.find((f) => f.root === a.file)?.label ?? '';
         await sendAlert({ client: d.client, servers: d.servers, auth: d.auth, gris: d.gris, owner: s.owner, alert: { text: a.text, file, node: '', deleteFrom: null, link: d.link }, seal: { recipientKey, ownKey: d.keyPair }, now: d.now(), enabled });
         d.log(`circuit message sent to ${s.owner}`);
       } catch (e) { d.log(`circuit message to ${s.owner} failed: ${(e as { code?: string }).code ?? 'error'}`); }
     }
-  }) as AlertSink & { refresh(): Promise<number> };
+  }) as RelaySink;
+  sink.subscribers = () => subs;
+  /** Alerts that landed in Gris's own inbox, opened with Gris's key: proof of delivery when Gris subscribes to its own file. */
+  sink.inboxAlerts = async () => {
+    const pulled = await pullInbox(d.client, d.servers, d.auth, {});
+    const out: Array<{ from: string; at: number; text: string }> = [];
+    for (const item of pulled.items as any[]) {
+      let v: any; try { v = await verifyPulled(item, { self: d.gris, holderOf: d.holderOf }); } catch { continue; }
+      if (!v.ok) continue;
+      const a = openAlert(v, d.keyPair);
+      if (a) out.push({ from: v.from, at: v.createdAt, text: a.text });
+    }
+    return out.sort((x, y) => y.at - x.at);
+  };
+  /** One labelled test message to every subscriber, to prove delivery end to end. Returns how many were sent. */
+  sink.sendTest = async () => {
+    let n = 0;
+    for (const s of subs) {
+      const recipientKey = await d.recipientKeyOf(s.owner);
+      const names = s.files.map((f) => f.label).join(', ');
+      await sendAlert({ client: d.client, servers: d.servers, auth: d.auth, gris: d.gris, owner: s.owner, alert: { text: `Test from Gris: your subscription is active for ${names}. Real alerts arrive like this one when a watched file loses a copy or a node it uses is in trouble.`, file: '', node: '', deleteFrom: null, link: d.link }, seal: { recipientKey, ownKey: d.keyPair }, now: d.now(), enabled });
+      d.log(`test message sent to ${s.owner}`); n++;
+    }
+    return n;
+  };
   sink.refresh = async () => {
     if (!enabled) return 0;
-    const r = await readSubscriptions({ client: d.client, servers: d.servers, auth: d.auth, self: d.gris, keyPair: d.keyPair, holderOf: d.holderOf, cursors, enabled });
-    // Pulls are incremental; keep owners from earlier pulls unless a newer message replaced them.
-    const byOwner = new Map(subs.map((s) => [s.owner, s]));
-    for (const s of r.subscribers) byOwner.set(s.owner, s);
-    subs = [...byOwner.values()];
-    cursors = r.cursors;
+    // Spike 6: relay1 keeps unread messages 3 days, relays 2 to 5 keep 30. Submit through the longest-keeping first.
+    if (!ordered && d.inboxDays) { try { d.servers = preferLongInbox(d.servers, await d.inboxDays()); } catch { /* keep the key's order */ } ordered = true; }
+    // The whole inbox every round (it holds at most 30 days), so an unsubscribe or a late part always counts.
+    const r = await readSubscriptions({ client: d.client, servers: d.servers, auth: d.auth, self: d.gris, keyPair: d.keyPair, holderOf: d.holderOf, enabled });
+    subs = r.subscribers;
+    if (r.waiting.length) d.log(`waiting for the rest of a subscription from ${r.waiting.join(', ')}`);
     return subs.length;
   };
   return sink;
 }
 
 /** Builds the sink from the env file, or returns null (flag off, or a variable missing). */
-export function relaySinkFromEnv(env: NodeJS.ProcessEnv, rpc: Rpc, log: (line: string) => void): ReturnType<typeof relaySink> | null {
+export function relaySinkFromEnv(env: NodeJS.ProcessEnv, rpc: Rpc, log: (line: string) => void): RelaySink | null {
   if (!SIGNED_FEATURES) return null;
   const missing = ['TAPERELAY_KEY', 'GRIS_CIRCUIT', 'GRIS_BOX_SECRET'].filter((k) => !env[k]);
   if (missing.length) { log(`circuit-message alerts are off: ${missing.join(', ')} not set`); return null; }
@@ -68,5 +98,37 @@ export function relaySinkFromEnv(env: NodeJS.ProcessEnv, rpc: Rpc, log: (line: s
     client: createClient(), servers: serversOfKey(env.TAPERELAY_KEY), auth: developerKeyAuth(env.TAPERELAY_KEY), gris: env.GRIS_CIRCUIT!,
     keyPair: { secretKey, publicKey: publicKeyOf(secretKey) }, holderOf: holderReader(rpc), recipientKeyOf: (a) => recipientKeyOf(rpc, a),
     link: env.GRIS_DASHBOARD_URL ?? '', now: () => Math.floor(Date.now() / 1000), log,
+    inboxDays: async () => {
+      const out: Record<string, number> = {};
+      for (const s of serversOfKey(env.TAPERELAY_KEY)) {
+        const host = s.slice(0, s.lastIndexOf(':'));
+        const ni = await nodeInfo(fetch, host);
+        const days = Number(ni.info?.retention?.inboxDays);
+        if (Number.isFinite(days)) out[host] = days;
+      }
+      return out;
+    },
   });
+}
+
+/**
+ * Subscribed files as FileRefs for the epoch's keyless checks, within a budget of objects per epoch. They are used
+ * for alerts only, never for the on-chain grade: otherwise anyone could pull a node's grade down by subscribing a
+ * file that is deliberately missing from it.
+ */
+export const MAX_SUBSCRIBED_OBJECTS = 2000;
+export async function subscribedRefs(subs: Subscription[], nodesOfCircuit: (c: string) => Promise<string[]>, budget = MAX_SUBSCRIBED_OBJECTS) {
+  const refs: FileRef[] = [];
+  const skipped: string[] = [];
+  let used = 0;
+  for (const s of subs) {
+    let servers: string[];
+    try { servers = await nodesOfCircuit(s.owner); } catch { skipped.push(`${s.owner} (its nodes could not be read)`); continue; }
+    for (const f of s.files) {
+      if (used + f.objects.length > budget) { skipped.push(`${f.label} of ${s.owner} (over the ${budget}-object budget this epoch)`); continue; }
+      used += f.objects.length;
+      refs.push({ id: f.root, kind: 'encrypted', source: 'listing', name: f.label, size: null, circuit: s.owner, servers, objects: f.objects.map((hash) => ({ hash, role: 'chunk' as const })) });
+    }
+  }
+  return { refs, skipped };
 }

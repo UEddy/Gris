@@ -102,23 +102,168 @@ From `spikes/FINDINGS.md`, "How to run". I run them on Gris's own circuit, so no
 - [ ] Send me the results in `spikes/results/local/` (they hold no key). I update FINDINGS and the code to match. **5 min**
 - [ ] Revoke the spike developer key in the console, and delete `spikes/.env` and the `.trkb` file. **5 min**
 
-## Block 4. Signed features and alerts (about 45 min, after the spikes pass)
+## Block 4. Signed features and alerts (about 1 hour, Nov 25 or 26)
 
-- [ ] DeWEB step 3 with the droplet's key:
-  - on the droplet: `new-box-key.mjs`;
-  - locally: `deweb-discovery.mjs` with `--box-key`, then the `discovery` stage;
-  - `check-identity.mjs` must say `ok`.
+The spikes passed on Nov 25, and `SIGNED_FEATURES` is now on in the code (`spikes/FINDINGS.md`, "Keyed spikes on mainnet"). These are the exact commands, in order. Gris's circuit is `1.2.449`, the deployer is `0x44B50416759638987f91aCC8269cbDe3aC579DB8`, and the container is `0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12`.
 
-  This replaces the key the console set for spike 8. **15 min**
-- [ ] I switch `SIGNED_FEATURES` to `true` in `src/signed/flag.ts`, with any fixes the spikes asked for. The tests must pass. Then `npm run build:web` (about 12 transactions now). **10 min**
-- [ ] Republish the dashboard: DeWEB step 2 again. Only the changed files are written. **10 min**
-- [ ] Alerts by circuit message:
-  - a new developer key for Gris's circuit with only "send messages" and "receive messages";
-  - onto the droplet at a hidden prompt, with `GRIS_CIRCUIT` and `GRIS_DASHBOARD_URL` (DeWEB steps, "After this");
-  - restart.
+The spike guard does not apply here: nothing in this block releases or removes a file.
 
-  **10 min**
-- [ ] Test it end to end with a file of my own: "Subscribe with my signature" on the dashboard. The watcher log then shows "1 subscribed owner(s)". **10 min**
+### 4.1 Pull and build (5 min)
+
+Local (WSL Ubuntu), from the repo root:
+
+```bash
+export PATH="$HOME/.foundry/bin:$PATH"
+git pull
+npm ci --ignore-scripts && npm test             # all pass
+npm run build:web                               # "signed features: ON", 12 tx in dist/web-size.txt
+RPC=https://rpc.xlayer.tech
+ME=0x44B50416759638987f91aCC8269cbDe3aC579DB8
+CIRCUITS=0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb
+CIRCUIT_ID=1
+GRIS=1.2.449
+```
+
+### 4.2 Update the watcher's code on the droplet (10 min)
+
+Local (WSL Ubuntu), from the repo root:
+
+```bash
+git archive --format=tar.gz -o /tmp/gris.tgz HEAD
+scp /tmp/gris.tgz root@<droplet ip>:/tmp/gris.tgz
+```
+
+Droplet (Ubuntu, over SSH as root):
+
+```bash
+rm -rf /opt/gris/app.new && mkdir /opt/gris/app.new && tar -xzf /tmp/gris.tgz -C /opt/gris/app.new && rm /tmp/gris.tgz
+cd /opt/gris/app.new && npm ci --ignore-scripts --omit=dev
+cd /opt/gris && rm -rf app.old && mv app app.old && mv app.new app
+cp /opt/gris/app/deploy/gris-watcher.service /etc/systemd/system/ && systemctl daemon-reload && systemctl restart gris-watcher
+journalctl -u gris-watcher -n 15 --no-pager      # "mainnet preflight ok", then this hour's epoch
+```
+
+The env file in `/etc/gris/` is not touched. `app.old` is the way back: `mv app app.bad && mv app.old app && systemctl restart gris-watcher`.
+
+### 4.3 Gris's message key, made on the droplet (2 min)
+
+Droplet (Ubuntu, over SSH as root):
+
+```bash
+cd /opt/gris/app && node scripts/new-box-key.mjs /etc/gris/watcher.env      # prints only x25519:...
+```
+
+I copy that one line. The secret half is in the env file, never on screen.
+
+### 4.4 The discovery file with that key, signed as the deployer (5 min)
+
+Local (WSL Ubuntu), from the repo root:
+
+```bash
+BOX=x25519:...        # the line from 4.3
+node scripts/deweb-discovery.mjs --circuit $GRIS --holder $ME --box-key $BOX \
+  --servers relay2.taperelay.com:443,relay5.taperelay.com:443,relay1.taperelay.com:443 --account gris-deployer
+```
+
+- `cast` asks for the gris-deployer keystore password.
+- relay2 and relay5 come first because they keep unread messages 30 days, and relay1 only 3 (spike 6).
+- The script checks the signature with the official rule before it writes `dist/deweb/taperelay.json`.
+
+### 4.5 Publish it: the discovery stage (5 min)
+
+Local (WSL Ubuntu), from `contracts/`:
+
+```bash
+STAGE=discovery CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID forge script script/DeWeb.s.sol --rpc-url $RPC --sender $ME
+STAGE=discovery CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID forge script script/DeWeb.s.sol --rpc-url $RPC --broadcast --slow --account gris-deployer --sender $ME
+```
+
+The simulation must say `wrote .well-known/taperelay.json, chunks: 1`. That is 1 transaction, gas only.
+
+### 4.6 Check the identity (2 min)
+
+Local (WSL Ubuntu), from the repo root:
+
+```bash
+node scripts/check-identity.mjs $GRIS
+```
+
+- `holder` must be the deployer.
+- `nodes` must be relay2, relay5, relay1.
+- `key` must be exactly the `$BOX` line from 4.3, not the old console key `x25519:0sna…62w`.
+- The last line must say `ok`.
+
+If the key is still the old one, the discovery stage did not land, and I stop.
+
+### 4.7 Republish the dashboard (10 min)
+
+Local (WSL Ubuntu), from `contracts/`:
+
+```bash
+STAGE=site CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID forge script script/DeWeb.s.sol --rpc-url $RPC --sender $ME
+STAGE=site CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID forge script script/DeWeb.s.sol --rpc-url $RPC --broadcast --slow --account gris-deployer --sender $ME
+./script/check.sh deweb $CIRCUITS $CIRCUIT_ID
+```
+
+- The simulation must say `wrote app.css, chunks: 1` and `wrote app.js, chunks: 8`, and "already on chain" for the other three.
+- That is **9 transactions**, gas only. I rehearsed this exact republish on a fork of mainnet on Nov 25: 9 transactions, all succeeded, and every file then matched.
+- `check.sh deweb` must say "ok" for the name and for all 6 files, including `.well-known/taperelay.json`.
+- Then open https://1-2-449.tapekit.org/ with a hard reload: the Nodes page shows "inbox 3 d" on relay1, and "Subscribe with my signature" is enabled.
+
+### 4.8 The alerts-only key, onto the droplet (10 min)
+
+In the TapeRelay console, as the Gris deployer, I make a new developer key for `1.2.449`:
+- only **"send messages"** and **"receive messages"**, nothing else;
+- expiry: 30 days.
+
+I make it after 4.5, so the key's server list is the new discovery file's.
+
+Droplet (Ubuntu, over SSH as root):
+
+```bash
+read -rs -p "TapeRelay developer key: " K && printf 'TAPERELAY_KEY=%s\n' "$K" >> /etc/gris/watcher.env; unset K; echo
+printf 'GRIS_CIRCUIT=1.2.449\nGRIS_DASHBOARD_URL=https://1-2-449.tapekit.org/\n' >> /etc/gris/watcher.env
+grep -c '^TAPERELAY_KEY=trk1_' /etc/gris/watcher.env       # must print 1 (the key itself is not shown)
+systemctl restart gris-watcher && journalctl -u gris-watcher -n 15 --no-pager
+```
+
+At the next epoch the log must show `0 subscribed owner(s)`, and no "circuit-message alerts are off" line.
+
+### 4.9 End to end with a file of my own (15 min)
+
+The owner is Gris's own circuit, which I hold, so it costs nothing.
+
+1. **Upload a small test file to my app.** TapeRelay console, Gris deployer, app `1.2.449`: upload any small file (not a whitepaper), and copy its share link.
+2. **Subscribe.** On desktop, with OKX Wallet on the **Gris deployer** account:
+   1. open https://1-2-449.tapekit.org/#/check and paste the link: it says "Alive";
+   2. open Alerts, then **Subscribe with my signature**;
+   3. the wallet asks for one signature (a session for "send" only), and the page says "Subscribed".
+3. **The watcher picks it up.** At the next epoch, the droplet log shows `1 subscribed owner(s)`.
+4. **Send a test message and read it back.**
+
+   Droplet (Ubuntu, over SSH as root):
+
+   ```bash
+   cd /opt/gris/app
+   ( set -a; . /etc/gris/watcher.env; set +a; node bin/gris-watcher.mjs --send-test-alert )   # "1 test message(s) sent"
+   sleep 60
+   ( set -a; . /etc/gris/watcher.env; set +a; node bin/gris-watcher.mjs --show-inbox )       # the test message, opened
+   ```
+
+   The parentheses keep the env file's values out of my login shell. Both commands only send or read messages, and exit.
+
+**What 4.9 proves:**
+- the owner's browser signs and sends a sealed subscription;
+- the watcher verifies it and checks the file every epoch (for alerts, never for the grade);
+- a sealed alert goes out from Gris's circuit and is delivered and opened.
+
+**What it does not show:** a dropped record. Released bytes stay readable (spike 3), so a check without the owner's key cannot see one. A dropped record shows up in two places:
+- the owner's own signed check on the dashboard (Check a link, then "Repair with my signature", which lists records first);
+- the Gris Action in the owner's CI, which uses the signed listing since the switch went on.
+
+The real alert and repair for the video come from there (`docs/acceptance.md`, section 3).
+
+Optional, for a message in a real app inbox: an app I hold that has an encryption key set in the console can subscribe the same way. Its TapeRelay inbox then shows the test message.
 
 ## Block 5. Ship (Dec 4 to 6)
 

@@ -343,3 +343,4 @@ h3{font-size:16px;margin:0;letter-spacing:-.01em;font-weight:620}
   .sr2{grid-template-columns:110px 100px 90px 100px 1fr}.sr2 .hide-t{display:none}
   .tag{display:none}
 }
+.sr2 b .inbox{display:inline-block;margin-left:8px;font:500 11px/1 var(--mono);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));border-radius:4px;padding:2px 5px;vertical-align:2px}

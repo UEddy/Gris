@@ -46,7 +46,7 @@ The video needs both of these on mainnet, with signed features on, on a test fil
 
 | # | Check | How I check it | Result |
 |---|---|---|---|
-| 3.1 | A real alert | Upload a small test file to my own app. Subscribe to it with my signature. Release its record on one node. Within one epoch:<br>- the Telegram alert arrives;<br>- the circuit message lands in my TapeRelay inbox.<br>I screen-record both on the phone. | ☐ pass ☐ fail |
+| 3.1 | A real alert | On my own test file in `1.2.449`, already subscribed (Block 4.9):<br>- release its record on one node (TapeRelay console delete on that node, or the spike script with `--target` inside the spike guard's window);<br>- run "Check a link" and "Repair with my signature" on the dashboard: the signed listing shows the missing record and its 30-day deletion countdown;<br>- the Gris Action in a repo of mine, with my CI key, flags the same record on its next run.<br>I screen-record the dashboard on the phone. The watcher's keyless check cannot see a dropped record, because released bytes stay readable (spike 3). That is why this path is signed. | ☐ pass ☐ fail |
 | 3.2 | A real repair | "Repair with my signature" on the dashboard. The result lines show the nodes' answers, and the next check shows every block recorded. I screen-record it. | ☐ pass ☐ fail |
 | 3.3 | Nothing watched was touched | The test file is not in `config/targets.json`. The whitepapers stayed healthy on the scorecard through 3.1 and 3.2. | ☐ pass ☐ fail |
 

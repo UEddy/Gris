@@ -60,15 +60,18 @@ log.before = before;
 checks.push({ id: '3.baseline', question: 'after upload, every object is recorded on every node in the key', request: 'checkReplicas(client, servers, auth, objects)',
   response: before.recorded, pass: Object.values(before.recorded).every((r: any) => Array.isArray(r.missing) && r.missing.length === 0) });
 
-// Item 2 on a real 1 MiB block: ranged read of the first data block.
+// Item 2 on a real 1 MiB block: a ranged read of the LARGEST object. (The first run on Nov 25 took objects[0], which
+// was a 96-byte index or envelope object, so the range past its end correctly answered 416. That was a spike bug.)
 {
-  const block = objects[0];
   const h = hosts[0];
+  const sizes = await Promise.all(objects.map(async (o) => ({ o, size: Number((await probe(`https://${h}/v1/objects/${o}`, { method: 'HEAD' })).headers['content-length'] ?? 0) })));
+  const { o: block, size } = sizes.reduce((a, b) => (b.size > a.size ? b : a));
   const full = await probe(`https://${h}/v1/objects/${block}`);
   const r = await probe(`https://${h}/v1/objects/${block}`, { headers: { Range: 'bytes=524288-528383' } });
-  const ok = full.status === 200 && sha256hex(full.body) === block && r.status === 206 && sha256hex(r.body) === sha256hex(full.body.slice(524288, 528384));
-  checks.push({ id: '2.block', question: 'ranged GET on a 1 MiB block returns exactly those bytes', request: `GET https://${h}/v1/objects/${block}  Range: bytes=524288-528383`,
-    response: { fullBytes: full.body.length, status: r.status, contentRange: r.headers['content-range'] ?? null }, pass: ok });
+  const ok = size > 528384 ? full.status === 200 && sha256hex(full.body) === block && r.status === 206 && sha256hex(r.body) === sha256hex(full.body.slice(524288, 528384)) : null;
+  checks.push({ id: '2.block', question: 'ranged GET on a 1 MiB block returns exactly those bytes', request: `GET https://${h}/v1/objects/${block} (largest of ${objects.length}, ${size} bytes)  Range: bytes=524288-528383`,
+    response: { fullBytes: full.body.length, status: r.status, contentRange: r.headers['content-range'] ?? null }, pass: ok,
+    ...(ok === null ? { note: 'no object is larger than 516 KiB, so the range cannot be tested on this file' } : {}) });
 }
 
 // 2. Release on ONE node only.

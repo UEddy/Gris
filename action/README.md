@@ -18,7 +18,7 @@ Without a key, the Action still checks availability (is every object present on 
 
 ## Status
 
-Signed record checks are **not switched on yet**. The code calls them through one interface (`src/engine/listing.ts`), and until my own keyed tests on mainnet are done, that call is mocked: with a key, records show as "not checked yet". Availability checks are live.
+Signed record checks are **on** since my keyed tests passed on mainnet on Nov 25 (release is per node, repair restores records, and released bytes stay readable, so only the signed listing shows a dropped record). With a key, the Action lists your records with the official `checkReplicas`, signed inside the runner. This is the check that warns you within the 30-day window when a node stops recording a block. Availability checks need no key.
 
 ## Use
 

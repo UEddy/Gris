@@ -9,11 +9,12 @@ const { circuitIdentity, recipientKeyOf } = await import('../src/signed/identity
 const { httpRpc } = await import('../src/engine/chain.ts');
 const argv = process.argv.slice(2);
 const rpc = httpRpc(argv.includes('--rpc') ? argv[argv.indexOf('--rpc') + 1] : 'https://rpc.xlayer.tech');
-const name = argv.find((a) => !a.startsWith('--') && a !== argv[argv.indexOf('--rpc') + 1]);
+const rpcAt = argv.indexOf('--rpc');
+const name = argv.find((a, i) => !a.startsWith('--') && (rpcAt === -1 || i !== rpcAt + 1));
 if (!name) { console.error('usage: node scripts/check-identity.mjs <circuit> [--rpc <url>]'); process.exit(2); }
 const id = await circuitIdentity(rpc, name);
 console.log(`circuit:  ${id.account}`);
 console.log(`holder:   ${id.holder ?? 'none (no such circuit)'}`);
 console.log(`nodes:    ${id.discovery ? id.discovery.serverNames.join(', ') : 'no discovery file'}`);
-try { await recipientKeyOf(rpc, name); console.log('  ok    the encryption key is published and signed by the current holder'); }
+try { const k = await recipientKeyOf(rpc, name); const { keyString } = await import('@taperelay/client/src/encrypted.mjs'); console.log(`key:      ${keyString(k)}`); console.log('  ok    the encryption key is published and signed by the current holder'); }
 catch (e) { console.log(`  STOP  no usable encryption key (${e.code}${e.reason ? `: ${e.reason}` : ''})`); process.exitCode = 1; }

@@ -10,10 +10,12 @@ test('inputs: files split on lines and commas; defaults', () => {
   assert.equal(i.circuit, null);
 });
 
-test('the keyed record source is mocked until the keyed findings land', async () => {
-  const withKey = recordSourceFor({ files: [], circuit: null, developerKey: 'trk1_x', minCopies: 2, mockRecords: null });
-  assert.match(withKey.note, /not switched on yet/);
-  const ans = await withKey.source!.recordedOn(['relay1.taperelay.com:443'], ['a'.repeat(64)]);
+test('the keyed record source: off answers not checked, a bad key is caught, on uses the signed listing', async () => {
+  const off = recordSourceFor({ files: [], circuit: null, developerKey: 'trk1_x', minCopies: 2, mockRecords: null }, false);
+  assert.match(off.note, /switched off/);
+  const bad = recordSourceFor({ files: [], circuit: null, developerKey: 'trk1_x', minCopies: 2, mockRecords: null }, true);
+  assert.match(bad.note, /could not be read/);
+  const ans = await off.source!.recordedOn(['relay1.taperelay.com:443'], ['a'.repeat(64)]);
   assert.deepEqual(ans['relay1.taperelay.com:443'], { ok: false, code: 'not-listed' });
   assert.equal(recordSourceFor({ files: [], circuit: null, developerKey: null, minCopies: 2, mockRecords: null }).source, undefined);
 });

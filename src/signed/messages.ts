@@ -19,7 +19,15 @@ export const ALERT = 'gris/alert/v1';
 
 /** A file the owner asks Gris to watch: its envelope (encrypted) or manifest (public) hash and its object list. */
 export type WatchedFile = { label: string; root: string; objects: string[] };
-export type Subscription = { type: typeof SUBSCRIBE; owner: string; files: WatchedFile[] };
+export type Subscription = { type: typeof SUBSCRIBE; owner: string; files: WatchedFile[]; part?: [number, number] };
+
+/**
+ * Every message body stays at or under 2,000 bytes of JSON before sealing. Spike 8 (Nov 25, mainnet) found the nodes
+ * refuse anything over about 2,870 bytes of text (4,096 characters once sealed): 2,800 bytes passed, 2,900 did not.
+ */
+export const MAX_BODY_BYTES = 2000;
+export const bodyBytes = (payload: object) => new TextEncoder().encode(JSON.stringify(payload)).length;
+const MAX_PARTS = 64;
 export type Unsubscription = { type: typeof UNSUBSCRIBE; owner: string };
 export type AlertBody = { type: typeof ALERT; text: string; file: string; node: string; deleteFrom: string | null; link: string };
 
@@ -28,7 +36,12 @@ export function checkSubscription(s: unknown): Subscription {
   const bad = (why: string) => { throw Object.assign(new Error(`Not a valid subscription: ${why}`), { code: 'bad-subscription' }); };
   if (!s || typeof s !== 'object') bad('not an object');
   const o = s as Record<string, unknown>;
-  if (Object.keys(o).sort().join() !== 'files,owner,type') bad('unexpected fields');
+  const keys = Object.keys(o).sort().join();
+  if (keys !== 'files,owner,type' && keys !== 'files,owner,part,type') bad('unexpected fields');
+  if (o.part !== undefined) {
+    const p = o.part as unknown[];
+    if (!Array.isArray(p) || p.length !== 2 || !p.every((n) => Number.isInteger(n)) || (p[0] as number) < 1 || (p[0] as number) > (p[1] as number) || (p[1] as number) > MAX_PARTS) bad('part must be [i, n] with 1 <= i <= n <= 64');
+  }
   if (o.type !== SUBSCRIBE || typeof o.owner !== 'string') bad('wrong type or owner');
   if (!Array.isArray(o.files) || o.files.length < 1 || o.files.length > 16) bad('1 to 16 files');
   for (const f of o.files as unknown[]) {
@@ -51,11 +64,41 @@ async function sendSealed(client: RelayClient, servers: string[], auth: Auth, fr
   return { id: signed.id as string, server: sent.server as string };
 }
 
-/** Owner -> Gris: "watch these files and tell me in my TapeRelay inbox". Signed in the owner's browser. */
+/**
+ * Splits a subscription into parts that each fit MAX_BODY_BYTES. A file with many blocks is spread over several
+ * parts (same label and root, a share of the objects each). Every part says [i, n]; the watcher only uses a
+ * subscription once all n parts with the same timestamp have arrived.
+ */
+export function packSubscription(owner: string, files: WatchedFile[]): Subscription[] {
+  checkSubscription({ type: SUBSCRIBE, owner, files });   // the whole request must be valid before it is split
+  const parts: WatchedFile[][] = [];
+  let cur: WatchedFile[] = [];
+  const size = (fs: WatchedFile[]) => bodyBytes({ type: SUBSCRIBE, owner, files: fs, part: [MAX_PARTS, MAX_PARTS] });
+  for (const f of files) {
+    let entry: WatchedFile = { label: f.label, root: f.root, objects: [] };
+    cur.push(entry);
+    if (size(cur) > MAX_BODY_BYTES) { cur.pop(); if (cur.length) parts.push(cur); cur = [entry]; }
+    for (const h of f.objects) {
+      entry.objects.push(h);
+      if (size(cur) > MAX_BODY_BYTES) {
+        entry.objects.pop();
+        parts.push(cur);
+        entry = { label: f.label, root: f.root, objects: [h] };
+        cur = [entry];
+      }
+    }
+  }
+  if (cur.length) parts.push(cur);
+  if (parts.length > MAX_PARTS) throw Object.assign(new Error(`Too many blocks to watch in one subscription (${parts.length} parts, at most ${MAX_PARTS}).`), { code: 'too-large' });
+  return parts.map((fs, i) => ({ type: SUBSCRIBE, owner, files: fs, part: [i + 1, parts.length] as [number, number] }));
+}
+
+/** Owner -> Gris: "watch these files and tell me in my TapeRelay inbox". Signed in the owner's browser, in as many parts as needed. */
 export async function subscribe(o: { client: RelayClient; servers: string[]; auth: Auth; owner: string; gris: string; files: WatchedFile[]; seal: Sealing; now: number; enabled?: boolean }) {
   requireSigned('Subscribe with my signature', o.enabled);
-  const payload = checkSubscription({ type: SUBSCRIBE, owner: o.owner, files: o.files });
-  return sendSealed(o.client, o.servers, o.auth, o.owner, o.gris, payload, o.seal, o.now);
+  const sent = [];
+  for (const payload of packSubscription(o.owner, o.files)) sent.push(await sendSealed(o.client, o.servers, o.auth, o.owner, o.gris, payload, o.seal, o.now));
+  return { id: sent[0].id, server: sent[0].server, parts: sent.length, ids: sent.map((x) => x.id) };
 }
 
 export async function unsubscribe(o: { client: RelayClient; servers: string[]; auth: Auth; owner: string; gris: string; seal: Sealing; now: number; enabled?: boolean }) {
@@ -63,11 +106,30 @@ export async function unsubscribe(o: { client: RelayClient; servers: string[]; a
   return sendSealed(o.client, o.servers, o.auth, o.owner, o.gris, { type: UNSUBSCRIBE, owner: o.owner }, o.seal, o.now);
 }
 
+/** Trims an alert so its body fits MAX_BODY_BYTES: short fields are capped, then the text is cut (whole characters) with "…". */
+export function fitAlert(a: Omit<AlertBody, 'type'>): AlertBody {
+  const cut = (s: string, n: number) => [...String(s ?? '')].slice(0, n).join('');
+  const out: AlertBody = { type: ALERT, text: String(a.text ?? ''), file: cut(a.file, 120), node: cut(a.node, 64), deleteFrom: a.deleteFrom ? cut(a.deleteFrom, 32) : null, link: cut(a.link, 200) };
+  if (bodyBytes(out) <= MAX_BODY_BYTES) return out;
+  const chars = [...out.text];
+  let lo = 0, hi = chars.length;
+  while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (bodyBytes({ ...out, text: chars.slice(0, mid).join('') + '…' }) <= MAX_BODY_BYTES) lo = mid; else hi = mid - 1; }
+  return { ...out, text: chars.slice(0, lo).join('') + '…' };
+}
+
 /** Gris -> owner: one alert, as a sealed circuit message from Gris's circuit. Runs in the watcher. */
 export async function sendAlert(o: { client: RelayClient; servers: string[]; auth: Auth; gris: string; owner: string; alert: Omit<AlertBody, 'type'>; seal: Sealing; now: number; enabled?: boolean }) {
   requireSigned('Alerts as circuit messages', o.enabled);
-  if (o.alert.text.length > 600) throw Object.assign(new Error('Alert text is too long for one message'), { code: 'too-large' });
-  return sendSealed(o.client, o.servers, o.auth, o.gris, o.owner, { type: ALERT, ...o.alert }, o.seal, o.now);
+  return sendSealed(o.client, o.servers, o.auth, o.gris, o.owner, fitAlert(o.alert), o.seal, o.now);
+}
+
+/**
+ * Orders servers so those that keep unread messages longest come first (from each node's /v1/info retention).
+ * Spike 6: relay1 keeps unread inbox messages 3 days, relays 2 to 5 keep them 30.
+ */
+export function preferLongInbox(servers: string[], inboxDays: Record<string, number>): string[] {
+  const days = (s: string) => inboxDays[s.slice(0, s.lastIndexOf(':'))] ?? 0;
+  return servers.map((s, i) => ({ s, i })).sort((a, b) => days(b.s) - days(a.s) || a.i - b.i).map((x) => x.s);
 }
 
 /**
@@ -78,7 +140,9 @@ export async function sendAlert(o: { client: RelayClient; servers: string[]; aut
 export async function readSubscriptions(o: { client: RelayClient; servers: string[]; auth: Auth; self: string; keyPair: BoxKeyPair; holderOf: (account: string) => Promise<string | null>; cursors?: Record<string, string | null>; enabled?: boolean }) {
   requireSigned('Reading subscriptions', o.enabled);
   const pulled = await pullInbox(o.client, o.servers, o.auth, { cursors: o.cursors ?? {} });
-  const latest = new Map<string, { at: number; sub: Subscription | null }>();
+  // Per owner: subscription parts grouped by timestamp, and the latest unsubscribe.
+  const groups = new Map<string, Map<number, { of: number; parts: Map<number, Subscription> }>>();
+  const unsub = new Map<string, number>();
   const rejected: Array<{ id: string; reason: string }> = [];
   for (const item of pulled.items as any[]) {
     let v: any;
@@ -88,14 +152,32 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
     let msg: any = null;
     try { msg = opened?.text ? JSON.parse(opened.text) : null; } catch { msg = null; }
     if (!msg || msg.owner !== v.from) { rejected.push({ id: v.id, reason: 'body does not open or names another owner' }); continue; }
-    let sub: Subscription | null = null;
-    if (msg.type === SUBSCRIBE) { try { sub = checkSubscription(msg); } catch (e) { rejected.push({ id: v.id, reason: (e as Error).message }); continue; } }
-    else if (msg.type !== UNSUBSCRIBE) { rejected.push({ id: v.id, reason: 'not a Gris message' }); continue; }
-    const had = latest.get(v.from);
-    if (!had || v.createdAt >= had.at) latest.set(v.from, { at: v.createdAt, sub });
+    if (msg.type === UNSUBSCRIBE) { unsub.set(v.from, Math.max(unsub.get(v.from) ?? -1, v.createdAt)); continue; }
+    if (msg.type !== SUBSCRIBE) { rejected.push({ id: v.id, reason: 'not a Gris message' }); continue; }
+    let sub: Subscription;
+    try { sub = checkSubscription(msg); } catch (e) { rejected.push({ id: v.id, reason: (e as Error).message }); continue; }
+    const [i, of] = sub.part ?? [1, 1];
+    const byTime = groups.get(v.from) ?? new Map(); groups.set(v.from, byTime);
+    const g = byTime.get(v.createdAt) ?? { of, parts: new Map() }; byTime.set(v.createdAt, g);
+    if (g.of !== of) { rejected.push({ id: v.id, reason: 'parts disagree on how many there are' }); continue; }
+    g.parts.set(i, sub);
   }
-  const subscribers = [...latest.values()].map((x) => x.sub).filter((x): x is Subscription => x !== null);
-  return { subscribers, rejected, cursors: pulled.cursors as Record<string, string | null>, errors: pulled.errors as unknown[] };
+  const subscribers: Subscription[] = [];
+  const waiting: string[] = [];
+  for (const [owner, byTime] of groups) {
+    const complete = [...byTime.entries()].filter(([, g]) => g.parts.size === g.of).sort((a, b) => b[0] - a[0]);
+    if ([...byTime.entries()].some(([t, g]) => g.parts.size < g.of && t > (complete[0]?.[0] ?? -1))) waiting.push(owner);
+    const latest = complete[0];
+    if (!latest || (unsub.get(owner) ?? -1) >= latest[0]) continue;
+    const files = new Map<string, WatchedFile>();
+    for (let i = 1; i <= latest[1].of; i++) for (const f of latest[1].parts.get(i)!.files) {
+      const had = files.get(f.root);
+      if (had) had.objects.push(...f.objects.filter((h) => !had.objects.includes(h)));
+      else files.set(f.root, { label: f.label, root: f.root, objects: [...f.objects] });
+    }
+    subscribers.push({ type: SUBSCRIBE, owner, files: [...files.values()] });
+  }
+  return { subscribers, rejected, waiting, cursors: pulled.cursors as Record<string, string | null>, errors: pulled.errors as unknown[] };
 }
 
 /** Owner side: open an alert from Gris in the owner's inbox (for the dashboard's own inbox view, if wanted). */

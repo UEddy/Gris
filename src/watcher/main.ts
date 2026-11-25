@@ -13,7 +13,7 @@ import { parseInput } from '../engine/inputs.ts';
 import { fromManifest, fromShareLink, nodesOf } from '../engine/node-deps.ts';
 import { nodeInfo } from '../engine/http.ts';
 import { httpRpc, XLAYER_RPC } from '../engine/chain.ts';
-import { relaySinkFromEnv } from './relay-alerts.ts';
+import { relaySinkFromEnv, subscribedRefs } from './relay-alerts.ts';
 import { LOW_BALANCE_OKB, localParts, lowBalance, okb, summaryDue, summaryText, writeOk } from './selfcheck.ts';
 import { privateKeyToAccount } from 'viem/accounts';
 import type { FileReport } from '../engine/types.ts';
@@ -94,8 +94,8 @@ export class Watcher {
   }
   relay: ReturnType<typeof relaySinkFromEnv>;
   save() { writeFileSync(this.statePath, JSON.stringify(this.state, null, 2) + '\n'); }
-  async alert(kind: string, text: string) {
-    const a = { at: new Date().toISOString(), kind, text };
+  async alert(kind: string, text: string, file?: string) {
+    const a = { at: new Date().toISOString(), kind, text, ...(file ? { file } : {}) };
     log(`ALERT ${kind}: ${text}`);
     for (const s of this.sinks) await s(a);
   }
@@ -141,6 +141,16 @@ export class Watcher {
         fileErrors.push({ label: t.label, error: String((e as Error)?.message ?? e).slice(0, 200) });
       }
     }
+    // Files owners subscribed with their signature: checked the same way, for their alerts only (not for the grade).
+    const subReports: FileReport[] = [];
+    if (this.relay) {
+      const { refs, skipped } = await subscribedRefs(this.relay.subscribers(), (c) => nodesOf(c));
+      for (const ref of refs) {
+        try { subReports.push(await checkFile(ref, { epoch, sampleSize: this.cfg.sampleSize })); labels[ref.id] = ref.name ?? ref.id; }
+        catch (e) { fileErrors.push({ label: `${ref.name} (subscribed)`, error: String((e as Error)?.message ?? e).slice(0, 200) }); }
+      }
+      if (skipped.length) log(`subscribed files not checked this epoch: ${skipped.join('; ')}`);
+    }
     // Batch, graded locally with the netlist (the contract grades it again on chain with the taped-out circuit).
     const rows = buildBatch(nodes, reports, this.state.nodeState);
     const doc = {
@@ -174,8 +184,8 @@ export class Watcher {
     appendLog(this.logPath, { ...doc, evidence: ev.sha256, write, chainCheck });
 
     // Alerts on changes, then remember this epoch.
-    const now = { verdicts: Object.fromEntries(rows.map((r) => [r.host, r.localVerdict])), copies: Object.fromEntries(reports.map((r) => [r.file.id, r.healthyCopies])), labels };
-    for (const a of diffAlerts(this.state.lastEpoch === null ? null : this.state, now)) await this.alert(a.kind, a.text);
+    const now = { verdicts: Object.fromEntries(rows.map((r) => [r.host, r.localVerdict])), copies: Object.fromEntries([...reports, ...subReports].map((r) => [r.file.id, r.healthyCopies])), labels };
+    for (const a of diffAlerts(this.state.lastEpoch === null ? null : this.state, now)) await this.alert(a.kind, a.text, a.file);
     this.state.nodeState = Object.fromEntries(rows.map((r) => [r.host, r.localState]));
     this.state.verdicts = now.verdicts;
     this.state.copies = now.copies;
@@ -261,6 +271,21 @@ export class Watcher {
 export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) {
   const cfg = configFrom(argv, env);
   const w = new Watcher(cfg, env);
+  if (argv.includes('--send-test-alert')) {
+    // One labelled test message to every subscribed owner, then exit. Used once in Block 4 to prove delivery.
+    if (!w.relay) throw new Error('circuit-message alerts are off: SIGNED_FEATURES, TAPERELAY_KEY, GRIS_CIRCUIT and GRIS_BOX_SECRET are all needed');
+    log(`${await w.relay.refresh()} subscribed owner(s)`);
+    log(`${await w.relay.sendTest()} test message(s) sent`);
+    return w;
+  }
+  if (argv.includes('--show-inbox')) {
+    // Prints the Gris alerts in Gris's own inbox, opened with Gris's key, then exits. Read only.
+    if (!w.relay) throw new Error('circuit-message alerts are off: SIGNED_FEATURES, TAPERELAY_KEY, GRIS_CIRCUIT and GRIS_BOX_SECRET are all needed');
+    const got = await w.relay.inboxAlerts();
+    log(`${got.length} Gris alert(s) in Gris's inbox`);
+    for (const a of got.slice(0, 10)) log(`  ${new Date(a.at * 1000).toISOString()} from ${a.from}: ${a.text}`);
+    return w;
+  }
   log(`gris watcher starting in ${cfg.mode} mode, epoch ${cfg.epochSeconds} s, data in ${cfg.dataDir}`);
   if (cfg.mode === 'mainnet' && (env.GRIS_TEST_UNREACHABLE || env.GRIS_TELEGRAM_API)) throw new Error('GRIS_TEST_UNREACHABLE and GRIS_TELEGRAM_API are for the fork test only; remove them from the env file');
   if (cfg.mode === 'mainnet' && env.GRIS_I_UNDERSTAND_THIS_SPENDS_OKB !== 'yes') throw new Error('refusing to start in mainnet mode without GRIS_I_UNDERSTAND_THIS_SPENDS_OKB=yes');

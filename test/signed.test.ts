@@ -80,18 +80,19 @@ function fileOn(relay: MockRelay, servers: string[], n = 3) {
   return blocks.map(sha);
 }
 
-test('the one flag is off, and every signed feature refuses while it is', async () => {
-  assert.equal(SIGNED_FEATURES, false);
+test('the switch is on since the spikes passed, and every signed feature refuses when it is off', async () => {
+  assert.equal(SIGNED_FEATURES, true);
+  const OFF = { enabled: false };
   const relay = new MockRelay();
   const auth = { account: OWNER, sign: async () => '0x' } as Auth;
   const k = boxKeys();
-  await assert.rejects(startOwnerSession({ wallet: OWNER_WALLET, account: OWNER, servers: S, scopes: SCOPES.listing, now: NOW }), { code: 'not-enabled' });
-  await assert.rejects(ownerListing(relay, auth, S, []), { code: 'not-enabled' });
-  assert.throws(() => ownerRecordSource(relay, auth), { code: 'not-enabled' });
-  await assert.rejects(repairFile(relay, auth, {}, []), { code: 'not-enabled' });
-  await assert.rejects(subscribe({ client: relay, servers: S, auth, owner: OWNER, gris: GRIS, files: [], seal: { recipientKey: k.publicKey, ownKey: k }, now: NOW }), { code: 'not-enabled' });
-  await assert.rejects(sendAlert({ client: relay, servers: S, auth, gris: GRIS, owner: OWNER, alert: { text: 'x', file: 'f', node: 'relay2', deleteFrom: null, link: '' }, seal: { recipientKey: k.publicKey, ownKey: k }, now: NOW }), { code: 'not-enabled' });
-  await assert.rejects(readSubscriptions({ client: relay, servers: S, auth, self: GRIS, keyPair: k, holderOf }), { code: 'not-enabled' });
+  await assert.rejects(startOwnerSession({ wallet: OWNER_WALLET, account: OWNER, servers: S, scopes: SCOPES.listing, now: NOW, ...OFF }), { code: 'not-enabled' });
+  await assert.rejects(ownerListing(relay, auth, S, [], OFF), { code: 'not-enabled' });
+  assert.throws(() => ownerRecordSource(relay, auth, OFF), { code: 'not-enabled' });
+  await assert.rejects(repairFile(relay, auth, {}, [], OFF), { code: 'not-enabled' });
+  await assert.rejects(subscribe({ client: relay, servers: S, auth, owner: OWNER, gris: GRIS, files: [], seal: { recipientKey: k.publicKey, ownKey: k }, now: NOW, ...OFF }), { code: 'not-enabled' });
+  await assert.rejects(sendAlert({ client: relay, servers: S, auth, gris: GRIS, owner: OWNER, alert: { text: 'x', file: 'f', node: 'relay2', deleteFrom: null, link: '' }, seal: { recipientKey: k.publicKey, ownKey: k }, now: NOW, ...OFF }), { code: 'not-enabled' });
+  await assert.rejects(readSubscriptions({ client: relay, servers: S, auth, self: GRIS, keyPair: k, holderOf, ...OFF }), { code: 'not-enabled' });
   assert.equal(relay.hosts.size, 0, 'nothing reached a node');
 });
 
@@ -208,7 +209,11 @@ test('an alert goes from Gris\'s circuit to the owner as a sealed circuit messag
   assert.equal(v.from, GRIS);
   assert.equal(openAlert(v, ownerBox)?.text, text);
   assert.equal(openAlert(v, boxKeys()), null, 'nobody else can open it');
-  await assert.rejects(sendAlert({ client: relay, servers: S, auth: grisSend.auth(), gris: GRIS, owner: OWNER, alert: { text: 'x'.repeat(601), file: '', node: '', deleteFrom: null, link: '' }, seal: { recipientKey: ownerBox.publicKey, ownKey: grisBox }, now: NOW, ...ON }), { code: 'too-large' });
+  // A very long alert is trimmed to fit, not refused: it still seals, sends and opens.
+  await sendAlert({ client: relay, servers: S, auth: grisSend.auth(), gris: GRIS, owner: OWNER, alert: { text: 'x'.repeat(9000), file: 'f', node: 'relay2', deleteFrom: null, link: '' }, seal: { recipientKey: ownerBox.publicKey, ownKey: grisBox }, now: NOW + 1, ...ON });
+  const long = relay.inboxes.get(OWNER)!.at(-1);
+  const lv = await verifyPulled({ ...long, copies: [long] }, { self: OWNER, holderOf });
+  assert.ok(openAlert(lv, ownerBox)!.text.endsWith('…'));
 });
 
 test('signed code has no storage and no network calls of its own: everything goes through the injected TapeRelay client', () => {
@@ -230,19 +235,86 @@ test('the watcher sink routes each alert to the right subscribers and sends noth
   const logs: string[] = [];
   const deps = { client: relay, servers: S, auth: grisAuth, gris: GRIS, keyPair: grisBox, holderOf, recipientKeyOf: async () => ownerBox.publicKey, link: '', now: () => NOW + 5, log: (l: string) => logs.push(l) };
 
-  const off = relaySink(deps);                       // default: the real flag, which is off
+  const off = relaySink(deps, { enabled: false });
   assert.equal(await off.refresh(), 0);
-  await off({ at: '', kind: 'copies', text: 'file.pdf lost a copy: 2 healthy copies left (was 3).' });
+  await off({ at: '', kind: 'copies', text: 'file.pdf lost a copy: 2 healthy copies left (was 3).', file: objects[0] });
   assert.equal(relay.inboxes.get(OWNER), undefined);
 
   const on = relaySink(deps, ON);
   assert.equal(await on.refresh(), 1);
-  await on({ at: '', kind: 'copies', text: 'other.zip lost a copy: 1 healthy copy left (was 2).' });
+  await on({ at: '', kind: 'copies', text: 'other.zip lost a copy: 1 healthy copy left (was 2).', file: 'f'.repeat(64) });
   await on({ at: '', kind: 'gap', text: 'The watcher missed 1 epoch(s).' });
   assert.equal(relay.inboxes.get(OWNER), undefined, 'not this owner\'s file, and gaps are not sent');
-  await on({ at: '', kind: 'copies', text: 'file.pdf lost a copy: 2 healthy copies left (was 3).' });
+  await on({ at: '', kind: 'copies', text: 'file.pdf lost a copy: 2 healthy copies left (was 3).', file: objects[0] });
   await on({ at: '', kind: 'cutoff-proposed', text: 'A cutoff was proposed for relay2.' });
   assert.equal(relay.inboxes.get(OWNER)!.length, 2);
   assert.deepEqual(logs, [`circuit message sent to ${OWNER}`, `circuit message sent to ${OWNER}`]);
   assert.deepEqual(routeAlert({ at: '', kind: 'mismatch', text: '' }, [{ type: SUBSCRIBE, owner: OWNER, files: [] }]), []);
+});
+
+test('every alert body stays at or under 2,000 bytes, well under the 2,870 the nodes accept, and still seals', async () => {
+  const { fitAlert, bodyBytes, MAX_BODY_BYTES } = await import('../src/signed/messages.ts');
+  const { sealNoticeBody } = await import('@taperelay/client/src/inbox.mjs');
+  const k = boxKeys();
+  assert.equal(MAX_BODY_BYTES, 2000);
+  for (const text of ['relay2 will delete its copy of file.pdf in 30 days.', 'x'.repeat(5000), '文件'.repeat(3000), '🗂️'.repeat(2000)]) {
+    const a = fitAlert({ text, file: 'f'.repeat(500), node: 'relay2', deleteFrom: '2026-12-23', link: 'https://1-2-449.tapekit.org/' + 'p'.repeat(500) });
+    assert.ok(bodyBytes(a) <= MAX_BODY_BYTES, `${bodyBytes(a)} bytes`);
+    assert.ok(a.file.length <= 120 && [...a.link].length <= 200);
+    if (text.length < 100) assert.equal(a.text, text);
+    else assert.ok(a.text.endsWith('…') && !a.text.includes('�'));
+    assert.doesNotThrow(() => sealNoticeBody(JSON.stringify(a), k.publicKey, k));
+  }
+});
+
+test('a subscription for a large file is sent in parts under the limit, and the watcher only uses it once every part is in', async () => {
+  const { packSubscription, bodyBytes, MAX_BODY_BYTES } = await import('../src/signed/messages.ts');
+  const relay = new MockRelay();
+  const hashes = Array.from({ length: 200 }, (_, i) => createHash('sha256').update(`block ${i}`).digest('hex'));
+  const files = [{ label: 'big.mp4', root: hashes[0], objects: hashes }, { label: 'small.pdf', root: 'c'.repeat(64), objects: ['d'.repeat(64)] }];
+  const parts = packSubscription(OWNER, files);
+  assert.ok(parts.length >= 7, `${parts.length} parts`);
+  for (const p of parts) assert.ok(bodyBytes(p) <= MAX_BODY_BYTES);
+  assert.deepEqual(parts.map((p) => p.part), parts.map((_, i) => [i + 1, parts.length]));
+
+  const grisBox = boxKeys();
+  const owner = await startOwnerSession({ wallet: OWNER_WALLET, account: OWNER, servers: S, scopes: SCOPES.subscribe, now: NOW, ...ON });
+  const sent = await subscribe({ client: relay, servers: S, auth: owner.auth(), owner: OWNER, gris: GRIS, files, seal: { recipientKey: grisBox.publicKey, ownKey: boxKeys() }, now: NOW, ...ON });
+  assert.equal(sent.parts, parts.length);
+  const grisAuth = (await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['inbox'], now: NOW, ...ON })).auth();
+
+  // One part has not arrived yet: nobody is subscribed, and the owner is reported as waiting.
+  const box = relay.inboxes.get(GRIS)!;
+  const held = box.splice(2, 1);
+  let r = await readSubscriptions({ client: relay, servers: S, auth: grisAuth, self: GRIS, keyPair: grisBox, holderOf, ...ON });
+  assert.deepEqual(r.subscribers, []);
+  assert.deepEqual(r.waiting, [OWNER]);
+
+  // It arrives: the whole subscription, with every block of both files, rebuilt in order.
+  box.push(...held);
+  r = await readSubscriptions({ client: relay, servers: S, auth: grisAuth, self: GRIS, keyPair: grisBox, holderOf, ...ON });
+  assert.equal(r.subscribers.length, 1);
+  const big = r.subscribers[0].files.find((f) => f.label === 'big.mp4')!;
+  assert.deepEqual([...big.objects].sort(), [...hashes].sort());
+  assert.equal(r.subscribers[0].files.length, 2);
+});
+
+test('alerts go out through the nodes that keep unread messages longest first (relay1 keeps them 3 days, the others 30)', async () => {
+  const { preferLongInbox } = await import('../src/signed/messages.ts');
+  const days = { 'relay1.taperelay.com': 3, 'relay2.taperelay.com': 30, 'relay5.taperelay.com': 30 };
+  assert.deepEqual(preferLongInbox(S, days), [S[1], S[2], S[0]]);
+  assert.deepEqual(preferLongInbox(S, {}), S, 'no retention known: keep the given order');
+});
+
+test('subscribed files: copy alerts go only to the owner of that exact file, and checks stay within the object budget', async () => {
+  const { routeAlert, subscribedRefs } = await import('../src/watcher/relay-alerts.ts');
+  const a = { type: SUBSCRIBE, owner: OWNER, files: [{ label: 'file.pdf', root: 'a'.repeat(64), objects: ['1'.repeat(64), '2'.repeat(64)] }] } as any;
+  const b = { type: SUBSCRIBE, owner: '1.2.7.tape', files: [{ label: 'file.pdf', root: 'b'.repeat(64), objects: Array.from({ length: 1999 }, (_, i) => createHash('sha256').update(String(i)).digest('hex')) }] } as any;
+  assert.deepEqual(routeAlert({ at: '', kind: 'copies', text: 'file.pdf lost a copy', file: 'a'.repeat(64) }, [a, b]), [a], 'same name, different file: only the right owner');
+  assert.deepEqual(routeAlert({ at: '', kind: 'copies', text: 'file.pdf lost a copy' }, [a, b]), [], 'no file id: nobody');
+  assert.deepEqual(routeAlert({ at: '', kind: 'verdict', text: 'relay2 is degraded' }, [a, b]), [a, b]);
+  const { refs, skipped } = await subscribedRefs([a, b], async (c) => (c === OWNER ? S : ['relay3.taperelay.com:443']));
+  assert.deepEqual(refs.map((r) => r.id), ['a'.repeat(64)]);
+  assert.equal(refs[0].servers, S);
+  assert.match(skipped[0], /over the 2000-object budget/);
 });

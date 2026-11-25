@@ -1,6 +1,6 @@
 // Alerts: always to the watcher's own log; to Telegram when TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set.
 // The token is read from the environment only. It never goes into a log line, a file or an error message.
-export type Alert = { at: string; kind: string; text: string };
+export type Alert = { at: string; kind: string; text: string; file?: string };   // file: the root hash, for copy alerts
 export type AlertSink = (a: Alert) => Promise<void>;
 
 export function telegramSink(env: NodeJS.ProcessEnv = process.env, f: typeof fetch = fetch, api = 'https://api.telegram.org'): AlertSink | null {
@@ -16,8 +16,8 @@ export function telegramSink(env: NodeJS.ProcessEnv = process.env, f: typeof fet
 }
 
 /** Changes worth telling the owner about, compared with the last epoch. */
-export function diffAlerts(prev: { verdicts: Record<string, string>; copies: Record<string, number> } | null, now: { verdicts: Record<string, string>; copies: Record<string, number>; labels: Record<string, string> }): Array<{ kind: string; text: string }> {
-  const out: Array<{ kind: string; text: string }> = [];
+export function diffAlerts(prev: { verdicts: Record<string, string>; copies: Record<string, number> } | null, now: { verdicts: Record<string, string>; copies: Record<string, number>; labels: Record<string, string> }): Array<{ kind: string; text: string; file?: string }> {
+  const out: Array<{ kind: string; text: string; file?: string }> = [];
   for (const [host, v] of Object.entries(now.verdicts)) {
     const before = prev?.verdicts[host];
     if (before && before !== v) out.push({ kind: 'verdict', text: `${host} is now ${v} (was ${before}).` });
@@ -25,8 +25,8 @@ export function diffAlerts(prev: { verdicts: Record<string, string>; copies: Rec
   }
   for (const [file, c] of Object.entries(now.copies)) {
     const before = prev?.copies[file];
-    if (before !== undefined && c < before) out.push({ kind: 'copies', text: `${now.labels[file] ?? file} lost a copy: ${c} healthy ${c === 1 ? 'copy' : 'copies'} left (was ${before}).` });
-    else if (before === undefined && c < 2) out.push({ kind: 'copies', text: `${now.labels[file] ?? file} has ${c === 0 ? 'no healthy copy' : 'only 1 healthy copy'}.` });
+    if (before !== undefined && c < before) out.push({ kind: 'copies', file, text: `${now.labels[file] ?? file} lost a copy: ${c} healthy ${c === 1 ? 'copy' : 'copies'} left (was ${before}).` });
+    else if (before === undefined && c < 2) out.push({ kind: 'copies', file, text: `${now.labels[file] ?? file} has ${c === 0 ? 'no healthy copy' : 'only 1 healthy copy'}.` });
   }
   return out;
 }

@@ -81,29 +81,29 @@ Options for `check`: `--all-nodes` (also look on all five official nodes), `--sa
 2. A public manifest hash (keyless).
 3. The owner's signed listing. Only the owner can show which objects are recorded on each node. Gris never holds the key: the listing is signed in the owner's browser or in the owner's own CI. In the code it sits behind one interface (`src/engine/listing.ts`); the signed version is built and switched off (see below).
 
-## Signed features (built, switched off)
+## Signed features (on since Nov 25)
 
-Four features need a signature, so they sit behind one switch, `SIGNED_FEATURES` in `src/signed/flag.ts`. It stays `false` until my keyed spikes confirm how the real nodes behave:
+Four features need a signature. They sit behind one switch, `SIGNED_FEATURES` in `src/signed/flag.ts`. I switched it on after my keyed spikes passed on mainnet on Nov 25 (`spikes/FINDINGS.md`).
 
-| Feature | What it does | Confirmed by |
+| Feature | What it does | Verified on mainnet by |
 |---|---|---|
-| Owner listing | Asks each node which of a file's blocks are recorded under the app. Read only. | spikes 3 to 5 |
-| One-click repair | Claims back blocks a node still holds, copies the rest from a node that has them, then lists again. | spikes 3 to 5 |
-| Subscribe with my signature | The owner signs a sealed circuit message to Gris naming the files to watch (hashes only, never a file key). | spikes 6 to 8 |
-| Alerts as circuit messages | The watcher sends each alert as a sealed TapeRelay message from Gris's circuit to the subscribed app. | spike 8 |
+| Owner listing | Asks each node which of a file's blocks are recorded under the app. Read only. | spikes 3 to 5: release is per node, and released bytes stay readable, so only this listing shows a dropped record |
+| One-click repair | Claims back blocks a node still holds, copies the rest from a node that has them, then lists again. | spike 5: repaired 5, claimed 5, failed none |
+| Subscribe with my signature | The owner signs a sealed circuit message to Gris naming the files to watch: hashes only, never a file key, split into parts of at most 2,000 bytes. | spike 8: messages up to about 2,800 bytes, delivered and opened |
+| Alerts as circuit messages | The watcher checks subscribed files every epoch (for alerts only, never for the grade) and sends each alert as a sealed TapeRelay message from Gris's circuit, at most 2,000 bytes. | spike 8, and spike 6 for where it sends: relay1 keeps unread messages 3 days, the others 30 |
 
 How the keys stay safe:
 - The owner's key never leaves their wallet. The wallet signs one short session (15 minutes, only the scopes needed), and the session key lives only in the page's memory until the action ends.
 - Signed requests go straight from the page to the app's own TapeRelay nodes. Gris has no server.
-- Gris's own developer key is used only by the watcher, from its root-only env file.
+- Gris's own developer key (send and receive messages only) is used only by the watcher, from its root-only env file.
 
-The listing, repair and message logic is the official TapeRelay and TapeStore code, unchanged. The tests (`test/signed.test.ts`) run it against an in-memory mock of the nodes. While the switch is off, the build leaves all of this code out of the dashboard, and the buttons are disabled previews.
+The listing, repair and message logic is the official TapeRelay and TapeStore code, unchanged. The tests (`test/signed.test.ts`) run it against an in-memory mock of the nodes. The Gris Action uses the same signed listing in the owner's own CI.
 
 ## The parts
 
 | Part | Where | What it does |
 |---|---|---|
-| Dashboard | `src/web`, `web/` | Network map with "what if a node goes down", the share-link checker, coverage map, countdowns, node scorecards, alerts. Runs every check in the browser, without a key. 150 KB, 9 on-chain transactions on DeWEB. |
+| Dashboard | `src/web`, `web/` | Network map with "what if a node goes down", the share-link checker, coverage map, countdowns, node scorecards, alerts. Runs every check in the browser; signed actions use the owner's wallet. 223 KB, 12 on-chain transactions on DeWEB. |
 | Watcher | `src/watcher`, `deploy/` | Every epoch: keyless checks, the verdict, one batch to the scorecard. Watches the registry for forced cutoffs. Telegram alerts to me: a failed or missed epoch, a relay degraded or down, gas below 0.002 OKB, and a daily 09:00 Lagos summary (tested on a fork with `npm run fork:selfalerts`). Dry run by default; systemd unit for my droplet. |
 | Dead-watcher check | `.github/workflows/deadman.yml`, `scripts/deadman.mjs` | Hourly on GitHub's free tier, outside the droplet: reads the scorecard without a key and alerts my Telegram if no epoch was written for 2 hours. Off until the scorecard address is set. Tested on a fork with `npm run fork:deadman`. |
 | Scorecard | `contracts/` | One record per node per epoch. The grade is computed on chain by the taped-out verdict circuit. |
@@ -135,7 +135,7 @@ Watcher dry run against a local fork (see `contracts/README.md` for the fork):
 ## Tests
 
 ```bash
-npm test          # 68 tests: engine, CLI, watcher, Action and the signed features, against fake nodes holding real files built by the TapeRelay client library
+npm test          # 72 tests: engine, CLI, watcher, Action and the signed features, against fake nodes holding real files built by the TapeRelay client library
 npm run typecheck
 ```
 
@@ -155,9 +155,16 @@ Verified on a local fork of X Layer mainnet, without spending:
 - the taped-out circuit against the rule on all 128 rows;
 - the watcher writing epochs (640,843 gas for a 5-node epoch), including a signed mainnet-mode write.
 
+Verified on mainnet with my keys (Nov 25, `spikes/FINDINGS.md`):
+- release is per node;
+- released bytes stay readable;
+- repair restores the records (5 of 5, by claim);
+- circuit messages up to about 2,800 bytes are delivered and opened, 14 of 14.
+
 Not verified yet:
-- anything that needs my developer key: release, repair, the owner's record listing, subscriptions and circuit-message alerts. They are built, tested against mock nodes, and switched off;
-- mainnet records: they start when the watcher goes live.
+- whether a message reaches every node in the recipient's discovery file or only one;
+- repair by upload, after a node has deleted the bytes (about 37 days after a release);
+- 7 days of mainnet records: the watcher went live on Nov 25, so the window completes on Dec 2.
 
 ### Evidence
 

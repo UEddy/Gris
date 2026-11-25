@@ -12,7 +12,7 @@ import { SIGNED_FEATURES } from '../signed/flag.ts';
 
 type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null };
 type MapData = { at: string; processors: number; circuits: number; taperelay: Array<{ circuit: string; nodes: string[]; title?: string | null }> };
-type NodeLive = { host: string; ok: boolean; ms: number; operatorId: string | null; standing: Standing | null };
+type NodeLive = { host: string; ok: boolean; ms: number; operatorId: string | null; standing: Standing | null; inboxDays: number | null };
 
 const $ = (s: string) => document.querySelector(s) as HTMLElement;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -256,6 +256,19 @@ function scoreRows(): { rows: Row[]; source: 'chain' | 'live'; epochs: number; g
   return { rows, source: 'live', epochs: 0, gaps: 0 };
 }
 
+/** Inbox retention from each node's /v1/info. Only the nodes that keep unread messages for less than the longest are marked. */
+const inboxOf = (host: string) => S.live.find((n) => n.host === host)?.inboxDays ?? null;
+function shortInbox(host: string): number | null {
+  const d = inboxOf(host), max = Math.max(0, ...S.live.map((n) => n.inboxDays ?? 0));
+  return d !== null && d < max ? d : null;
+}
+function inboxNote(): string {
+  const short = S.cfg.nodes.filter((h) => shortInbox(h) !== null);
+  if (!short.length) return '';
+  const max = Math.max(...S.live.map((n) => n.inboxDays ?? 0));
+  return `${short.map((h) => `${esc(h.split('.')[0])} keeps unread inbox messages ${shortInbox(h)} days`).join('; ')}; the others keep them ${max}. An alert waiting on ${short.length === 1 ? 'that node' : 'those nodes'} disappears sooner if nobody reads it, so Gris sends alerts through the others first. `;
+}
+
 function viewNodes() {
   const { rows, source, epochs, gaps } = scoreRows();
   const known = rows.filter((r) => r.verdict >= 0);
@@ -272,9 +285,9 @@ function viewNodes() {
   <p class="lede" style="margin-top:10px">${sub}</p>
   <section class="section" style="margin-top:32px"><div class="sc">
     <div class="sr2 th"><span>Node</span><span>Grade</span><span>Healthy rounds</span><span class="hide-t">Latency</span><span>Objects</span><span>${source === 'chain' ? 'Epochs, oldest left' : ''}</span></div>
-    ${rows.map((r) => `<div class="sr2"><b>${short(r.host)}</b><span class="g ${r.verdict > 0 ? verdictTone(r.verdict) : ''}"><span class="dot ${r.verdict > 0 ? verdictTone(r.verdict) : r.verdict < 0 ? 'off' : ''}"></span>${r.verdict < 0 ? 'no record' : VERDICT[r.verdict]}</span><span class="d">${r.avail === null ? '<span class="faint">–</span>' : `${r.avail}<small>%</small>`}</span><span class="d hide-m hide-t">${r.latency === null ? '–' : `${r.latency}<small>ms</small>`}</span><span class="d hide-m">${r.objects ?? '<span class="faint">–</span>'}</span><span class="strip" aria-label="${r.strip.length} epochs">${r.strip.map((x) => `<i class="${!x.epoch ? 'gap' : x.verdict ? 'd' + x.verdict : ''}" title="${x.epoch ? `epoch ${x.epoch}: ${VERDICT[x.verdict]}` : 'no record (gap)'}"></i>`).join('')}</span></div>`).join('')}
+    ${rows.map((r) => `<div class="sr2"><b>${short(r.host)}${shortInbox(r.host) ? `<small class="inbox" title="keeps unread inbox messages ${shortInbox(r.host)} days">inbox ${shortInbox(r.host)} d</small>` : ''}</b><span class="g ${r.verdict > 0 ? verdictTone(r.verdict) : ''}"><span class="dot ${r.verdict > 0 ? verdictTone(r.verdict) : r.verdict < 0 ? 'off' : ''}"></span>${r.verdict < 0 ? 'no record' : VERDICT[r.verdict]}</span><span class="d">${r.avail === null ? '<span class="faint">–</span>' : `${r.avail}<small>%</small>`}</span><span class="d hide-m hide-t">${r.latency === null ? '–' : `${r.latency}<small>ms</small>`}</span><span class="d hide-m">${r.objects ?? '<span class="faint">–</span>'}</span><span class="strip" aria-label="${r.strip.length} epochs">${r.strip.map((x) => `<i class="${!x.epoch ? 'gap' : x.verdict ? 'd' + x.verdict : ''}" title="${x.epoch ? `epoch ${x.epoch}: ${VERDICT[x.verdict]}` : 'no record (gap)'}"></i>`).join('')}</span></div>`).join('')}
   </div>
-  <p class="note">${untested.length ? `${untested.join(' and ')} ${untested.length === 1 ? 'holds' : 'hold'} none of the files Gris watches, so ${untested.length === 1 ? 'it is' : 'they are'} graded on reachability and speed only. ` : ''}Each round checks five things: reachable, recorded, right size, right bytes, fast enough. One failed round is degraded, three in a row is down, one good round resets it.${sc ? ` Read from scorecard <span class="mono">${esc(S.cfg.scorecard!.slice(0, 10))}…</span>, written by <span class="mono">${esc(sc.info.watcher.slice(0, 10))}…</span>.` : ''}</p></section>`;
+  <p class="note">${inboxNote()}${untested.length ? `${untested.join(' and ')} ${untested.length === 1 ? 'holds' : 'hold'} none of the files Gris watches, so ${untested.length === 1 ? 'it is' : 'they are'} graded on reachability and speed only. ` : ''}Each round checks five things: reachable, recorded, right size, right bytes, fast enough. One failed round is degraded, three in a row is down, one good round resets it.${sc ? ` Read from scorecard <span class="mono">${esc(S.cfg.scorecard!.slice(0, 10))}…</span>, written by <span class="mono">${esc(sc.info.watcher.slice(0, 10))}…</span>.` : ''}</p></section>`;
 }
 
 // ---------- alerts ----------
@@ -289,7 +302,7 @@ function viewAlerts() {
     : `<div class="now"><span class="dot"></span><span>No cutoff proposed on any node. A proposal gives 3 days of warning before a node can be pushed out.</span><span class="faint" style="margin-left:auto;font-size:12px">${S.liveAt ? new Date(S.liveAt).toISOString().slice(11, 16) + ' UTC' : ''}</span></div>`;
   return `<p class="kicker">Alerts and repair</p><h1>Know thirty days before a copy disappears.</h1>
   <p class="lede">TapeRelay's deletion rules keep running whether anyone watches or not. Gris watches, and gives the owner one signature to fix it.</p>
-  <div style="margin-top:22px"><span class="example">Example data · signed checks are not switched on yet</span></div>
+  <div style="margin-top:22px"><span class="example">Example data · an illustration of one alert</span></div>
   <div class="stage"><ol class="tl">
     <li class="bad"><i></i><div><time>${at(4)}</time><p>Round check of <b>file.pdf</b> on its three nodes. relay2 answers that block 2 of 3 is no longer recorded under the app.</p></div></li>
     <li class="bad"><i></i><div><time>${at(4)} · alert sent</time>
@@ -346,7 +359,8 @@ async function loadLive() {
     const i = await nodeInfoBrowser(host);
     const op = i.operatorId ?? OPERATOR[host] ?? null;
     const standing = op ? await standingOf(S.rpc, op).catch(() => null) : null;
-    return { host, ok: i.ok, ms: i.ms, operatorId: op, standing };
+    const inbox = Number(i.retention?.inboxDays);
+    return { host, ok: i.ok, ms: i.ms, operatorId: op, standing, inboxDays: Number.isFinite(inbox) ? inbox : null };
   }));
   S.live = rows; S.liveAt = Date.now(); render();
 }

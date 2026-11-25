@@ -14,13 +14,13 @@ Raw results for every keyless check are in `results/*.json`.
 | # | Question | Result |
 |---|---|---|
 | 1 | HEAD works on all five nodes without a key | PASS |
-| 2 | Ranged GET returns exact bytes | PASS (461-byte object); 1 MiB block check is in item 3's script |
-| 3 | Bytes still readable after a release | NOT TESTED (needs my key). The docs and the client library both say yes |
-| 4 | Release is per node | NOT TESTED (needs my key). The docs and the library code say yes |
-| 5 | repairReplicas restores a copy, and what it returns | NOT TESTED (needs my key). Return shape read from the library source |
+| 2 | Ranged GET returns exact bytes | PASS (461-byte object). The 1 MiB block check in item 3's script picked a 96-byte object on Nov 25 (a spike bug, now fixed); not rerun |
+| 3 | Bytes still readable after a release | YES, verified on mainnet Nov 25: bytes are still served after release, so coverage must track records, not HEAD |
+| 4 | Release is per node | PASS on mainnet Nov 25: 5 of 5 objects missing on relay1 only, relay2 and relay5 intact |
+| 5 | repairReplicas restores a copy, and what it returns | PASS on mainnet Nov 25: repaired 5, claimed 5, failed none |
 | 6 | /v1/info contents; package expiry from the payment contract | PASS, both keyless |
 | 7 | serversOf returns a circuit's nodes from the discovery file | PASS |
-| 8 | Circuit messages work as alerts within the limits | NOT TESTED (needs my key, backup file and recovery code) |
+| 8 | Circuit messages work as alerts within the limits | PASS on mainnet Nov 25: up to about 2,800 bytes accepted, 2,900 refused; a burst of 10 at 1 a second accepted; 14 of 14 delivered and opened |
 | 9 | Exact contract addresses | PASS, all four have code on chain |
 | 10 | Latch verdict circuit and step() | PASS in simulation; my simulator matches on-chain step() 16 of 16 times. Not taped out |
 
@@ -57,7 +57,7 @@ Raw results for every keyless check are in `results/*.json`.
 
 What this means: a node can't fake a range unless I already know the right bytes. Objects are named by the SHA-256 of all their bytes, so the strongest keyless check is to read a whole object (at most 1 MiB) and compare its hash to its name. Range sampling only saves bandwidth if I store hashes of the ranges from an earlier full read.
 
-## 3. Bytes still readable after a release: NOT TESTED
+## 3. Bytes still readable after a release: YES (mainnet, Nov 25)
 
 - Why: release needs a developer key with "delete files". I don't hold keys, so I wrote the test for me to run: `src/03-05-release-repair.ts`.
 - What the sources say:
@@ -65,14 +65,14 @@ What this means: a node can't fake a range unless I already know the right bytes
   - The comment on `checkReplicas` in `@tapestore/client/src/replicas.mjs` says HEAD only shows that the node has the content, not that it is recorded under this account. HEAD also answers "present" if another circuit stored the same bytes.
 - Expected result: bytes stay readable after release, so HEAD can't show coverage. Coverage has to come from the signed object list (`checkReplicas`, which pages `GET /v1/objects`). The script records the real answer.
 
-## 4. Release is per node: NOT TESTED
+## 4. Release is per node: PASS (mainnet, Nov 25)
 
 - Why: same as item 3.
 - What the sources say: guide section 7 says release "is done once on each node". `createStoreClient().release(server, auth, objects)` sends `POST /v1/objects/release` to one server, at most 1,000 objects per call. `store.remove` loops over the servers one at a time.
 - Expected result: yes. The script releases on one node only (`--target` picks which), then checks that only that node shows the objects as missing.
 - Open point the script will settle: the key's server list may name the same machine twice (`:4246` and `:443`). The script records whether a release on one port shows on the other.
 
-## 5. repairReplicas: NOT TESTED
+## 5. repairReplicas: PASS (mainnet, Nov 25)
 
 - Why: needs a key with "store and read files".
 - What the library source says (`replicas.mjs`):
@@ -112,7 +112,7 @@ So package expiry dates are public. Usage (`GET /v1/usage/{circuit}`) still need
 - Name clash to keep in mind: the Directory contract also has `serversOf(uint64 operatorId)`. It returns an operator's own server list, not a circuit's. Both work. The scorecard can use the contract one.
 - Script: `src/07-serversof.ts`, result: `results/07-serversof.json`.
 
-## 8. Circuit messages as alerts: NOT TESTED
+## 8. Circuit messages as alerts: PASS (mainnet, Nov 25)
 
 - Why: sending needs a developer key with "send messages" and "receive messages", and the circuit must have an encryption key set. The backup file and recovery code are needed to open replies.
 - What the guide says:
@@ -250,6 +250,65 @@ Before item 8:
 - Put the recovery code in `.env` as `TAPERELAY_RECOVERY`.
 
 Keyed runs save their results to `results/local/`, which git ignores, and never print the key.
+
+## Keyed spikes on mainnet (2026-11-25)
+
+I ran spikes 3 to 8 on mainnet on Nov 25, against Gris's own circuit `1.2.449`, behind the spike guard (`src/guard.ts`):
+- each spike started inside minutes 05 to 40 of the hour;
+- each touched only its own throwaway file, never a watched object.
+
+Results are in `results/03-05-release-repair.json`, `results/06-info.json`, `results/07-serversof.json` and `results/08-messages.json`.
+
+How I label each claim:
+- "verified": the result file shows it;
+- "not verified": the run did not show it.
+
+**Release, records and repair (`results/03-05-release-repair.json`), verified:**
+- Baseline: after upload, every object of the test file was recorded on relay1, relay2 and relay5.
+- **Readable after release: yes.** After releasing on relay1, HEAD and a ranged GET still served the bytes there. HEAD cannot show coverage, so Gris tracks records (the owner's signed listing), as designed.
+- **Release is per node.** After `release` on relay1:
+  - relay1 listed 5 of 5 objects as missing;
+  - relay2 and relay5 still had all 5 recorded;
+  - the released objects showed in relay1's recycle bin, each with the releasing session key's address.
+- **Repair works by claim.** `repairReplicas` returned `repaired 5, claimed 5, failed []` for relay1, and the next listing found nothing missing. No bytes were uploaded: the node still held them, so a claim re-recorded them. This matches the library source.
+- The `--cleanup` removal ran at the end.
+
+**The "2.block" FAIL was a spike bug, not a node fault.** The script took `objects[0]`, which was a 96-byte index or envelope object, and asked for bytes 524288 onward. The node answered 416 (range not satisfiable), which is correct.
+- The script now picks the largest object (by HEAD content-length). It reports "could not decide" if no object is over 516 KiB.
+- Not rerun yet. Nothing in Gris depends on ranged reads of large blocks: the engine hashes whole objects on a rotating sample.
+
+**Circuit messages (`results/08-messages.json`), verified:**
+
+| Body text | Result |
+|---|---|
+| 100, 1,000, 2,700, 2,800 bytes | accepted |
+| 2,900 and 3,200 bytes | refused, `too-large`. The library's message: over 4,096 characters once sealed, about 2,870 bytes of text |
+
+- A burst of 10 at 1 per second was all accepted, with no rate limit hit.
+- Delivery status was `delivered` for all 14, and all 14 were opened from the inbox with the circuit's key.
+- What this changed in the code:
+  - every alert and subscription body is capped at 2,000 bytes before sealing (`MAX_BODY_BYTES` in `src/signed/messages.ts`): alerts are trimmed, and subscriptions are split into numbered parts;
+  - the watcher uses a subscription only once every part has arrived. Before this, a subscription for a file of more than about 25 blocks would have been refused as too large.
+
+**Inbox retention differs by node (`results/06-info.json`), verified:**
+- relay1 reports `inboxDays: 3`. relay2 to relay5 report 30.
+- An alert waiting unread on relay1 is gone after 3 days.
+- What this changed:
+  - the Nodes page marks relay1 "inbox 3 d" and says so in plain words;
+  - the watcher submits alerts through the nodes that keep messages longest first (`preferLongInbox`);
+  - Gris's discovery file lists relay2 and relay5 before relay1.
+
+**Not verified:**
+- Whether a message is delivered to every node in the recipient's discovery file or only one. This decides whether listing relay1 last really keeps alerts off it. Delivery lands on the recipient's nodes, which Gris does not choose for other people's apps.
+- Whether a key listing both `:4246` and `:443` sees one release on both. The spike's key listed only `:443`.
+- Repair by upload, after a node has deleted the bytes (about 37 days after release). It cannot be reached before the deadline.
+
+**The live scorecard stayed healthy through every spike**, verified on chain and on the Nodes page: 5 batches, all relays verdict 0 (healthy).
+
+**After the spikes:**
+- `SIGNED_FEATURES` is switched on (`src/signed/flag.ts`).
+- The encryption key the console set on Gris's circuit for spike 8 is replaced in Block 4 of `docs/pc-day.md` by the droplet's key.
+- The spike developer key is revoked.
 
 ## Phase 1b (2026-11-23): three read-only checks
 

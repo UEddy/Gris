@@ -1,12 +1,16 @@
 // The Gris Action: record checks in the owner's own CI. The owner's developer key stays in the owner's own repo
 // secrets; it is passed to this step as an input and used only inside the runner.
-// Record listing sits behind the RecordSource interface (src/engine/listing.ts). Until my keyed Phase 1 tests land,
-// the keyed source is MOCKED: it reports "not checked yet" instead of calling the nodes with the key.
+// Record listing sits behind the RecordSource interface (src/engine/listing.ts). With a key and SIGNED_FEATURES on
+// (since my keyed spikes passed on mainnet on Nov 25), it is the official checkReplicas, signed with the key inside
+// the runner. With the switch off, it reports "not checked yet" instead of calling the nodes with the key.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { checkFile, overallSummary, stateText } from '../engine/checks.ts';
 import { parseInput } from '../engine/inputs.ts';
 import { fromManifest, fromShareLink, nodesOf } from '../engine/node-deps.ts';
-import { fixedRecordSource, type RecordSource } from '../engine/listing.ts';
+import { fixedRecordSource, signedRecordSource, type RecordSource } from '../engine/listing.ts';
+import { createClient } from '@taperelay/client';
+import { developerKeyAuth } from '@taperelay/client/src/devkey.mjs';
+import { SIGNED_FEATURES } from '../signed/flag.ts';
 import type { FileReport } from '../engine/types.ts';
 
 export type ActionInputs = { files: string[]; circuit: string | null; developerKey: string | null; minCopies: number; mockRecords: string | null };
@@ -17,10 +21,14 @@ export function readInputs(env: NodeJS.ProcessEnv): ActionInputs {
   return { files, circuit: env.INPUT_CIRCUIT?.trim() || null, developerKey: env.INPUT_DEVELOPER_KEY?.trim() || null, minCopies: Number(env.INPUT_MIN_COPIES || 2), mockRecords: env.GRIS_MOCK_RECORDS || null };
 }
 
-/** The keyed record source. Mocked for now: with a key and no mock file, every node answers "not checked yet". */
-export function recordSourceFor(inp: ActionInputs): { source: RecordSource | undefined; note: string } {
+/** The keyed record source: the official signed listing when the switch is on, "not checked yet" when it is off. */
+export function recordSourceFor(inp: ActionInputs, enabled: boolean = SIGNED_FEATURES): { source: RecordSource | undefined; note: string } {
   if (inp.mockRecords) return { source: fixedRecordSource(JSON.parse(readFileSync(inp.mockRecords, 'utf8'))), note: 'Record checks used a saved listing (mock).' };
-  if (inp.developerKey) return { source: fixedRecordSource({}), note: 'A developer key was given, but signed record checks are not switched on yet (they wait for my keyed tests). Records show as not checked.' };
+  if (inp.developerKey && !enabled) return { source: fixedRecordSource({}), note: 'A developer key was given, but signed record checks are switched off. Records show as not checked.' };
+  if (inp.developerKey) {
+    try { return { source: signedRecordSource(createClient(), developerKeyAuth(inp.developerKey)), note: 'Records were listed with your developer key (signed in this runner; the key never leaves it).' }; }
+    catch { return { source: fixedRecordSource({}), note: 'The developer key could not be read (wrong format, or expired). Records show as not checked.' }; }
+  }
   return { source: undefined, note: 'No developer key: availability was checked, records were not.' };
 }
 

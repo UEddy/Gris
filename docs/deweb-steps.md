@@ -157,15 +157,10 @@ cd .. && node scripts/check-identity.mjs $GRIS                      # holder = d
 
 ## After this: alerts by circuit message
 
-These turn on only after my keyed spikes pass and `SIGNED_FEATURES` is switched on. The order is in `docs/pc-day.md`.
-
-1. In the TapeRelay console, as the Gris deployer, I make a developer key for Gris's circuit with only "send messages" and "receive messages".
-2. Droplet: I add it and the circuit name to `/etc/gris/watcher.env`. I paste the key at a hidden prompt, so it never shows on screen or in shell history:
-
-```bash
-read -rs -p "TapeRelay developer key: " K && printf 'TAPERELAY_KEY=%s\n' "$K" >> /etc/gris/watcher.env; unset K; echo
-printf 'GRIS_CIRCUIT=%s\nGRIS_DASHBOARD_URL=%s\n' "<GRIS>" "https://<CIRCUIT_ID>-2-<IDX>.tapekit.org/" >> /etc/gris/watcher.env
-systemctl restart gris-watcher && journalctl -u gris-watcher -n 20 --no-pager
-```
-
-3. After `SIGNED_FEATURES` goes on, the dashboard grows from 9 to about 12 transactions. Republishing it is step 2 again: changed files are rewritten, and unchanged ones are skipped.
+The exact commands are in `docs/pc-day.md`, Block 4:
+- the droplet's key;
+- this discovery stage with it;
+- `check-identity`;
+- the republish;
+- the alerts-only developer key;
+- the end-to-end test.
