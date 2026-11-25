@@ -15,7 +15,7 @@ Placeholders to fill once mainnet is done are marked `<...>`. The personal field
 | Elevator pitch | Gris: The availability layer for decentralized storage. Independent proof that storage nodes keep their promise. |
 | GitHub repo | `https://github.com/UEddy/Gris` (switch it to public before submitting) |
 | Demo video | `<video link>`, 3 minutes at most (the draft is 2:02) |
-| Project website | `<DeWEB link to the dashboard>` |
+| Project website | https://1-2-449.tapekit.org/ |
 | Verdict processor | `0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb` |
 | Verdict circuit id | `1` |
 | Scorecard contract | `0xD99BBb647770e78AD7139F005c6900afB5fbdc02` |
@@ -114,7 +114,7 @@ All of it was built during the event:
 >
 > TapeRelay deletes on a timer. Gris checks every block on every node, grades each node with a TapeOut circuit on X Layer, and warns owners 30 days before a copy is gone.
 >
-> Try it, no wallet: `<DeWEB link>`
+> Try it, no wallet: https://1-2-449.tapekit.org/
 
 I attach the demo video to the post.
 
@@ -122,7 +122,7 @@ I attach the demo video to the post.
 
 - [ ] Fill in the processor address, circuit id and scorecard address from `contracts/deployments/196.json`.
 - [ ] The watcher has written at least 7 days of records (`./script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02`).
-- [ ] The dashboard is on DeWEB, and the website field points at it.
+- [x] The dashboard is on DeWEB (live since Nov 25 at https://1-2-449.tapekit.org/), and the website field points at it.
 - [ ] The repo is public, and the README leads with the same one-line definition.
 - [ ] The final video has the voiceover and is under 2:45.
 - [ ] Recheck the voting page and GitHub for another TapeRelay availability monitor.

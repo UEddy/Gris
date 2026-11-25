@@ -18,6 +18,7 @@ The encryption-key signature was made with `cast wallet sign --data` and passed 
 |---|---|---|
 | 1. Open the container | 1 | 0.08 OKB (the opener's `FEE()`, read on Nov 23), plus gas |
 | 2. Publish the dashboard | 9 (24,000 bytes each) | gas only |
+| 2b. Activate the name (DomainBinding) | 1 | gas only (`monthlyFee()` was 0 on Nov 25) |
 | 3. Publish the discovery file | 1 | gas only |
 
 On the fork, all three steps together cost 0.0801 OKB. So the deployer needs **at least 0.085 OKB** before step 1. I top it up from my main account in OKX Wallet if it has less.
@@ -26,6 +27,7 @@ On the fork, all three steps together cost 0.0801 OKB. So the deployer needs **a
 
 - Container opener: `0x536adD8F30f03b69f6fbF29d425A816A0dC50106`
 - SiteRegistry: `0xd6EFb7adCc9c83dC4924Ad56f6a8E4e969b9ADB6`
+- DomainBinding: `0x68809fd2fb343aa57d0aeb7f33defe477c9666f9`
 - Explorer: `https://www.oklink.com/x-layer/tx/<hash>` and `https://www.oklink.com/x-layer/address/<address>`
 
 ## Step 0. Names and settings
@@ -78,10 +80,46 @@ STAGE=site CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID forge script script/DeWeb.s
 
 The simulation lists the files and their chunks: index.html 1, app.css 1, app.js 5, config.json 1, network.json 1. If forge stops part way, I run the same command again. Finished files are skipped, and a file cut off half way is resumed.
 
+**Check before step 2b.** Explorer: 9 transactions from the deployer to the SiteRegistry `0xd6efb7ad…9adb6`, all Status Success.
+
+## Step 2b. Activate the name, so the gateway shows the site
+
+The gateway only displays activated names. Until the name is bound, `https://<CIRCUIT_ID>-2-<IDX>.tapekit.org/` does not show the dashboard, even with every file on chain. I missed this on the first run on Nov 25 and did it by hand. Binding is done by the circuit's holder, which is the Gris deployer.
+
+- DomainBinding: `0x68809fd2fb343aa57d0aeb7f33defe477c9666f9`
+- The call: `bind("<CIRCUIT_ID>.2.<IDX>.tape", <container>, 12)`.
+- On Nov 25, `monthlyFee()` was 0, so the bind cost gas only and was sent with no value. If `monthlyFee()` is not 0, I stop and work out the value before sending.
+
+Local (WSL Ubuntu), from `contracts/`:
+
+```bash
+DB=0x68809fd2fb343aa57d0aeb7f33defe477c9666f9
+CONTAINER=$(cast call --rpc-url $RPC 0x536adD8F30f03b69f6fbF29d425A816A0dC50106 "accountOf(address,uint256)(address)" $CIRCUITS $CIRCUIT_ID)
+cast call --rpc-url $RPC $DB "monthlyFee()(uint256)"                          # must print 0
+cast call --rpc-url $RPC $DB "isContainerLive(address)(bool)" $CONTAINER     # false before the bind
+
+# Simulation, no key, nothing sent: must return without "execution reverted".
+cast call --rpc-url $RPC --from $ME $DB "bind(string,address,uint256)" "$GRIS.tape" $CONTAINER 12
+
+# For real. cast asks for the gris-deployer keystore password.
+cast send --rpc-url $RPC --account gris-deployer $DB "bind(string,address,uint256)" "$GRIS.tape" $CONTAINER 12
+
+./script/check.sh deweb $CIRCUITS $CIRCUIT_ID     # now also "ok the name is activated (isContainerLive)"
+```
+
 **Check before step 3.**
-- Explorer: 9 transactions from the deployer to the SiteRegistry `0xd6efb7ad…9adb6`, all Status Success.
-- In a browser, I open `https://<CIRCUIT_ID>-2-<IDX>.tapekit.org/`, for example `https://1-2-443.tapekit.org/`. The gateway loads the site from chain. It must show the Gris dashboard, read the mainnet scorecard on the Nodes page, and pass a link check.
+- Explorer, on the bind transaction:
+  - Status Success, From is the deployer, To is DomainBinding `0x68809fd2…9666f9`, Value 0;
+  - method `bind` (selector `0x69e292ce`).
+- In a browser, I open `https://<CIRCUIT_ID>-2-<IDX>.tapekit.org/`. The gateway loads the site from chain. It must show the Gris dashboard, read the mainnet scorecard on the Nodes page, and pass a link check.
 - This URL is the DeWEB link for `docs/submission.md` and the README.
+
+On mainnet (Nov 25):
+- circuit `1.2.449`;
+- container `0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12`;
+- bind tx `0xc9d84c0c539fd3a5cb063f5ec9fc0059e82f5d3d564eb709f33d9cf43aa364d1`;
+- `isContainerLive` true;
+- live at https://1-2-449.tapekit.org/.
 
 ## Step 3. Publish Gris's encryption key and nodes
 

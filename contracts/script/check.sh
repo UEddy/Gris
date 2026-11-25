@@ -125,6 +125,8 @@ for t,r in zip(d["transactions"],d["receipts"]):
     OPENER=0x536adD8F30f03b69f6fbF29d425A816A0dC50106; REG=0xd6EFb7adCc9c83dC4924Ad56f6a8E4e969b9ADB6
     [ "$("$cast" call --rpc-url "$RPC" $OPENER "isOpened(address,uint256)(bool)" "$circuits" "$id")" = true ] && ok "the container is open" || { bad "the container is not open"; exit 1; }
     c=$("$cast" call --rpc-url "$RPC" $OPENER "accountOf(address,uint256)(address)" "$circuits" "$id"); echo "  container: $c"
+    DB=0x68809fd2fb343aa57d0aeb7f33defe477c9666f9
+    [ "$("$cast" call --rpc-url "$RPC" $DB "isContainerLive(address)(bool)" "$c")" = true ] && ok "the name is activated (isContainerLive), so the gateway shows the site" || bad "the name is not activated: run step 2b (DomainBinding bind) in docs/deweb-steps.md"
     for pair in index.html:../dist/web/index.html app.css:../dist/web/app.css app.js:../dist/web/app.js config.json:../dist/web/config.json network.json:../dist/web/network.json .well-known/taperelay.json:../dist/deweb/taperelay.json; do
       path=${pair%%:*} local=${pair#*:}
       [ -f "$local" ] || { echo "  skip  $path (no local $local)"; continue; }

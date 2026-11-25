@@ -63,6 +63,7 @@ From `docs/deweb-steps.md`:
 - [ ] Top the deployer up to at least 0.085 OKB. **5 min**
 - [ ] Step 1: open Gris's container (0.08 OKB). **5 min**
 - [ ] Step 2: publish the dashboard (9 transactions). Open `https://<id>-2-<index>.tapekit.org/` and check the Nodes page shows the mainnet scorecard. **15 min**
+- [ ] Step 2b: activate the name with DomainBinding `bind` (gas only). Without it the gateway does not show the site. `check.sh deweb` must say "the name is activated". **5 min** (done on Nov 25)
 - [ ] Put the DeWEB link in `docs/submission.md` and the README. Commit. **3 min**
 
 ## Block 3. Keyed spikes 3 to 8 (about 2 hours over two hourly windows, Nov 25 to 27)

@@ -13,6 +13,8 @@ I built this alone for the X Layer TapeOut Accelerate hackathon. It covers:
 
 ## On mainnet
 
+Live dashboard, served from chain on DeWEB: **https://1-2-449.tapekit.org/** (circuit `1.2.449`, container [`0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12`](https://www.oklink.com/x-layer/address/0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12)). No wallet needed to view it.
+
 <!-- gris:mainnet:start -->
 | What | Address on X Layer |
 |---|---|
@@ -168,7 +170,7 @@ Each claim links to the transaction, node response or file that shows it.
 | The scorecard is deployed and points at the circuit | `<scorecard deploy tx>` |
 | The watcher writes records every hour | `<first watcher record tx>`, then `<scorecard events page>` |
 | 7 days of continuous records | `<check.sh watcher output on the submission day>` |
-| The dashboard is served from chain | `<DeWEB link>` |
+| The dashboard is served from chain | https://1-2-449.tapekit.org/, name activated by [`0xc9d84c0c…a364d1`](https://www.oklink.com/x-layer/tx/0xc9d84c0c539fd3a5cb063f5ec9fc0059e82f5d3d564eb709f33d9cf43aa364d1); `contracts/script/check.sh deweb 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1` matches every file to the build |
 | A node answers a keyless check | `results/` and `<a HEAD response for a whitepaper block>` |
 | The network map | `data/network-map.json`, read from chain on `<date>` |
 
