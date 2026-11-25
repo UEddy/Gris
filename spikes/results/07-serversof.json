@@ -1,7 +1,7 @@
 {
   "script": "07-serversof",
-  "ranAt": "2026-11-22T18:48:16.454Z",
-  "node": "v22.23.5",
+  "ranAt": "2026-11-25T07:38:42.188Z",
+  "node": "v24.21.0",
   "circuits": [
     "1.2.0",
     "999999.2.0"
@@ -31,7 +31,7 @@
           "relay5.taperelay.com:443"
         ],
         "hasEncryptionKey": true,
-        "ms": 3826
+        "ms": 15202
       },
       "pass": true,
       "note": "6 entries: relay1.taperelay.com:4246, relay1.taperelay.com:443, relay2.taperelay.com:4246, relay2.taperelay.com:443, relay5.taperelay.com:4246, relay5.taperelay.com:443"

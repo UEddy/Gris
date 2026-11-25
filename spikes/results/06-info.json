@@ -1,7 +1,7 @@
 {
   "script": "06-info",
-  "ranAt": "2026-11-22T18:48:08.669Z",
-  "node": "v22.23.5",
+  "ranAt": "2026-11-25T07:38:17.600Z",
+  "node": "v24.21.0",
   "circuit": "1.2.0.tape",
   "operatorIds": {
     "relay1.taperelay.com": "1",
@@ -46,7 +46,7 @@
         "afterLastReferenceDays": 30,
         "afterNotOkDays": 90,
         "afterOverQuotaDays": 90,
-        "inboxDays": 30,
+        "inboxDays": 3,
         "uploadDays": 30
       },
       "acceptsEncrypted": true,
@@ -511,7 +511,7 @@
           "afterLastReferenceDays": 30,
           "afterNotOkDays": 90,
           "afterOverQuotaDays": 90,
-          "inboxDays": 30,
+          "inboxDays": 3,
           "uploadDays": 30
         },
         "acceptsEncrypted": true,
@@ -531,7 +531,7 @@
         ]
       },
       "pass": true,
-      "note": "quota 5368709120 bytes, retention {\"afterLastReferenceDays\":30,\"afterNotOkDays\":90,\"afterOverQuotaDays\":90,\"inboxDays\":30,\"uploadDays\":30}, payments operator 1, features 9"
+      "note": "quota 5368709120 bytes, retention {\"afterLastReferenceDays\":30,\"afterNotOkDays\":90,\"afterOverQuotaDays\":90,\"inboxDays\":3,\"uploadDays\":30}, payments operator 1, features 9"
     },
     {
       "id": "6.relay2.taperelay.com.info",

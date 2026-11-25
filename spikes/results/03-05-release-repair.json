@@ -1,0 +1,289 @@
+{
+  "script": "03-05-release-repair",
+  "ranAt": "2026-11-25T08:13:28.506Z",
+  "node": "v24.21.0",
+  "circuit": "1.2.449.tape",
+  "servers": [
+    "relay1.taperelay.com:443",
+    "relay2.taperelay.com:443",
+    "relay5.taperelay.com:443"
+  ],
+  "upload": {
+    "manifest": "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a",
+    "size": 2621440,
+    "objects": [
+      "e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0",
+      "54d71af241ddbbdef0ece9783c88928e36a632301370b3cca25cce0293214ebc",
+      "fdf6096e1adf3f54cc1a67a5a1bfe4ce67440923cc49c871ed539bd6c2a9ee01",
+      "352b826a86b356bd7c0304266b6a142e58b473ba5848ce7b95ca2fb5ff2209fc",
+      "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a"
+    ],
+    "settled": {
+      "ok": [
+        "relay1.taperelay.com:443",
+        "relay2.taperelay.com:443",
+        "relay5.taperelay.com:443"
+      ],
+      "failed": [],
+      "pending": []
+    }
+  },
+  "before": {
+    "head": {
+      "relay1.taperelay.com": {
+        "e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0": 200,
+        "54d71af241ddbbdef0ece9783c88928e36a632301370b3cca25cce0293214ebc": 200,
+        "fdf6096e1adf3f54cc1a67a5a1bfe4ce67440923cc49c871ed539bd6c2a9ee01": 200,
+        "352b826a86b356bd7c0304266b6a142e58b473ba5848ce7b95ca2fb5ff2209fc": 200,
+        "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a": 200
+      },
+      "relay2.taperelay.com": {
+        "e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0": 200,
+        "54d71af241ddbbdef0ece9783c88928e36a632301370b3cca25cce0293214ebc": 200,
+        "fdf6096e1adf3f54cc1a67a5a1bfe4ce67440923cc49c871ed539bd6c2a9ee01": 200,
+        "352b826a86b356bd7c0304266b6a142e58b473ba5848ce7b95ca2fb5ff2209fc": 200,
+        "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a": 200
+      },
+      "relay5.taperelay.com": {
+        "e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0": 200,
+        "54d71af241ddbbdef0ece9783c88928e36a632301370b3cca25cce0293214ebc": 200,
+        "fdf6096e1adf3f54cc1a67a5a1bfe4ce67440923cc49c871ed539bd6c2a9ee01": 200,
+        "352b826a86b356bd7c0304266b6a142e58b473ba5848ce7b95ca2fb5ff2209fc": 200,
+        "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a": 200
+      }
+    },
+    "recorded": {
+      "relay1.taperelay.com:443": {
+        "missing": []
+      },
+      "relay2.taperelay.com:443": {
+        "missing": []
+      },
+      "relay5.taperelay.com:443": {
+        "missing": []
+      }
+    }
+  },
+  "release": {
+    "target": "relay1.taperelay.com:443",
+    "after": {
+      "head": {
+        "relay1.taperelay.com": {
+          "e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0": 200,
+          "54d71af241ddbbdef0ece9783c88928e36a632301370b3cca25cce0293214ebc": 200,
+          "fdf6096e1adf3f54cc1a67a5a1bfe4ce67440923cc49c871ed539bd6c2a9ee01": 200,
+          "352b826a86b356bd7c0304266b6a142e58b473ba5848ce7b95ca2fb5ff2209fc": 200,
+          "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a": 200
+        },
+        "relay2.taperelay.com": {
+          "e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0": 200,
+          "54d71af241ddbbdef0ece9783c88928e36a632301370b3cca25cce0293214ebc": 200,
+          "fdf6096e1adf3f54cc1a67a5a1bfe4ce67440923cc49c871ed539bd6c2a9ee01": 200,
+          "352b826a86b356bd7c0304266b6a142e58b473ba5848ce7b95ca2fb5ff2209fc": 200,
+          "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a": 200
+        },
+        "relay5.taperelay.com": {
+          "e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0": 200,
+          "54d71af241ddbbdef0ece9783c88928e36a632301370b3cca25cce0293214ebc": 200,
+          "fdf6096e1adf3f54cc1a67a5a1bfe4ce67440923cc49c871ed539bd6c2a9ee01": 200,
+          "352b826a86b356bd7c0304266b6a142e58b473ba5848ce7b95ca2fb5ff2209fc": 200,
+          "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a": 200
+        }
+      },
+      "recorded": {
+        "relay1.taperelay.com:443": {
+          "missing": [
+            "e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0",
+            "54d71af241ddbbdef0ece9783c88928e36a632301370b3cca25cce0293214ebc",
+            "fdf6096e1adf3f54cc1a67a5a1bfe4ce67440923cc49c871ed539bd6c2a9ee01",
+            "352b826a86b356bd7c0304266b6a142e58b473ba5848ce7b95ca2fb5ff2209fc",
+            "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a"
+          ]
+        },
+        "relay2.taperelay.com:443": {
+          "missing": []
+        },
+        "relay5.taperelay.com:443": {
+          "missing": []
+        }
+      },
+      "recycleBin": {
+        "items": [
+          {
+            "sha256": "e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0",
+            "releasedAt": 1795594377,
+            "sessionKey": "0x7265a6196c940b3a79ce5ab7791ab19d0003a270"
+          },
+          {
+            "sha256": "54d71af241ddbbdef0ece9783c88928e36a632301370b3cca25cce0293214ebc",
+            "releasedAt": 1795594377,
+            "sessionKey": "0x7265a6196c940b3a79ce5ab7791ab19d0003a270"
+          },
+          {
+            "sha256": "fdf6096e1adf3f54cc1a67a5a1bfe4ce67440923cc49c871ed539bd6c2a9ee01",
+            "releasedAt": 1795594377,
+            "sessionKey": "0x7265a6196c940b3a79ce5ab7791ab19d0003a270"
+          },
+          {
+            "sha256": "352b826a86b356bd7c0304266b6a142e58b473ba5848ce7b95ca2fb5ff2209fc",
+            "releasedAt": 1795594377,
+            "sessionKey": "0x7265a6196c940b3a79ce5ab7791ab19d0003a270"
+          },
+          {
+            "sha256": "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a",
+            "releasedAt": 1795594377,
+            "sessionKey": "0x7265a6196c940b3a79ce5ab7791ab19d0003a270"
+          }
+        ]
+      }
+    }
+  },
+  "repair": {
+    "result": {
+      "relay1.taperelay.com:443": {
+        "repaired": 5,
+        "claimed": 5,
+        "failed": []
+      },
+      "relay2.taperelay.com:443": {
+        "repaired": 0,
+        "claimed": 0,
+        "failed": []
+      },
+      "relay5.taperelay.com:443": {
+        "repaired": 0,
+        "claimed": 0,
+        "failed": []
+      }
+    },
+    "recordedAfter": {
+      "relay1.taperelay.com:443": {
+        "missing": []
+      },
+      "relay2.taperelay.com:443": {
+        "missing": []
+      },
+      "relay5.taperelay.com:443": {
+        "missing": []
+      }
+    }
+  },
+  "cleanup": {
+    "objects": 5,
+    "kept": 0,
+    "released": [
+      "relay1.taperelay.com:443",
+      "relay2.taperelay.com:443",
+      "relay5.taperelay.com:443"
+    ],
+    "failed": []
+  },
+  "checks": [
+    {
+      "id": "3.baseline",
+      "question": "after upload, every object is recorded on every node in the key",
+      "request": "checkReplicas(client, servers, auth, objects)",
+      "response": {
+        "relay1.taperelay.com:443": {
+          "missing": []
+        },
+        "relay2.taperelay.com:443": {
+          "missing": []
+        },
+        "relay5.taperelay.com:443": {
+          "missing": []
+        }
+      },
+      "pass": true
+    },
+    {
+      "id": "2.block",
+      "question": "ranged GET on a 1 MiB block returns exactly those bytes",
+      "request": "GET https://relay1.taperelay.com/v1/objects/e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0  Range: bytes=524288-528383",
+      "response": {
+        "fullBytes": 96,
+        "status": 416,
+        "contentRange": "bytes */96"
+      },
+      "pass": false
+    },
+    {
+      "id": "3.readable-after-release",
+      "question": "after release on relay1.taperelay.com:443, the bytes are still readable there",
+      "request": "HEAD and ranged GET on relay1.taperelay.com for each object",
+      "response": {
+        "head": {
+          "e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0": 200,
+          "54d71af241ddbbdef0ece9783c88928e36a632301370b3cca25cce0293214ebc": 200,
+          "fdf6096e1adf3f54cc1a67a5a1bfe4ce67440923cc49c871ed539bd6c2a9ee01": 200,
+          "352b826a86b356bd7c0304266b6a142e58b473ba5848ce7b95ca2fb5ff2209fc": 200,
+          "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a": 200
+        },
+        "rangedGetStatus": 206
+      },
+      "pass": null,
+      "note": "YES: bytes still served after release, so HEAD cannot show coverage; track records"
+    },
+    {
+      "id": "4.per-node",
+      "question": "release removed the record on the target node only",
+      "request": "client.release(\"relay1.taperelay.com:443\", auth, objects) then checkReplicas",
+      "response": {
+        "relay1.taperelay.com:443": {
+          "missing": [
+            "e3051df576b34324796b839b5d2f6a99f37b0eb57c18349068bcaf39613f55f0",
+            "54d71af241ddbbdef0ece9783c88928e36a632301370b3cca25cce0293214ebc",
+            "fdf6096e1adf3f54cc1a67a5a1bfe4ce67440923cc49c871ed539bd6c2a9ee01",
+            "352b826a86b356bd7c0304266b6a142e58b473ba5848ce7b95ca2fb5ff2209fc",
+            "6a35c2fbbca6f6b97851c9a823ec9fd26032b79a9da447c09f5760d78bf1027a"
+          ]
+        },
+        "relay2.taperelay.com:443": {
+          "missing": []
+        },
+        "relay5.taperelay.com:443": {
+          "missing": []
+        }
+      },
+      "pass": true,
+      "note": "target missing 5 of 5; other nodes intact: true"
+    },
+    {
+      "id": "5.repair",
+      "question": "repairReplicas restores the record on relay1.taperelay.com:443",
+      "request": "repairReplicas(client, report, auth) then checkReplicas",
+      "response": {
+        "repair": {
+          "relay1.taperelay.com:443": {
+            "repaired": 5,
+            "claimed": 5,
+            "failed": []
+          },
+          "relay2.taperelay.com:443": {
+            "repaired": 0,
+            "claimed": 0,
+            "failed": []
+          },
+          "relay5.taperelay.com:443": {
+            "repaired": 0,
+            "claimed": 0,
+            "failed": []
+          }
+        },
+        "recordedAfter": {
+          "relay1.taperelay.com:443": {
+            "missing": []
+          },
+          "relay2.taperelay.com:443": {
+            "missing": []
+          },
+          "relay5.taperelay.com:443": {
+            "missing": []
+          }
+        }
+      },
+      "pass": true,
+      "note": "repair result for target: {\"repaired\":5,\"claimed\":5,\"failed\":[]}"
+    }
+  ]
+}

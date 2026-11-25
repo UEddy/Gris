@@ -1,0 +1,364 @@
+{
+  "script": "08-messages",
+  "ranAt": "2026-11-25T09:26:02.779Z",
+  "node": "v24.21.0",
+  "from": "1.2.449.tape",
+  "to": "1.2.449.tape",
+  "servers": [
+    "relay1.taperelay.com:443",
+    "relay2.taperelay.com:443",
+    "relay5.taperelay.com:443"
+  ],
+  "burst": 10,
+  "checks": [
+    {
+      "id": "8.size.100",
+      "question": "a 100-byte alert can be sealed and submitted",
+      "request": "sealNoticeBody + makeNotice + signNotice + submitNotice (to 1.2.449.tape)",
+      "response": {
+        "ok": true,
+        "ms": 8480,
+        "server": "relay1.taperelay.com:443",
+        "id": "6461da6cd47f2aa93dbbc4377647b0918505651b468505c218f64868a3c4b503"
+      },
+      "pass": null,
+      "note": "accepted in 8480 ms"
+    },
+    {
+      "id": "8.size.1000",
+      "question": "a 1000-byte alert can be sealed and submitted",
+      "request": "sealNoticeBody + makeNotice + signNotice + submitNotice (to 1.2.449.tape)",
+      "response": {
+        "ok": true,
+        "ms": 2354,
+        "server": "relay1.taperelay.com:443",
+        "id": "b107a10e3b33ea664394b34a31444b15686c955a7ca1faa81d20dbc2ea3ca960"
+      },
+      "pass": null,
+      "note": "accepted in 2354 ms"
+    },
+    {
+      "id": "8.size.2700",
+      "question": "a 2700-byte alert can be sealed and submitted",
+      "request": "sealNoticeBody + makeNotice + signNotice + submitNotice (to 1.2.449.tape)",
+      "response": {
+        "ok": true,
+        "ms": 716,
+        "server": "relay1.taperelay.com:443",
+        "id": "148d7bfb42ae6dfb28741df1f4620b01ca31a4673e57fd1158de25883a32e91a"
+      },
+      "pass": null,
+      "note": "accepted in 716 ms"
+    },
+    {
+      "id": "8.size.2800",
+      "question": "a 2800-byte alert can be sealed and submitted",
+      "request": "sealNoticeBody + makeNotice + signNotice + submitNotice (to 1.2.449.tape)",
+      "response": {
+        "ok": true,
+        "ms": 923,
+        "server": "relay1.taperelay.com:443",
+        "id": "d3863434c02103c491dcd916663101e4a5d881d6ea9d131eb21fd2747244f6bb"
+      },
+      "pass": null,
+      "note": "accepted in 923 ms"
+    },
+    {
+      "id": "8.size.2900",
+      "question": "a 2900-byte alert can be sealed and submitted",
+      "request": "sealNoticeBody + makeNotice + signNotice + submitNotice (to 1.2.449.tape)",
+      "response": {
+        "ok": false,
+        "ms": 13,
+        "code": "too-large",
+        "status": null,
+        "message": "加密以后超过 4096 个字符（原文约 2,870 字节以内）；更长的要存成加密文件"
+      },
+      "pass": null,
+      "note": "refused: too-large 加密以后超过 4096 个字符（原文约 2,870 字节以内）；更长的要存成加密文件"
+    },
+    {
+      "id": "8.size.3200",
+      "question": "a 3200-byte alert can be sealed and submitted",
+      "request": "sealNoticeBody + makeNotice + signNotice + submitNotice (to 1.2.449.tape)",
+      "response": {
+        "ok": false,
+        "ms": 12,
+        "code": "too-large",
+        "status": null,
+        "message": "加密以后超过 4096 个字符（原文约 2,870 字节以内）；更长的要存成加密文件"
+      },
+      "pass": null,
+      "note": "refused: too-large 加密以后超过 4096 个字符（原文约 2,870 字节以内）；更长的要存成加密文件"
+    },
+    {
+      "id": "8.burst",
+      "question": "10 alerts at 1 per second are all accepted",
+      "request": "10 x submitNotice, 1 s apart",
+      "response": [
+        {
+          "ok": true,
+          "ms": 601,
+          "server": "relay1.taperelay.com:443",
+          "id": "0b57cd46081fd681629ba9187c88e8364400c6a577a29449e4bfe8005ee2867e"
+        },
+        {
+          "ok": true,
+          "ms": 4113,
+          "server": "relay1.taperelay.com:443",
+          "id": "05ce03170c724b6010adc1b8b6e5e4f23de1bda3a3086edc46bda59559d5f697"
+        },
+        {
+          "ok": true,
+          "ms": 600,
+          "server": "relay1.taperelay.com:443",
+          "id": "45ee1568bd75bc383da11e4e1e6425d77805fbeac059500e1ace7095245e55ad"
+        },
+        {
+          "ok": true,
+          "ms": 669,
+          "server": "relay1.taperelay.com:443",
+          "id": "db4b12b54b3222cea335c9da0994d38f8cb62838e8ede6401bb434778d5dfdf9"
+        },
+        {
+          "ok": true,
+          "ms": 841,
+          "server": "relay1.taperelay.com:443",
+          "id": "b43852f51b33d14384f07d83eaa69e96d3d8f616d3490ec0d5a8b321f3b8ccef"
+        },
+        {
+          "ok": true,
+          "ms": 638,
+          "server": "relay1.taperelay.com:443",
+          "id": "b528b8cb2c7d637cdf097f5657aed2aeca5fc4b1fb4e062d6b4cf0edf6cb1b40"
+        },
+        {
+          "ok": true,
+          "ms": 690,
+          "server": "relay1.taperelay.com:443",
+          "id": "cac1849efae3bb2fd7d6398b441423fd1bbc4b4cdb468b7933cba9b7db5d571f"
+        },
+        {
+          "ok": true,
+          "ms": 790,
+          "server": "relay1.taperelay.com:443",
+          "id": "e619a425aa9b63986ee7152ff39c0ca3be90b9fbdbf240bb503b43be3472e0dd"
+        },
+        {
+          "ok": true,
+          "ms": 1560,
+          "server": "relay1.taperelay.com:443",
+          "id": "5e3f1c61557fdd43aa06cfba555a6ad0ba9c6094b04dc48477b4840a17439481"
+        },
+        {
+          "ok": true,
+          "ms": 2275,
+          "server": "relay1.taperelay.com:443",
+          "id": "6e2b7a9084a38f0cbe1426bb0e0b66e50b777fcb96222b3729ef82e53f06e248"
+        }
+      ],
+      "pass": true,
+      "note": "10 accepted, 0 refused "
+    },
+    {
+      "id": "8.delivery",
+      "question": "submitted alerts reach \"delivered\" within about 15 to 30 seconds",
+      "request": "deliveryStatus(client, server, id) for each",
+      "response": [
+        {
+          "label": "size-100",
+          "status": {
+            "id": "6461da6cd47f2aa93dbbc4377647b0918505651b468505c218f64868a3c4b503",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 44
+        },
+        {
+          "label": "size-1000",
+          "status": {
+            "id": "b107a10e3b33ea664394b34a31444b15686c955a7ca1faa81d20dbc2ea3ca960",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 46
+        },
+        {
+          "label": "size-2700",
+          "status": {
+            "id": "148d7bfb42ae6dfb28741df1f4620b01ca31a4673e57fd1158de25883a32e91a",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 49
+        },
+        {
+          "label": "size-2800",
+          "status": {
+            "id": "d3863434c02103c491dcd916663101e4a5d881d6ea9d131eb21fd2747244f6bb",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 51
+        },
+        {
+          "label": "burst-0",
+          "status": {
+            "id": "0b57cd46081fd681629ba9187c88e8364400c6a577a29449e4bfe8005ee2867e",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 53
+        },
+        {
+          "label": "burst-1",
+          "status": {
+            "id": "05ce03170c724b6010adc1b8b6e5e4f23de1bda3a3086edc46bda59559d5f697",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 49
+        },
+        {
+          "label": "burst-2",
+          "status": {
+            "id": "45ee1568bd75bc383da11e4e1e6425d77805fbeac059500e1ace7095245e55ad",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 48
+        },
+        {
+          "label": "burst-3",
+          "status": {
+            "id": "db4b12b54b3222cea335c9da0994d38f8cb62838e8ede6401bb434778d5dfdf9",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 47
+        },
+        {
+          "label": "burst-4",
+          "status": {
+            "id": "b43852f51b33d14384f07d83eaa69e96d3d8f616d3490ec0d5a8b321f3b8ccef",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 48
+        },
+        {
+          "label": "burst-5",
+          "status": {
+            "id": "b528b8cb2c7d637cdf097f5657aed2aeca5fc4b1fb4e062d6b4cf0edf6cb1b40",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 47
+        },
+        {
+          "label": "burst-6",
+          "status": {
+            "id": "cac1849efae3bb2fd7d6398b441423fd1bbc4b4cdb468b7933cba9b7db5d571f",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 46
+        },
+        {
+          "label": "burst-7",
+          "status": {
+            "id": "e619a425aa9b63986ee7152ff39c0ca3be90b9fbdbf240bb503b43be3472e0dd",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 44
+        },
+        {
+          "label": "burst-8",
+          "status": {
+            "id": "5e3f1c61557fdd43aa06cfba555a6ad0ba9c6094b04dc48477b4840a17439481",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 43
+        },
+        {
+          "label": "burst-9",
+          "status": {
+            "id": "6e2b7a9084a38f0cbe1426bb0e0b66e50b777fcb96222b3729ef82e53f06e248",
+            "status": "delivered"
+          },
+          "secondsAfterSend": 42
+        }
+      ],
+      "pass": true,
+      "note": "{\"delivered\":14}"
+    },
+    {
+      "id": "8.inbox",
+      "question": "the alerts arrive in the inbox, verify, and open with the circuit key",
+      "request": "pullInbox + verifyPulled + openNoticeBody + markRead",
+      "response": [
+        {
+          "ok": true,
+          "bytes": 54,
+          "head": "[gris burst 10/10] node relay1 copy miss"
+        },
+        {
+          "ok": true,
+          "bytes": 53,
+          "head": "[gris burst 9/10] node relay1 copy missi"
+        },
+        {
+          "ok": true,
+          "bytes": 53,
+          "head": "[gris burst 8/10] node relay1 copy missi"
+        },
+        {
+          "ok": true,
+          "bytes": 53,
+          "head": "[gris burst 7/10] node relay1 copy missi"
+        },
+        {
+          "ok": true,
+          "bytes": 53,
+          "head": "[gris burst 6/10] node relay1 copy missi"
+        },
+        {
+          "ok": true,
+          "bytes": 53,
+          "head": "[gris burst 5/10] node relay1 copy missi"
+        },
+        {
+          "ok": true,
+          "bytes": 53,
+          "head": "[gris burst 4/10] node relay1 copy missi"
+        },
+        {
+          "ok": true,
+          "bytes": 53,
+          "head": "[gris burst 3/10] node relay1 copy missi"
+        },
+        {
+          "ok": true,
+          "bytes": 53,
+          "head": "[gris burst 1/10] node relay1 copy missi"
+        },
+        {
+          "ok": true,
+          "bytes": 53,
+          "head": "[gris burst 2/10] node relay1 copy missi"
+        },
+        {
+          "ok": true,
+          "bytes": 2800,
+          "head": "[gris size test 2800] xxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "ok": true,
+          "bytes": 1000,
+          "head": "[gris size test 1000] xxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "ok": true,
+          "bytes": 99,
+          "head": "[gris size test 100] xxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "ok": true,
+          "bytes": 2700,
+          "head": "[gris size test 2700] xxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "pass": true,
+      "note": "14 opened of 14 sent"
+    }
+  ]
+}
