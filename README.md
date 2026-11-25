@@ -14,7 +14,15 @@ I built this alone for the X Layer TapeOut Accelerate hackathon. It covers:
 ## On mainnet
 
 <!-- gris:mainnet:start -->
-Not deployed yet. The steps are in `docs/mainnet-steps.md`; `scripts/after-mainnet.mjs` fills this section in from `contracts/deployments/196.json`.
+| What | Address on X Layer |
+|---|---|
+| Verdict processor (TapeOut circuits contract) | [`0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb`](https://www.oklink.com/x-layer/address/0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb) |
+| Verdict circuit id | 1 |
+| Scorecard | [`0xD99BBb647770e78AD7139F005c6900afB5fbdc02`](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02) |
+| Watcher (writes records, holds only gas) | [`0x8781A2B6eD3efBFA325edA07E2505db0c4A22405`](https://www.oklink.com/x-layer/address/0x8781A2B6eD3efBFA325edA07E2505db0c4A22405) |
+| Deployer | [`0x44B50416759638987f91aCC8269cbDe3aC579DB8`](https://www.oklink.com/x-layer/address/0x44B50416759638987f91aCC8269cbDe3aC579DB8) |
+
+The dashboard reads this scorecard by default. Anyone can check it, read only: `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02`.
 <!-- gris:mainnet:end -->
 
 ## Quick start (60 seconds)

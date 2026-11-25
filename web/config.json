@@ -3,7 +3,7 @@
     "https://rpc.xlayer.tech",
     "https://xlayerrpc.okx.com"
   ],
-  "scorecard": null,
+  "scorecard": "0xD99BBb647770e78AD7139F005c6900afB5fbdc02",
   "scorecardRpc": null,
   "nodes": [
     "relay1.taperelay.com",

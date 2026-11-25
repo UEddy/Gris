@@ -16,9 +16,9 @@ Placeholders to fill once mainnet is done are marked `<...>`. The personal field
 | GitHub repo | `https://github.com/UEddy/Gris` (switch it to public before submitting) |
 | Demo video | `<video link>`, 3 minutes at most (the draft is 2:02) |
 | Project website | `<DeWEB link to the dashboard>` |
-| Verdict processor | `<processor (circuits contract) address>` |
-| Verdict circuit id | `<circuit id>` |
-| Scorecard contract | `<scorecard address>` |
+| Verdict processor | `0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb` |
+| Verdict circuit id | `1` |
+| Scorecard contract | `0xD99BBb647770e78AD7139F005c6900afB5fbdc02` |
 | Full name, nationality, Telegram, email, background | I fill these in myself |
 
 ## Description
@@ -121,7 +121,7 @@ I attach the demo video to the post.
 ## Before I submit
 
 - [ ] Fill in the processor address, circuit id and scorecard address from `contracts/deployments/196.json`.
-- [ ] The watcher has written at least 7 days of records (`./script/check.sh watcher <scorecard>`).
+- [ ] The watcher has written at least 7 days of records (`./script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02`).
 - [ ] The dashboard is on DeWEB, and the website field points at it.
 - [ ] The repo is public, and the README leads with the same one-line definition.
 - [ ] The final video has the voiceover and is under 2:45.
