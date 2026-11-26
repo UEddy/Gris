@@ -184,7 +184,7 @@ test('a subscription signed by someone who does not hold the circuit is rejected
   const grisSession = await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['inbox'], now: NOW, ...ON });
   const read = await readSubscriptions({ client: relay, servers: S, auth: grisSession.auth(), self: GRIS, keyPair: grisBox, holderOf, ...ON });
   assert.deepEqual(read.subscribers, []);
-  assert.equal(read.rejected[0].reason, 'unverifiable');
+  assert.match(read.rejected[0].reason, /^unverifiable: the session was signed by .*, but 1388\.2\.265\.tape is held by /);
 });
 
 test('a subscription can never carry a share link key', () => {
@@ -317,4 +317,53 @@ test('subscribed files: copy alerts go only to the owner of that exact file, and
   assert.deepEqual(refs.map((r) => r.id), ['a'.repeat(64)]);
   assert.equal(refs[0].servers, S);
   assert.match(skipped[0], /over the 2000-object budget/);
+});
+
+test('self-subscription (owner == Gris, as in Block 4.9): delivered to its own inbox, verified, opened and accepted; a Gris alert there is not mistaken for one', async () => {
+  const relay = new MockRelay();
+  const objects = fileOn(relay, S);
+  const grisBox = boxKeys();
+  // The holder of Gris's circuit signs a "send" session in the browser and subscribes Gris to its own file.
+  const owner = await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: SCOPES.subscribe, now: NOW, ...ON });
+  await subscribe({ client: relay, servers: S, auth: owner.auth(), owner: GRIS, gris: GRIS, files: [{ label: 'gris-test.txt', root: objects[0], objects }], seal: { recipientKey: grisBox.publicKey, ownKey: boxKeys() }, now: NOW, ...ON });
+  // The watcher (Gris's own inbox key) also sends Gris an alert, as --send-test-alert does when owner == Gris.
+  const grisAuth = (await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['send', 'inbox'], now: NOW, ...ON })).auth();
+  await sendAlert({ client: relay, servers: S, auth: grisAuth, gris: GRIS, owner: GRIS, alert: { text: 'test', file: '', node: '', deleteFrom: null, link: '' }, seal: { recipientKey: grisBox.publicKey, ownKey: grisBox }, now: NOW + 1, ...ON });
+  assert.equal(relay.inboxes.get(GRIS)!.length, 2, 'the node delivered both messages the app sent to itself');
+
+  const r = await readSubscriptions({ client: relay, servers: S, auth: grisAuth, self: GRIS, keyPair: grisBox, holderOf, ...ON });
+  assert.deepEqual(r.subscribers.map((x) => x.owner), [GRIS]);
+  assert.deepEqual(r.rejected, []);
+  assert.equal(r.items.length, 2);
+  assert.ok(r.items.every((x) => x.from === GRIS));
+  assert.ok(r.items.some((x) => x.accepted && x.status === 'subscription part 1 of 1: gris-test.txt'));
+  assert.ok(r.items.some((x) => !x.accepted && x.status === 'a Gris alert, not a subscription'));
+});
+
+test('a session signed by an account that does not hold the circuit is rejected with both addresses named, and the page refuses before signing', async () => {
+  const { assertHolder } = await import('../src/signed/session.ts');
+  const relay = new MockRelay();
+  const objects = fileOn(relay, S);
+  const grisBox = boxKeys();
+  const wrong = await startOwnerSession({ wallet: OWNER_WALLET, account: GRIS, servers: S, scopes: SCOPES.subscribe, now: NOW, ...ON });
+  await subscribe({ client: relay, servers: S, auth: wrong.auth(), owner: GRIS, gris: GRIS, files: [{ label: 'gris-test.txt', root: objects[0], objects }], seal: { recipientKey: grisBox.publicKey, ownKey: boxKeys() }, now: NOW, ...ON });
+  const grisAuth = (await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['inbox'], now: NOW, ...ON })).auth();
+  const r = await readSubscriptions({ client: relay, servers: S, auth: grisAuth, self: GRIS, keyPair: grisBox, holderOf, ...ON });
+  assert.deepEqual(r.subscribers, []);
+  assert.match(r.rejected[0].reason, new RegExp(`signed by ${OWNER_WALLET.address}, but 1\\.2\\.900\\.tape is held by ${GRIS_WALLET.address}`, 'i'));
+
+  assert.doesNotThrow(() => assertHolder(GRIS, GRIS_WALLET.address.toLowerCase(), GRIS_WALLET.address));
+  assert.throws(() => assertHolder(GRIS, GRIS_WALLET.address, OWNER_WALLET.address), { code: 'not-holder', message: /does not hold 1\.2\.900; .* does\. .*Nothing was signed or sent/ });
+  assert.throws(() => assertHolder(GRIS, null, OWNER_WALLET.address), { code: 'holder-unknown' });
+});
+
+test('a message sealed to an old key is reported as such, not silently dropped', async () => {
+  const relay = new MockRelay();
+  const objects = fileOn(relay, S);
+  const oldKey = boxKeys(), newKey = boxKeys();
+  const owner = await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: SCOPES.subscribe, now: NOW, ...ON });
+  await subscribe({ client: relay, servers: S, auth: owner.auth(), owner: GRIS, gris: GRIS, files: [{ label: 'x', root: objects[0], objects }], seal: { recipientKey: oldKey.publicKey, ownKey: boxKeys() }, now: NOW, ...ON });
+  const grisAuth = (await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['inbox'], now: NOW, ...ON })).auth();
+  const r = await readSubscriptions({ client: relay, servers: S, auth: grisAuth, self: GRIS, keyPair: newKey, holderOf, ...ON });
+  assert.match(r.rejected[0].reason, /sealed to a different key/);
 });

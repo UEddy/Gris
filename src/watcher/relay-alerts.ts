@@ -9,7 +9,7 @@ import { createClient } from '@taperelay/client';
 import { developerKeyAuth, serversOfKey } from '@taperelay/client/src/devkey.mjs';
 import { publicKeyOf } from '@taperelay/client/src/sealedbox.mjs';
 import { SIGNED_FEATURES } from '../signed/flag.ts';
-import { openAlert, preferLongInbox, readSubscriptions, sendAlert, type Subscription } from '../signed/messages.ts';
+import { openAlert, preferLongInbox, readSubscriptions, sendAlert, type InboxItem, type Subscription } from '../signed/messages.ts';
 import { pullInbox, verifyPulled } from '@taperelay/client/src/inbox.mjs';
 import { holderReader, recipientKeyOf } from '../signed/identity.ts';
 import type { Auth, BoxKeyPair, RelayClient } from '../signed/types.ts';
@@ -33,7 +33,7 @@ export type RelayDeps = {
 };
 
 /** The sink itself, with everything injected so it is tested against the mock nodes. */
-export type RelaySink = AlertSink & { refresh(): Promise<number>; subscribers(): Subscription[]; sendTest(): Promise<number>; inboxAlerts(): Promise<Array<{ from: string; at: number; text: string }>> };
+export type RelaySink = AlertSink & { refresh(): Promise<number>; subscribers(): Subscription[]; sendTest(): Promise<number>; inboxAlerts(): Promise<Array<{ from: string; at: number; text: string }>>; inspect(): Promise<InboxItem[]> };
 
 export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): RelaySink {
   const enabled = opts.enabled ?? SIGNED_FEATURES;
@@ -51,6 +51,8 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
     }
   }) as RelaySink;
   sink.subscribers = () => subs;
+  /** Read only: the whole inbox, one line per item, with what Gris did with it. */
+  sink.inspect = async () => (await readSubscriptions({ client: d.client, servers: d.servers, auth: d.auth, self: d.gris, keyPair: d.keyPair, holderOf: d.holderOf, enabled })).items;
   /** Alerts that landed in Gris's own inbox, opened with Gris's key: proof of delivery when Gris subscribes to its own file. */
   sink.inboxAlerts = async () => {
     const pulled = await pullInbox(d.client, d.servers, d.auth, {});
@@ -81,6 +83,8 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
     // The whole inbox every round (it holds at most 30 days), so an unsubscribe or a late part always counts.
     const r = await readSubscriptions({ client: d.client, servers: d.servers, auth: d.auth, self: d.gris, keyPair: d.keyPair, holderOf: d.holderOf, enabled });
     subs = r.subscribers;
+    // Every rejected item, every round: id, sender and reason only (never a body or a key).
+    for (const x of r.items.filter((i) => !i.accepted && i.status !== 'a Gris alert, not a subscription')) d.log(`subscription ${x.id.slice(0, 16)}… from ${x.from} rejected: ${x.status}`);
     if (r.waiting.length) d.log(`waiting for the rest of a subscription from ${r.waiting.join(', ')}`);
     return subs.length;
   };

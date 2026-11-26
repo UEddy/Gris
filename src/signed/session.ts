@@ -46,3 +46,15 @@ export async function startOwnerSession(opts: {
     toJSON: () => ({ ...pub }),
   };
 }
+
+/**
+ * Refuses before anything is signed or sent when the wallet's account does not hold the circuit. Nodes and the
+ * watcher only accept sessions signed by the circuit's current holder, so anything else would look sent but be ignored.
+ */
+export function assertHolder(circuit: string, holder: string | null, signer: string): void {
+  const name = circuit.replace(/\.tape$/, '');
+  if (!holder) throw Object.assign(new Error(`Could not read who holds ${name} on X Layer. Nothing was signed or sent; try again.`), { code: 'holder-unknown' });
+  if (holder.toLowerCase() !== signer.toLowerCase()) {
+    throw Object.assign(new Error(`The wallet account ${signer} does not hold ${name}; ${holder} does. Switch your wallet to that account and try again. Nothing was signed or sent.`), { code: 'not-holder' });
+  }
+}

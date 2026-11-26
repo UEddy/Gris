@@ -278,6 +278,14 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
     log(`${await w.relay.sendTest()} test message(s) sent`);
     return w;
   }
+  if (argv.includes('--show-subscriptions')) {
+    // Read only: every item in Gris's inbox, with its id, sender, time, and whether it was accepted or why not.
+    if (!w.relay) throw new Error('circuit-message alerts are off: SIGNED_FEATURES, TAPERELAY_KEY, GRIS_CIRCUIT and GRIS_BOX_SECRET are all needed');
+    const items = await w.relay.inspect();
+    log(`${items.length} item(s) in Gris's inbox (${env.GRIS_CIRCUIT})`);
+    for (const x of items) log(`  ${x.id}  from ${x.from}  ${new Date(x.createdAt * 1000).toISOString()}  ${x.accepted ? 'ACCEPTED' : 'NOT USED'}: ${x.status}`);
+    return w;
+  }
   if (argv.includes('--show-inbox')) {
     // Prints the Gris alerts in Gris's own inbox, opened with Gris's key, then exits. Read only.
     if (!w.relay) throw new Error('circuit-message alerts are off: SIGNED_FEATURES, TAPERELAY_KEY, GRIS_CIRCUIT and GRIS_BOX_SECRET are all needed');

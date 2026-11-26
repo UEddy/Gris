@@ -9,6 +9,7 @@
 //  - Alert (Gris -> owner): the watcher signs a notice from Gris's circuit with Gris's own developer key, which lives
 //    only in the watcher's root-only env file on the droplet. The owner reads it in the TapeRelay inbox.
 import { makeNotice, sealNoticeBody, signNotice, submitNotice, pullInbox, verifyPulled, openNoticeBody } from '@taperelay/client/src/inbox.mjs';
+import { delegationSigner } from '@taperelay/client/src/core.mjs';
 import { requireSigned } from './flag.ts';
 import type { Auth, BoxKeyPair, RelayClient } from './types.ts';
 
@@ -132,6 +133,25 @@ export function preferLongInbox(servers: string[], inboxDays: Record<string, num
   return servers.map((s, i) => ({ s, i })).sort((a, b) => days(b.s) - days(a.s) || a.i - b.i).map((x) => x.s);
 }
 
+export type InboxItem = { id: string; from: string; createdAt: number; status: string; accepted: boolean };
+
+/**
+ * Turns the library's "unverifiable" into something I can act on: which address signed the session that signed the
+ * notice, and which address holds the circuit now. Both are public; no key or body is shown.
+ */
+async function explainUnverified(item: any, reason: string, holderOf: (a: string) => Promise<string | null>): Promise<string> {
+  if (reason !== 'unverifiable') return reason;
+  const from = String(item.notice?.from ?? '');
+  const copy = Array.isArray(item.copies) && item.copies.length ? item.copies[0] : item;
+  let signer: string | null = null, holder: string | null = null;
+  try { signer = copy.delegation ? delegationSigner(copy.delegation, from, 'send') : null; } catch { signer = null; }
+  try { holder = await holderOf(from); } catch { holder = null; }
+  if (!copy.delegation) return `unverifiable: not signed by ${from}'s holder ${holder ?? '(unknown)'}, and no session delegation attached`;
+  if (!signer) return 'unverifiable: the session delegation does not carry the "send" scope, or its signature does not check out';
+  if (holder && signer.toLowerCase() !== holder.toLowerCase()) return `unverifiable: the session was signed by ${signer}, but ${from} is held by ${holder}. Sign with the holder's account`;
+  return `unverifiable: the session was signed by ${signer} (the holder), but its time window or servers do not cover this notice`;
+}
+
 /**
  * The watcher reads Gris's inbox and rebuilds the subscriber list. A notice counts only when the library verifies
  * it (signed by the sender circuit's current holder or a valid session of it), it opens with Gris's key, and the
@@ -144,23 +164,30 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
   const groups = new Map<string, Map<number, { of: number; parts: Map<number, Subscription> }>>();
   const unsub = new Map<string, number>();
   const rejected: Array<{ id: string; reason: string }> = [];
+  // One line per inbox item, for --show-subscriptions and the watcher's log: what it was and what Gris did with it.
+  const items: InboxItem[] = [];
+  const note = (item: any, status: string, accepted: boolean) => items.push({ id: String(item.id), from: String(item.notice?.from ?? '?'), createdAt: Number(item.notice?.createdAt ?? 0), status, accepted });
+  const reject = (item: any, reason: string) => { rejected.push({ id: String(item.id), reason }); note(item, reason, false); };
   for (const item of pulled.items as any[]) {
     let v: any;
-    try { v = await verifyPulled(item, { self: o.self, holderOf: o.holderOf }); } catch (e) { rejected.push({ id: item.id, reason: 'could not verify now' }); continue; }
-    if (!v.ok) { rejected.push({ id: item.id, reason: v.reason }); continue; }
+    try { v = await verifyPulled(item, { self: o.self, holderOf: o.holderOf }); } catch (e) { reject(item, 'could not verify now (chain read failed)'); continue; }
+    if (!v.ok) { reject(item, await explainUnverified(item, v.reason, o.holderOf)); continue; }
     const opened = openNoticeBody(v, o.keyPair);
     let msg: any = null;
     try { msg = opened?.text ? JSON.parse(opened.text) : null; } catch { msg = null; }
-    if (!msg || msg.owner !== v.from) { rejected.push({ id: v.id, reason: 'body does not open or names another owner' }); continue; }
-    if (msg.type === UNSUBSCRIBE) { unsub.set(v.from, Math.max(unsub.get(v.from) ?? -1, v.createdAt)); continue; }
-    if (msg.type !== SUBSCRIBE) { rejected.push({ id: v.id, reason: 'not a Gris message' }); continue; }
+    if (!opened) { reject(item, 'sealed to a different key than Gris\'s current one (for example an old key), so it cannot be opened'); continue; }
+    if (msg?.type === ALERT) { note(item, 'a Gris alert, not a subscription', false); continue; }
+    if (!msg || msg.owner !== v.from) { reject(item, msg ? `names owner ${String(msg.owner)} but was sent by ${v.from}` : 'opens, but is not a Gris message'); continue; }
+    if (msg.type === UNSUBSCRIBE) { unsub.set(v.from, Math.max(unsub.get(v.from) ?? -1, v.createdAt)); note(item, 'unsubscribe', true); continue; }
+    if (msg.type !== SUBSCRIBE) { reject(item, 'not a Gris message'); continue; }
     let sub: Subscription;
-    try { sub = checkSubscription(msg); } catch (e) { rejected.push({ id: v.id, reason: (e as Error).message }); continue; }
+    try { sub = checkSubscription(msg); } catch (e) { reject(item, (e as Error).message); continue; }
     const [i, of] = sub.part ?? [1, 1];
     const byTime = groups.get(v.from) ?? new Map(); groups.set(v.from, byTime);
     const g = byTime.get(v.createdAt) ?? { of, parts: new Map() }; byTime.set(v.createdAt, g);
-    if (g.of !== of) { rejected.push({ id: v.id, reason: 'parts disagree on how many there are' }); continue; }
+    if (g.of !== of) { reject(item, 'parts disagree on how many there are'); continue; }
     g.parts.set(i, sub);
+    note(item, `subscription part ${i} of ${of}: ${sub.files.map((f) => f.label).join(', ')}`, true);
   }
   const subscribers: Subscription[] = [];
   const waiting: string[] = [];
@@ -177,7 +204,7 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
     }
     subscribers.push({ type: SUBSCRIBE, owner, files: [...files.values()] });
   }
-  return { subscribers, rejected, waiting, cursors: pulled.cursors as Record<string, string | null>, errors: pulled.errors as unknown[] };
+  return { subscribers, rejected, waiting, items, cursors: pulled.cursors as Record<string, string | null>, errors: pulled.errors as unknown[] };
 }
 
 /** Owner side: open an alert from Gris in the owner's inbox (for the dashboard's own inbox view, if wanted). */
