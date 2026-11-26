@@ -2,7 +2,7 @@
 
 Everything I paste into the form, in the form's order. Deadline: Dec 7, 23:59 UTC (00:59 Dec 8 in Lagos). I plan to submit on Dec 6.
 
-The only placeholders left are the X handle and the video link, marked `<...>`. The personal fields are mine to fill in by hand.
+The only placeholder left is the video link, marked `<...>`. The personal fields are mine to fill in by hand.
 
 ## Form fields
 
@@ -10,7 +10,7 @@ The only placeholders left are the X handle and the video link, marked `<...>`. 
 |---|---|
 | Project name | Gris |
 | Logo (256 x 256) | `brand/icon-256-dark.png` (light version: `brand/icon-256-light.png`) |
-| Project X account | `<@handle>`, using `brand/avatar-400-dark.png` and `brand/banner-1500x500-dark.png` |
+| Project X account | [@tryGris](https://x.com/tryGris), using `brand/avatar-400-dark.png` and `brand/banner-1500x500-dark.png` |
 | Team size | 1 |
 | Elevator pitch | Gris: The availability layer for decentralized storage. Independent proof that storage nodes keep their promise. |
 | GitHub repo | `https://github.com/UEddy/Gris` (switch it to public before submitting) |

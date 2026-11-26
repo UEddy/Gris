@@ -79,7 +79,7 @@ The definition is: **"Gris: The availability layer for decentralized storage. In
 | 6.1 | README | The first line is exactly the definition. | ☐ pass ☐ fail |
 | 6.2 | Site | The home page and the header subtitle use the same words. | ☐ pass ☐ fail |
 | 6.3 | Form | The elevator pitch in the form is the definition, word for word (copy it from `docs/submission.md`). | ☐ pass ☐ fail |
-| 6.4 | X | The launch post opens with the definition's first sentence. The X bio matches. | ☐ pass ☐ fail |
+| 6.4 | X | On [@tryGris](https://x.com/tryGris): the launch post opens with the definition's first sentence, the bio matches, and the avatar and banner are the `brand/` dark versions. | ☐ pass ☐ fail |
 | 6.5 | Video | It ends on "Gris. The availability layer for decentralized storage." | ☐ pass ☐ fail |
 | 6.6 | Addresses and links agree | The processor, circuit id, scorecard and DeWEB link are the same in:<br>- the README;<br>- `docs/submission.md`;<br>- the form;<br>- the X post;<br>- the video. | ☐ pass ☐ fail |
 
