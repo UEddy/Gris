@@ -172,14 +172,39 @@ Each claim links to the transaction, node response or file that shows it.
 
 | Claim | Evidence |
 |---|---|
-| The Gris processor exists | `<processor creation tx>` |
-| The verdict circuit is taped out | `<tapeout tx>` |
-| The scorecard is deployed and points at the circuit | `<scorecard deploy tx>` |
-| The watcher writes records every hour | `<first watcher record tx>`, then `<scorecard events page>` |
+| I bought BEM on the OKX DEX (the deployer's only purchase) | [`0x0f462012…574be9`](https://www.oklink.com/x-layer/tx/0x0f462012fbe98b47d1a605f2e7f24cec25fc0d9adafc7c34be4142122e574be9) |
+| The Gris processor exists: BEM approval, then `createCPU` (0.1 BEM) | [`0x96e5155c…aae91b`](https://www.oklink.com/x-layer/tx/0x96e5155c80db0967748fd162d6d04ba331fccbf40eb3b795487864b74baae91b), [`0x877bdbee…512a34`](https://www.oklink.com/x-layer/tx/0x877bdbeea16f258079f4b236110cc041e569291fc0141808698d48b392512a34) |
+| Transistors minted: 25 NAND, then 2 LATCH (an approval and 0.01 BEM each) | [`0xddb521fd…22a00b`](https://www.oklink.com/x-layer/tx/0xddb521fd424394cda7924d5d475aed9fee575ce83b54b6cec27308758d22a00b), [`0xe5fa5987…7c9b65`](https://www.oklink.com/x-layer/tx/0xe5fa5987100cfc914df77d45a4de4a116d54a1f6291e82a281cf02269e7c9b65), [`0xc30e7736…75bf8c`](https://www.oklink.com/x-layer/tx/0xc30e77367518730cea67c1c1812bebf11912b8a6fe27a82ddf8e614a4975bf8c), [`0x076237cc…0f12cf`](https://www.oklink.com/x-layer/tx/0x076237cc95b58495597a67af2f1436e088bda46be8c8bf8a08f5f8658c0f12cf) |
+| The verdict circuit is taped out: 25 NAND + 2 LATCH, circuit 1 (`tapeout`, 0.0013 OKB) | [`0x15ae0846…458302`](https://www.oklink.com/x-layer/tx/0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695f0669e9458302) |
+| The scorecard is deployed and points at that circuit | [`0x0df63859…79de0b`](https://www.oklink.com/x-layer/tx/0x0df638599a0c6611ec2d9b395888dd08c115831a3168caaadd9091542679de0b) |
+| The watcher was funded with 0.005 OKB | [`0xdfc35456…fc32e0`](https://www.oklink.com/x-layer/tx/0xdfc3545606e0d5b1ee244a692646a66bd4d1af4c73f70cb1485fbbf66afc32e0) |
+| Gris's container is open (0.08 OKB) | [`0x94bf4b0f…78792b`](https://www.oklink.com/x-layer/tx/0x94bf4b0f86456fb709692b4b44298b2200af3b4e4c3591103f57def72978792b) |
+| The dashboard was written to DeWEB: index.html, app.css, app.js (5 chunks), config.json, network.json | [`0x2937ae4e…ac750d`](https://www.oklink.com/x-layer/tx/0x2937ae4e6fbf73d0ac82a6c5fc5b71c7c39c70ee68210cfbb9e4a9dafbac750d), [`0x19ad41a3…5dec34`](https://www.oklink.com/x-layer/tx/0x19ad41a391a4a27cb5d288d2e228231c66f69b741aadabab1e7c0c28b45dec34), [`0x31223b02…16ca1e`](https://www.oklink.com/x-layer/tx/0x31223b02b508354e441f81c7911cbdb3c83a694c3d088836338c92a35b16ca1e), [`0x8b9bdf04…d55b20`](https://www.oklink.com/x-layer/tx/0x8b9bdf04588bb2e105bbedf855402a2bc67a32904220ca384eb603b6b4d55b20), [`0xa731c7a9…5e4044`](https://www.oklink.com/x-layer/tx/0xa731c7a9364d78a8608dbcab2c3abf1af499d1f989142b7ed6baf13ad35e4044), [`0xf436ee1c…d85440`](https://www.oklink.com/x-layer/tx/0xf436ee1c99e94b95906ded8399e10e70390a04c3015c2f6e10097465f7d85440), [`0x42f33e3c…72d372`](https://www.oklink.com/x-layer/tx/0x42f33e3c7863b89b48c8997f00dbd9fb124e2ac4d67c4a3ce809fabdea72d372), [`0xf37aa7b2…7f3229`](https://www.oklink.com/x-layer/tx/0xf37aa7b2c36a54414def4e0f84d79a1e4ab3d92c292f689de347bae5e87f3229), [`0xb72d8010…2510a8`](https://www.oklink.com/x-layer/tx/0xb72d8010ab25fcbdbb594cdbb0d47a030b5f6958e1c0b1f754ca69538f2510a8) |
+| The name `1.2.449.tape` is activated (DomainBinding `bind`) | [`0xc9d84c0c…a364d1`](https://www.oklink.com/x-layer/tx/0xc9d84c0c539fd3a5cb063f5ec9fc0059e82f5d3d564eb709f33d9cf43aa364d1) |
+| Discovery file, nodes only, before the spikes | [`0x9594225e…7a8cce`](https://www.oklink.com/x-layer/tx/0x9594225e2181b507ff2d21b10aa06bd2f1dfde82cbf3753df4edab54ac7a8cce) |
+| Discovery file with keys set in the TapeRelay console for spike 8 (three keys; the last, `x25519:0sna…`, was used) | [`0xc6b32992…115bd0`](https://www.oklink.com/x-layer/tx/0xc6b32992cedd305454b216c28ef20c1fe72d0bf516a29278107eaed62b115bd0), [`0xa73de244…5f161f`](https://www.oklink.com/x-layer/tx/0xa73de2441770b8a72ac403399e9c215d1e30f88d32eb06dee9f4272ddb5f161f), [`0x11ca353f…7e03a5`](https://www.oklink.com/x-layer/tx/0x11ca353f58b4ceb71c8c901be1440bdb74add441567ac2e4e2978d2a1f7e03a5) |
+| Discovery file with Gris's own key, made on the droplet (`x25519:-Iaem…`), nodes relay2, relay5, relay1 | [`0x53b7081f…e9cb32`](https://www.oklink.com/x-layer/tx/0x53b7081fa86c8ed3516ecdaf7fdb9c3131eedb4cf6b6801e15a9020c81e9cb32) |
+| The dashboard was republished with signed features on: app.css, app.js (8 chunks) | [`0xcd598914…a031d1`](https://www.oklink.com/x-layer/tx/0xcd598914d070e0d49fd7bdaec69687de8754b0033c2d3bf84fd9fecf71a031d1), [`0x86b986dc…156461`](https://www.oklink.com/x-layer/tx/0x86b986dc0b2528d56e1f13e3f908a377f1f737827b0c9b80cd8314cee3156461), [`0xf4ee63c9…312954`](https://www.oklink.com/x-layer/tx/0xf4ee63c9242510b1c237fdeb9ab3c8bb270632e2c9a2004b508c59c780312954), [`0xa562b254…aa5dd6`](https://www.oklink.com/x-layer/tx/0xa562b254262344daa049741f2b807893d4d5b91caf0ad03224dd5d7161aa5dd6), [`0x8adf8aa0…7a1504`](https://www.oklink.com/x-layer/tx/0x8adf8aa03edb7333f67ba17a9159a472878d18d9af592e80a7741154907a1504), [`0xa2984174…f89c0b`](https://www.oklink.com/x-layer/tx/0xa29841748242d1517575777ee626be6667e0978d7ae90c85b430667cfaf89c0b), [`0x3bd19487…83ae37`](https://www.oklink.com/x-layer/tx/0x3bd19487b267ea6306770ff5b79ca68eca979366a99ba8abb548b73a7783ae37), [`0xb8249d42…74e875`](https://www.oklink.com/x-layer/tx/0xb8249d42fc73af35e2d61efa40998ecfd81a63ab52c111303be8841d7574e875), [`0xa6445324…c3d626`](https://www.oklink.com/x-layer/tx/0xa64453241ad581be952959bde1700bb769f23e08c5a9b916f93f7a3300c3d626) |
+| The watcher writes a record every hour | First record [`0xb150324b…ac473c`](https://www.oklink.com/x-layer/tx/0xb150324bf681e3d029adbe7481afe8ff1b6809fe66d1dac98901d5dbedac473c) at 06:43 UTC on Nov 25. Every later one is in the watcher's history: [`0x8781A2…A22405`](https://www.oklink.com/x-layer/address/0x8781A2B6eD3efBFA325edA07E2505db0c4A22405) |
+| No epoch missed so far | 30 batches for 30 epochs (Nov 25, 06:00 UTC, to Nov 26, 11:00 UTC), read with `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` |
 | 7 days of continuous records | `<check.sh watcher output on the submission day>` |
-| The dashboard is served from chain | https://1-2-449.tapekit.org/, name activated by [`0xc9d84c0c…a364d1`](https://www.oklink.com/x-layer/tx/0xc9d84c0c539fd3a5cb063f5ec9fc0059e82f5d3d564eb709f33d9cf43aa364d1); `contracts/script/check.sh deweb 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1` matches every file to the build |
-| A node answers a keyless check | `results/` and `<a HEAD response for a whitepaper block>` |
-| The network map | `data/network-map.json`, read from chain on `<date>` |
+| The dashboard is served from chain | https://1-2-449.tapekit.org/; `contracts/script/check.sh deweb 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1` matches every file on chain to the build |
+| Gris's identity: holder, nodes and key | `node scripts/check-identity.mjs 1.2.449` |
+| Release, repair and circuit messages on mainnet | `spikes/results/03-05-release-repair.json`, `spikes/results/08-messages.json` (Nov 25) |
+| A node answers a keyless check | `spikes/results/01-head.json` and `spikes/results/02-range.json` |
+| The network map | `data/network-map.json`, read from chain on Nov 23 |
+
+All 35 deployer transactions (nonces 0 to 34) are listed above, and all succeeded. I found them read-only from the chain: a binary search on the deployer's nonce, then each transaction's receipt and calldata.
+
+## Troubleshooting
+
+**"The Service Worker installed but did not take over this page" on the live site.**
+- This happens after a hard reload (Ctrl+Shift+R, or Shift with the reload button). A hard reload makes the browser bypass service workers for that one load, so the DeWEB gateway's loader cannot hand the page to the site.
+- The fix is a normal reload (F5 or Ctrl+R) once. The gateway's own message says the same.
+- My dashboard cannot reload itself in that case: on a hard reload its code never runs, because the message comes from the gateway's loader (`/.tape/boot.js`), not from Gris.
+
+**`check.sh` says "RPC error, retry".**
+- The public RPC did not answer one check twice in a row. That is not a STOP: run the same command again. The script exits with code 3 in that case, and 1 only for a real STOP.
 
 ## Secret scan
 
