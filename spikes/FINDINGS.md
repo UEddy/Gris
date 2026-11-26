@@ -310,6 +310,26 @@ How I label each claim:
 - The encryption key the console set on Gris's circuit for spike 8 is replaced in Block 4 of `docs/pc-day.md` by the droplet's key.
 - The spike developer key is revoked.
 
+## Block 4.9 on mainnet (2026-11-26): why the first subscription was not used
+
+- **What happened.** At 12:20 UTC on Nov 26 I subscribed Gris's own circuit (1.2.449) to a test file from the dashboard. The 13:00 epoch showed "0 subscribed owner(s)". `--show-subscriptions` listed 15 items, all "not-mine": the 14 spike 8 messages and my subscription.
+- **What "not-mine" means.** In `verifyNotice` (`@taperelay/client/src/inbox.mjs`), it means the notice's `to` is not the circuit the reader says it is. It is not about keys: it is checked before any key is tried.
+- **The bug was mine.**
+  - The watcher used `GRIS_CIRCUIT=1.2.449` from the env file as-is.
+  - Every notice is addressed to the full name `1.2.449.tape`.
+  - So every message failed that comparison. That is also why the spike 8 messages said "not-mine" rather than "sealed to an old key".
+- **Fixed:**
+  - the watcher normalises the name;
+  - the reader normalises it again;
+  - a regression test covers the short form.
+- **The key was not the problem.**
+  - The page reads Gris's key directly from the discovery file on chain: an `eth_call` to the SiteRegistry through the configured RPCs, with no gateway, cache or service worker in between.
+  - The file holds exactly one key entry.
+  - Both RPCs return `x25519:-IaemHmPeQHQN5EfLG0mqu4b1HORrPmOgaWl7LNTYHs`, the droplet's key from tx `0x53b7081f…cb32` (verified on Nov 26).
+  - The page now reads the key through every RPC, refuses if they disagree, and shows the key before the wallet opens.
+- **What is still open.** The 12:20 subscription can only be read by the fixed watcher. If it opens with the current key, it will be accepted as is; if not, the reason will now say "sealed to an old key, resubscribe".
+- **Why a sealed body cannot name its key.** Each key slot holds only a one-time public key and ciphertext, so a body that does not open shows nothing about the key it was sealed to.
+
 ## Phase 1b (2026-11-23): three read-only checks
 
 - No key, no wallet, no transaction. Everything below is an `eth_call`, a log read or a public HTTP request.

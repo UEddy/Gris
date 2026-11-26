@@ -8,6 +8,7 @@
 import { createClient } from '@taperelay/client';
 import { developerKeyAuth, serversOfKey } from '@taperelay/client/src/devkey.mjs';
 import { publicKeyOf } from '@taperelay/client/src/sealedbox.mjs';
+import { normalizeCircuitInput } from '@taperelay/client/src/core.mjs';
 import { SIGNED_FEATURES } from '../signed/flag.ts';
 import { openAlert, preferLongInbox, readSubscriptions, sendAlert, type InboxItem, type Subscription } from '../signed/messages.ts';
 import { pullInbox, verifyPulled } from '@taperelay/client/src/inbox.mjs';
@@ -97,9 +98,13 @@ export function relaySinkFromEnv(env: NodeJS.ProcessEnv, rpc: Rpc, log: (line: s
   const missing = ['TAPERELAY_KEY', 'GRIS_CIRCUIT', 'GRIS_BOX_SECRET'].filter((k) => !env[k]);
   if (missing.length) { log(`circuit-message alerts are off: ${missing.join(', ')} not set`); return null; }
   if (!/^[0-9a-f]{64}$/.test(env.GRIS_BOX_SECRET!)) { log('circuit-message alerts are off: GRIS_BOX_SECRET is not 64 hex characters'); return null; }
+  // Notices are addressed to the full circuit name (1.2.449.tape). The env file may say 1.2.449, so normalise it:
+  // comparing the short form with a notice's "to" made every message "not-mine" until Nov 26.
+  const gris = normalizeCircuitInput(env.GRIS_CIRCUIT!);
+  if (!gris) { log(`circuit-message alerts are off: GRIS_CIRCUIT (${env.GRIS_CIRCUIT}) is not a circuit name like 1.2.449`); return null; }
   const secretKey = Uint8Array.from(Buffer.from(env.GRIS_BOX_SECRET!, 'hex'));
   return relaySink({
-    client: createClient(), servers: serversOfKey(env.TAPERELAY_KEY), auth: developerKeyAuth(env.TAPERELAY_KEY), gris: env.GRIS_CIRCUIT!,
+    client: createClient(), servers: serversOfKey(env.TAPERELAY_KEY), auth: developerKeyAuth(env.TAPERELAY_KEY), gris,
     keyPair: { secretKey, publicKey: publicKeyOf(secretKey) }, holderOf: holderReader(rpc), recipientKeyOf: (a) => recipientKeyOf(rpc, a),
     link: env.GRIS_DASHBOARD_URL ?? '', now: () => Math.floor(Date.now() / 1000), log,
     inboxDays: async () => {

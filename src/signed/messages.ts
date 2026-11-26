@@ -9,7 +9,8 @@
 //  - Alert (Gris -> owner): the watcher signs a notice from Gris's circuit with Gris's own developer key, which lives
 //    only in the watcher's root-only env file on the droplet. The owner reads it in the TapeRelay inbox.
 import { makeNotice, sealNoticeBody, signNotice, submitNotice, pullInbox, verifyPulled, openNoticeBody } from '@taperelay/client/src/inbox.mjs';
-import { delegationSigner } from '@taperelay/client/src/core.mjs';
+import { delegationSigner, normalizeCircuitInput } from '@taperelay/client/src/core.mjs';
+import { keyString } from '@taperelay/client/src/encrypted.mjs';
 import { requireSigned } from './flag.ts';
 import type { Auth, BoxKeyPair, RelayClient } from './types.ts';
 
@@ -159,6 +160,8 @@ async function explainUnverified(item: any, reason: string, holderOf: (a: string
  */
 export async function readSubscriptions(o: { client: RelayClient; servers: string[]; auth: Auth; self: string; keyPair: BoxKeyPair; holderOf: (account: string) => Promise<string | null>; cursors?: Record<string, string | null>; enabled?: boolean }) {
   requireSigned('Reading subscriptions', o.enabled);
+  const self = normalizeCircuitInput(o.self) ?? o.self;   // notices say 1.2.449.tape; a caller may pass 1.2.449
+  const myKey = keyString(o.keyPair.publicKey);
   const pulled = await pullInbox(o.client, o.servers, o.auth, { cursors: o.cursors ?? {} });
   // Per owner: subscription parts grouped by timestamp, and the latest unsubscribe.
   const groups = new Map<string, Map<number, { of: number; parts: Map<number, Subscription> }>>();
@@ -170,12 +173,13 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
   const reject = (item: any, reason: string) => { rejected.push({ id: String(item.id), reason }); note(item, reason, false); };
   for (const item of pulled.items as any[]) {
     let v: any;
-    try { v = await verifyPulled(item, { self: o.self, holderOf: o.holderOf }); } catch (e) { reject(item, 'could not verify now (chain read failed)'); continue; }
+    try { v = await verifyPulled(item, { self, holderOf: o.holderOf }); } catch (e) { reject(item, 'could not verify now (chain read failed)'); continue; }
+    if (!v.ok && v.reason === 'not-mine') { reject(item, `not-mine: addressed to ${String(item.notice?.to)}, but this watcher is ${self}`); continue; }
     if (!v.ok) { reject(item, await explainUnverified(item, v.reason, o.holderOf)); continue; }
     const opened = openNoticeBody(v, o.keyPair);
     let msg: any = null;
     try { msg = opened?.text ? JSON.parse(opened.text) : null; } catch { msg = null; }
-    if (!opened) { reject(item, 'sealed to a different key than Gris\'s current one (for example an old key), so it cannot be opened'); continue; }
+    if (!opened) { reject(item, `sealed to an old key, resubscribe: it does not open with Gris's current key ${myKey}. A sealed body names no key in the clear, so the old key cannot be shown`); continue; }
     if (msg?.type === ALERT) { note(item, 'a Gris alert, not a subscription', false); continue; }
     if (!msg || msg.owner !== v.from) { reject(item, msg ? `names owner ${String(msg.owner)} but was sent by ${v.from}` : 'opens, but is not a Gris message'); continue; }
     if (msg.type === UNSUBSCRIBE) { unsub.set(v.from, Math.max(unsub.get(v.from) ?? -1, v.createdAt)); note(item, 'unsubscribe', true); continue; }

@@ -365,5 +365,22 @@ test('a message sealed to an old key is reported as such, not silently dropped',
   await subscribe({ client: relay, servers: S, auth: owner.auth(), owner: GRIS, gris: GRIS, files: [{ label: 'x', root: objects[0], objects }], seal: { recipientKey: oldKey.publicKey, ownKey: boxKeys() }, now: NOW, ...ON });
   const grisAuth = (await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['inbox'], now: NOW, ...ON })).auth();
   const r = await readSubscriptions({ client: relay, servers: S, auth: grisAuth, self: GRIS, keyPair: newKey, holderOf, ...ON });
-  assert.match(r.rejected[0].reason, /sealed to a different key/);
+  assert.match(r.rejected[0].reason, /sealed to an old key, resubscribe: it does not open with Gris's current key x25519:/);
+});
+
+test('regression (Nov 26): the watcher is given its circuit as 1.2.900 (short form) and still accepts notices addressed to 1.2.900.tape', async () => {
+  const relay = new MockRelay();
+  const objects = fileOn(relay, S);
+  const grisBox = boxKeys();
+  const owner = await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: SCOPES.subscribe, now: NOW, ...ON });
+  // The page passes the short name from config.json ("grisCircuit": "1.2.449" on mainnet); makeNotice writes the full name.
+  await subscribe({ client: relay, servers: S, auth: owner.auth(), owner: GRIS, gris: '1.2.900', files: [{ label: 'gris-test.txt', root: objects[0], objects }], seal: { recipientKey: grisBox.publicKey, ownKey: boxKeys() }, now: NOW, ...ON });
+  assert.equal(relay.inboxes.get(GRIS)!.length, 1);
+  const grisAuth = (await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['inbox'], now: NOW, ...ON })).auth();
+  const r = await readSubscriptions({ client: relay, servers: S, auth: grisAuth, self: '1.2.900', keyPair: grisBox, holderOf, ...ON });
+  assert.deepEqual(r.rejected, []);
+  assert.deepEqual(r.subscribers.map((x) => x.owner), [GRIS]);
+  // A notice for some other circuit says so plainly, with both names.
+  const other = await readSubscriptions({ client: relay, servers: S, auth: grisAuth, self: '1.2.901', keyPair: grisBox, holderOf, ...ON });
+  assert.equal(other.rejected[0].reason, 'not-mine: addressed to 1.2.900.tape, but this watcher is 1.2.901.tape');
 });

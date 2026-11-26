@@ -423,7 +423,7 @@ document.addEventListener('click', (e) => {
   const a = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
   if (a === 'example') { location.hash = '#/check'; void runCheck(S.cfg.example); }
   if (a === 'recount') void recount();
-  if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, gris: S.cfg.grisCircuit, short, esc }));
+  if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, rpcUrls: S.cfg.rpc, gris: S.cfg.grisCircuit, short, esc }));
 });
 document.addEventListener('submit', (e) => {
   const f = e.target as HTMLFormElement;

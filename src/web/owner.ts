@@ -14,6 +14,8 @@ import { assertHolder, startOwnerSession, SCOPES, type OwnerSession } from '../s
 import { ownerListing, repairFile, describeRepair } from '../signed/owner.ts';
 import { subscribe } from '../signed/messages.ts';
 import { circuitIdentity, recipientKeyOf } from '../signed/identity.ts';
+import { httpRpc } from '../engine/chain.ts';
+import { keyString } from '@taperelay/client/src/encrypted.mjs';
 
 type Eth = { request(a: { method: string; params?: unknown[] }): Promise<any> };
 
@@ -47,26 +49,42 @@ export async function repairFromCheck(report: FileReport, rpc: Rpc, short: (serv
   });
 }
 
+/**
+ * Gris's live message key, read straight from its discovery file on chain (an eth_call to the SiteRegistry, not the
+ * gateway, a cache or the service worker), through every configured RPC. If they disagree, nothing is sealed.
+ */
+export async function liveGrisKey(rpcUrls: string[], gris: string): Promise<{ key: Uint8Array; text: string; agreed: number }> {
+  const seen: Array<{ key: Uint8Array; text: string }> = [];
+  for (const url of rpcUrls) {
+    try { const key = await recipientKeyOf(httpRpc(url), gris); seen.push({ key, text: keyString(key) }); } catch { /* this RPC did not answer: use the others */ }
+  }
+  if (!seen.length) throw Object.assign(new Error(`Could not read Gris's message key from X Layer. Nothing was signed or sent; try again.`), { code: 'no-key' });
+  if (new Set(seen.map((x) => x.text)).size > 1) throw Object.assign(new Error(`The RPCs disagree about Gris's message key (${[...new Set(seen.map((x) => x.text))].join(' vs ')}). Nothing was signed or sent; try again in a minute.`), { code: 'key-disagree' });
+  return { ...seen[0], agreed: seen.length };
+}
+
 /** One signature: tell Gris (as a sealed circuit message) to watch this file and alert the owner's app. */
-export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: string): Promise<string> {
-  const recipientKey = await recipientKeyOf(rpc, gris);
+export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: string, rpcUrls: string[], show: (line: string) => void = () => {}): Promise<string> {
+  const live = await liveGrisKey(rpcUrls, gris);
+  const recipientKey = live.key;
+  show(`Sealing to Gris's message key ${live.text}, read from X Layer just now (${live.agreed} RPC${live.agreed === 1 ? '' : 's'} agree). Waiting for your wallet...`);
   const secretKey = crypto.getRandomValues(new Uint8Array(32));   // only so this page could reopen what it sent; never stored
   return withSession(report, rpc, SCOPES.subscribe, async (s) => {
     const files = [{ label: report.file.name ?? `file ${report.file.id.slice(0, 8)}`, root: report.file.id, objects: objectsOf(report) }];
     await subscribe({ client: createClient(), servers: report.file.servers, auth: s.auth(), owner: s.account, gris, files, seal: { recipientKey, ownKey: { secretKey, publicKey: publicKeyOf(secretKey) } }, now: Math.floor(Date.now() / 1000) });
     secretKey.fill(0);
-    return `Subscribed. Gris will message ${s.account.replace(/\.tape$/, '')} when ${files[0].label} loses a copy or a node it uses is in trouble.`;
+    return `Subscribed, sealed to Gris's key ${live.text}. Gris will message ${s.account.replace(/\.tape$/, '')} when ${files[0].label} loses a copy or a node it uses is in trouble.`;
   });
 }
 
 /** The button handler. Writes plain lines under the button that was pressed. */
-export async function signedAction(a: 'repair' | 'subscribe', c: { report: FileReport | null; rpc: Rpc; gris?: string | null; short: (h: string) => string; esc: (s: unknown) => string }) {
+export async function signedAction(a: 'repair' | 'subscribe', c: { report: FileReport | null; rpc: Rpc; rpcUrls: string[]; gris?: string | null; short: (h: string) => string; esc: (s: unknown) => string }) {
   const out = document.querySelector(`[data-out="${a}"]`) as HTMLElement | null;
   const say = (lines: string[]) => { if (out) out.innerHTML = lines.map((l) => `<p>${c.esc(l)}</p>`).join(''); };
   if (!c.report) { say(['Check a share link first.']); return; }
   try {
     say(['Waiting for your wallet...']);
     if (a === 'repair') say(await repairFromCheck(c.report, c.rpc, (s) => c.short(s.split(':')[0])));
-    else if (c.gris) say([await subscribeFromCheck(c.report, c.rpc, c.gris)]);
+    else if (c.gris) say([await subscribeFromCheck(c.report, c.rpc, c.gris, c.rpcUrls, (l) => say([l]))]);
   } catch (e) { say([`Stopped: ${(e as Error).message}`]); }
 }
