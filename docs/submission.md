@@ -39,7 +39,7 @@ Each rule starts a countdown, and nothing tells the owner. Losing the last copy 
 **The product**
 
 1. **Check a link.** Anyone can paste a share link and see, in about 15 seconds, whether every block is on every node it should be on, at the right size, with bytes that hash to their names. No wallet: the file key never leaves the page.
-2. **See what will be deleted, and when.** The owner signs one short session in their wallet. Gris lists which blocks each node still records under the app. That signed listing is the only way to see a dropped record, because a node keeps serving released bytes until it deletes them (I verified this on mainnet). Gris shows each deletion rule's countdown. The same check runs on a schedule in the owner's own CI with the Gris Action.
+2. **See what will be deleted, and when.** The owner clicks "Check records with my signature" and signs one short session in their wallet. Gris lists which blocks each node still records under the app, and the coverage map marks any block that is still served but no longer recorded. That signed listing is the only way to see a dropped record, because a node keeps serving released bytes until it deletes them (I verified this on mainnet). Gris shows each deletion rule's countdown. The same check runs on a schedule in the owner's own CI with the Gris Action.
 3. **Repair with one signature.** Repair claims a block back where the node still holds it, copies it from a healthy node where not, and lists again. On mainnet it restored 5 of 5 records. No fee and no transaction: the proof is the nodes' own answers.
 4. **Alerts in the owner's own app.** An owner subscribes with one signature: a sealed TapeRelay circuit message naming the files by hash, never by key. The watcher checks those files every hour and sends any alert as a sealed circuit message from Gris's circuit.
 5. **A grade for every node, on chain.** Every hour, the watcher sends five check bits per node to a scorecard contract on X Layer:
@@ -113,7 +113,8 @@ All of it was built during the event:
   - release is per node;
   - released bytes stay readable;
   - repair restores the records;
-  - circuit messages up to about 2,800 bytes are delivered and opened (14 of 14).
+  - circuit messages up to about 2,800 bytes are delivered and opened (14 of 14);
+  - a real subscription and a test alert, end to end, on Nov 26.
 - **Not verified:**
   - whether a circuit message reaches every node a recipient lists, or only one;
   - repair by upload after a node has deleted the bytes, which only becomes possible about 37 days after a release.
