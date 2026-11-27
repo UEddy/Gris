@@ -143,7 +143,7 @@ All of it was built during the event:
 >
 > Try it, no wallet: https://1-2-449.tapekit.org/
 
-I attach the launch film to the post (`video/launch`, 46 s, made to work muted): the 16:9 render, or the 4:5 render for the mobile feed, with `gris-poster-1600x900.png` as the poster. Replies get the 6-second loop. The demo video goes in the form.
+I attach the launch film to the post (`video/launch`, 46 s, made to work muted): the 16:9 render, with `gris-poster-1600x900.png` as the poster. Replies get the 6-second loop. The demo video goes in the form.
 
 ## Before I submit
 

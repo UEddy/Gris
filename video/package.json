@@ -6,7 +6,7 @@
     "capture": "node capture.cjs",
     "studio": "remotion studio",
     "render": "remotion render src/index.ts GrisDemo out/gris-demo.mp4",
-    "preview": "remotion render src/index.ts GrisDemo out/gris-preview.mp4 --frames=0-899 --scale=0.5"
+    "preview": "remotion render src/index.ts GrisDemo out/gris-preview.mp4 --scale=0.5"
   },
   "dependencies": {
     "@remotion/cli": "4.0.546",

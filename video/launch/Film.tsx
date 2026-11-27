@@ -4,7 +4,7 @@
 //  - the nodes' own deletion rule from /v1/info (public/capture/rules.json);
 //  - the 25-app network map (data/network-map.json);
 //  - the scorecard read from X Layer right before rendering (scripts/launch-data.mjs -> public/launch/data.json).
-// Two layouts from one timeline: 16:9 (1920x1080) and 4:5 (1080x1350).
+// One format: 16:9 (1920x1080).
 import React from 'react';
 import { AbsoluteFill, Audio, Easing, Img, Sequence, cancelRender, continueRender, delayRender, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import data from '../public/launch/data.json';
@@ -71,15 +71,14 @@ const RUN = {
 
 function useLayout() {
   const { width, height } = useVideoConfig();
-  const portrait = height > width;
   return {
-    portrait, width, height,
-    pad: portrait ? 84 : 150,
-    h1: portrait ? 92 : 118,
-    h2: portrait ? 60 : 72,
-    body: portrait ? 34 : 34,
-    mono: portrait ? 25 : 26,
-    cell: portrait ? 74 : 78,
+    width, height,
+    pad: 150,
+    h1: 118,
+    h2: 72,
+    body: 34,
+    mono: 26,
+    cell: 78,
   };
 }
 
@@ -196,7 +195,7 @@ const Hook: React.FC = () => {
   const L = useLayout();
   return (
     <Camera dur={3.6} from={1.02} to={1.08}>
-      <AbsoluteFill style={{ padding: L.pad, paddingBottom: L.pad + (L.portrait ? 60 : 110), flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: L.portrait ? 110 : 60 }}>
+      <AbsoluteFill style={{ padding: L.pad, paddingBottom: L.pad + (110), flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 60}}>
         <div>
           <In at={0.1}><Headline>Your file is still online.</Headline></In>
           <In at={1.5} style={{ marginTop: 18 }}><Headline color={AMBER}>It's already being deleted.</Headline></In>
@@ -221,13 +220,13 @@ const Clock: React.FC = () => {
       <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center' }}>
         <div style={{ filter: `blur(${back * 12}px)`, opacity: 1 - back * 0.93 }}>
           <In at={0.1}><Headline size={L.h2} color={INK2}>Storage nodes delete on a clock.</Headline></In>
-          <In at={1.0} style={{ marginTop: L.portrait ? 40 : 30, display: 'flex', alignItems: 'baseline', gap: 28 }}>
-            <div style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: L.portrait ? 300 : 340, letterSpacing: '-0.07em', lineHeight: 0.9, color: INK }}>{DAYS}</div>
-            <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: L.portrait ? 84 : 96, letterSpacing: '-0.04em', color: INK }}>days</div>
+          <In at={1.0} style={{ marginTop: 30, display: 'flex', alignItems: 'baseline', gap: 28 }}>
+            <div style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 340, letterSpacing: '-0.07em', lineHeight: 0.9, color: INK }}>{DAYS}</div>
+            <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 96, letterSpacing: '-0.04em', color: INK }}>days</div>
           </In>
-          <In at={1.4} style={{ marginTop: 34, display: 'flex', gap: L.portrait ? 8 : 12 }}>
+          <In at={1.4} style={{ marginTop: 34, display: 'flex', gap: 12}}>
             {Array.from({ length: ticks }, (_, i) => (
-              <div key={i} style={{ width: L.portrait ? 22 : 34, height: L.portrait ? 10 : 12, borderRadius: 3, background: i < ticks - drained ? CELL_LO : AMBER, opacity: i < ticks - drained ? 1 : 0.9 }} />
+              <div key={i} style={{ width: 34, height: 12, borderRadius: 3, background: i < ticks - drained ? CELL_LO : AMBER, opacity: i < ticks - drained ? 1 : 0.9 }} />
             ))}
           </In>
           <In at={2.0} style={{ marginTop: 26, maxWidth: 1200 }}>
@@ -236,7 +235,7 @@ const Clock: React.FC = () => {
         </div>
       </AbsoluteFill>
       <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center', alignItems: 'flex-start' }}>
-        <In at={4.6}><Headline size={L.portrait ? 120 : 150}>Nobody is told.</Headline></In>
+        <In at={4.6}><Headline size={150}>Nobody is told.</Headline></In>
       </AbsoluteFill>
     </Camera>
   );
@@ -248,7 +247,7 @@ const Sees: React.FC = () => {
   const L = useLayout();
   const alertIn = spring({ frame: f - s(5.6), fps, config: { damping: 18, stiffness: 90, mass: 0.9 } });
   const pull = interpolate(f, [s(5.4), s(6.0)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const tw = L.portrait ? 920 : 1150;
+  const tw = 1150;
   return (
     <AbsoluteFill>
       <Plate src="capture/nov27/04-gap-records.jpg" dur={10} blur={10} opacity={0.18} toX={-90} />
@@ -260,10 +259,10 @@ const Sees: React.FC = () => {
             <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: L.body, color: INK }}>Check records with my signature</span>
           </In>
           <In at={1.5} style={{ marginTop: 14 }}><Mono>The owner signs once. Gris reads what each node still records.</Mono></In>
-          <div style={{ marginTop: 40, display: 'flex', flexDirection: 'column', gap: 18, maxWidth: L.portrait ? 900 : 1500 }}>
+          <div style={{ marginTop: 40, display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 1500}}>
             {RUN.lines.map((l, i) => (
               <In key={l.node} at={2.3 + i * 0.5}>
-                <div style={{ fontFamily: SANS, fontSize: l.warn ? (L.portrait ? 38 : 42) : L.body, fontWeight: l.warn ? 600 : 450, lineHeight: 1.3, color: l.warn ? AMBER : INK2, letterSpacing: '-0.01em' }}>{l.text}</div>
+                <div style={{ fontFamily: SANS, fontSize: l.warn ? (42) : L.body, fontWeight: l.warn ? 600 : 450, lineHeight: 1.3, color: l.warn ? AMBER : INK2, letterSpacing: '-0.01em' }}>{l.text}</div>
               </In>
             ))}
           </div>
@@ -285,15 +284,15 @@ const Repair: React.FC = () => {
   const fade = interpolate(f, [s(4.0), s(4.5)], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
     <Camera dur={7} from={1.03} to={1.08}>
-      <AbsoluteFill style={{ padding: L.pad, flexDirection: L.portrait ? 'column' : 'row', justifyContent: L.portrait ? 'center' : 'space-between', alignItems: L.portrait ? 'flex-start' : 'center', gap: L.portrait ? 90 : 60 }}>
-        <div style={{ opacity: fade, maxWidth: L.portrait ? undefined : 820 }}>
+      <AbsoluteFill style={{ padding: L.pad, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 60}}>
+        <div style={{ opacity: fade, maxWidth: 820}}>
           <In at={0.1}><Headline>One signature.</Headline></In>
           {RUN.repaired.map((t, i) => <In key={t} at={2.0 + i * 0.7} style={{ marginTop: i ? 10 : 34 }}><div style={{ fontFamily: SANS, fontSize: L.body, color: i ? INK2 : GREEN, fontWeight: i ? 450 : 600 }}>{t}</div></In>)}
         </div>
         <div style={{ opacity: fade }}><Coverage amberAt={[-1, -1, -1]} greenAt={[1.2, 1.4, 1.6]} labelWarn={-1} labelOk={1.9} /></div>
       </AbsoluteFill>
       <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
-        <In at={4.3}><div style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: L.portrait ? 260 : 300, letterSpacing: '-0.07em', color: INK }}>Alive.</div></In>
+        <In at={4.3}><div style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 300, letterSpacing: '-0.07em', color: INK }}>Alive.</div></In>
       </AbsoluteFill>
     </Camera>
   );
@@ -306,15 +305,15 @@ const Scale: React.FC = () => {
   const nodes = ['relay1', 'relay2', 'relay3', 'relay4', 'relay5'];
   const single = new Set(D.network.single.map((a) => a.circuit));
   const hi = interpolate(f, [s(2.6), s(3.0)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const c = L.portrait ? 26 : 44, g = L.portrait ? 6 : 12;
+  const c = 44, g = 12;
   const names = D.network.single.map((a) => a.title ? `${a.title}  ${a.circuit}` : a.circuit);
   return (
     <AbsoluteFill>
       <Plate src="launch/ui-network.png" dur={7} opacity={0.16} toX={-120} />
-      <Camera dur={7} from={1} to={1.05} drift={L.portrait ? 0 : -30}>
+      <Camera dur={7} from={1} to={1.05} drift={-30}>
         <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center' }}>
           <In at={0.1}><Headline size={L.h2}><span>{D.network.apps} apps</span> <span style={{ color: INK2 }}>keep their files on TapeRelay.</span></Headline></In>
-          <div style={{ marginTop: L.portrait ? 50 : 56, display: 'flex', gap: L.portrait ? 18 : 22 }}>
+          <div style={{ marginTop: 56, display: 'flex', gap: 22}}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: g }}>{nodes.map((n) => <Mono key={n} style={{ height: c, lineHeight: `${c}px` }}>{n}</Mono>)}</div>
             <div style={{ display: 'flex', gap: g }}>
               {apps.map((a, i) => {
@@ -331,7 +330,7 @@ const Scale: React.FC = () => {
               })}
             </div>
           </div>
-          <In at={2.7} style={{ marginTop: L.portrait ? 50 : 54 }}><Headline size={L.h2} color={AMBER}>{D.network.single.length} of them live on one node.</Headline></In>
+          <In at={2.7} style={{ marginTop: 54}}><Headline size={L.h2} color={AMBER}>{D.network.single.length} of them live on one node.</Headline></In>
           <In at={3.5} style={{ marginTop: 18 }}><Mono color={INK2}>{names.join('  ·  ')}  ·  {D.network.single[0]?.nodes[0]} only</Mono></In>
         </AbsoluteFill>
       </Camera>
@@ -344,10 +343,10 @@ const Proof: React.FC = () => {
   const L = useLayout();
   const rows = ['relay1', 'relay2', 'relay3', 'relay4', 'relay5'] as const;
   const span = D.span;
-  const avail = (L.portrait ? 1080 : 1920) - L.pad * 2 - (L.portrait ? 110 : 140);
-  const gap = L.portrait ? 3 : 4;
+  const avail = (1920) - L.pad * 2 - (140);
+  const gap = 4;
   const cw = Math.max(4, Math.floor((avail - gap * (span - 1)) / span));
-  const ch = L.portrait ? 26 : 30;
+  const ch = 30;
   const written = interpolate(f, [s(0.6), s(2.6)], [0, span], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic) });
   const back = interpolate(f, [s(3.4), s(3.9)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const color = (v: number) => (v === 0 ? CELL : v === 1 ? AMBER : v === 2 ? '#ec5b56' : CELL_OFF);
@@ -359,10 +358,10 @@ const Proof: React.FC = () => {
           <div style={{ filter: `blur(${back * 12}px)`, opacity: 1 - back * 0.92 }}>
             <In at={0.1}><Headline size={L.h2}>Graded on chain.</Headline></In>
             <In at={0.7} style={{ marginTop: 10 }}><Headline size={L.h2} color={INK2}>By a circuit taped out on TapeOut, on X Layer.</Headline></In>
-            <div style={{ marginTop: 44, display: 'flex', flexDirection: 'column', gap: L.portrait ? 10 : 12 }}>
+            <div style={{ marginTop: 44, display: 'flex', flexDirection: 'column', gap: 12}}>
               {rows.map((r) => (
                 <div key={r} style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-                  <Mono style={{ width: L.portrait ? 92 : 122 }}>{r}</Mono>
+                  <Mono style={{ width: 122}}>{r}</Mono>
                   <div style={{ display: 'flex', gap }}>
                     {D.verdicts[r].map((v, i) => <div key={i} style={{ width: cw, height: ch, borderRadius: 2, background: i < written ? color(v) : CELL_OFF }} />)}
                   </div>
@@ -373,8 +372,8 @@ const Proof: React.FC = () => {
           </div>
         </AbsoluteFill>
         <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center' }}>
-          <In at={3.6}><Headline size={L.portrait ? 116 : 140}>{D.records} hourly records.</Headline></In>
-          <In at={4.6} style={{ marginTop: 14 }}><Headline size={L.portrait ? 116 : 140} color={D.missed ? AMBER : INK2}>{D.missed ? `${D.missed} missed.` : 'None missed.'}</Headline></In>
+          <In at={3.6}><Headline size={140}>{D.records} hourly records.</Headline></In>
+          <In at={4.6} style={{ marginTop: 14 }}><Headline size={140} color={D.missed ? AMBER : INK2}>{D.missed ? `${D.missed} missed.` : 'None missed.'}</Headline></In>
           <In at={5.4} style={{ marginTop: 34 }}><Mono>Read from X Layer at {D.readAt.slice(0, 16).replace('T', ' ')} UTC · {D.healthy} of 5 nodes healthy now</Mono></In>
         </AbsoluteFill>
       </Camera>
@@ -388,10 +387,10 @@ const End: React.FC = () => {
   const black = f >= s(2.7);   // the cut to black: no fade
   if (black) return <AbsoluteFill style={{ background: '#000' }} />;
   return (
-    <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center', alignItems: L.portrait ? 'flex-start' : 'flex-start' }}>
-      <In at={0} rise={0}><div style={{ display: 'flex', alignItems: 'center', gap: 30 }}><Logo size={L.portrait ? 120 : 140} /><Headline size={L.portrait ? 150 : 170}>Gris.</Headline></div></In>
+    <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center', alignItems: 'flex-start'}}>
+      <In at={0} rise={0}><div style={{ display: 'flex', alignItems: 'center', gap: 30 }}><Logo size={140} /><Headline size={170}>Gris.</Headline></div></In>
       <In at={0.45} style={{ marginTop: 26 }}><Headline size={L.h2} color={INK2}>The availability layer for decentralized storage.</Headline></In>
-      <In at={1.3} style={{ marginTop: 44 }}><div style={{ fontFamily: MONO, fontSize: L.portrait ? 40 : 44, color: INK, letterSpacing: '0.01em' }}>1-2-449.tapekit.org</div></In>
+      <In at={1.3} style={{ marginTop: 44 }}><div style={{ fontFamily: MONO, fontSize: 44, color: INK, letterSpacing: '0.01em' }}>1-2-449.tapekit.org</div></In>
     </AbsoluteFill>
   );
 };
@@ -421,8 +420,8 @@ export const Loop: React.FC = () => {
   const words = f < s(2.9) ? 0 : 1;
   return (
     <AbsoluteFill style={{ background: BG }}>
-      <AbsoluteFill style={{ padding: L.pad, flexDirection: L.portrait ? 'column' : 'row', justifyContent: L.portrait ? 'center' : 'space-between', alignItems: L.portrait ? 'flex-start' : 'center', gap: 60 }}>
-        <div style={{ width: L.portrait ? '100%' : 820, minHeight: L.portrait ? 2 * L.h1 + 20 : undefined, opacity: 1 - settle }}>
+      <AbsoluteFill style={{ padding: L.pad, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 60 }}>
+        <div style={{ width: 820, minHeight: undefined, opacity: 1 - settle }}>
           {words === 0
             ? <In at={0.3}><Headline color={AMBER}>Still online. Already being deleted.</Headline></In>
             : <In at={2.9}><Headline>One signature.</Headline></In>}

@@ -16,11 +16,10 @@ There is no stock footage, and no number is typed in by hand:
 
 | Output | Size | Use |
 |---|---|---|
-| `gris-launch-16x9.mp4` | 1920x1080, 30 fps, 46 s | X, desktop |
-| `gris-launch-4x5.mp4` | 1080x1350, 30 fps, 46 s | X mobile feed |
+| `gris-launch-16x9.mp4` | 1920x1080, 30 fps, 46 s | the post |
 | `gris-loop-6s.mp4` | 1920x1080, 30 fps, 6 s | replies; the last frame matches the first |
 | `gris-poster-1600x900.png` | 1600x900 | the post's poster frame |
-| `*-half.mp4` | half size | previews |
+| `gris-launch-16x9-half.mp4` | 960x540 | preview |
 
 Encoding follows X's media best practices on docs.x.com:
 - H.264 High profile, yuv420p, progressive;
@@ -30,7 +29,7 @@ Encoding follows X's media best practices on docs.x.com:
 
 A 46-second file is far under X's size limits (8 GB, or 16 GB with Premium). Two notes from the same docs:
 - X plays 1080p only for subscribed accounts; others get 720p.
-- The API docs list a maximum of 1280x1024. The 4:5 file is 1080x1350, so if an upload through the API refuses it, I post it from the X app instead.
+- The API docs list a maximum of 1280x1024 for uploads through the API. I post from the X app, which takes 1920x1080.
 
 ## Render
 
