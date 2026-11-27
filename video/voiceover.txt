@@ -8,7 +8,7 @@ You don't have to own a file to check it. Paste any share link. No wallet, no si
 
 Agents can ask, too. Gris has a read-only MCP server.
 
-Then I looked at the whole network. Twenty-five TapeRelay apps. Most spread their files across two or three nodes. Two of them keep it all on relay1. If relay1 goes down, those two lose their files. One more node would fix that. Builders like these two are who I made Gris for, along with their agents.
+Then I looked at the whole network. Twenty-five TapeRelay apps. Most spread their files across two or three nodes. Two of them keep it all on relay1. If relay1 goes down, those two go dark. One more node would fix that. Builders like these two are who I made Gris for, along with their agents.
 
 And the nodes get a grade, around the clock. Not from me. From a circuit taped out on TapeOut, on X Layer. Gris sends five simple checks, and the circuit makes the call. Healthy, degraded, or down. Anyone can rerun it and get the same answer.
 

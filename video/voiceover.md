@@ -45,7 +45,7 @@ On screen: an agent asks Gris through MCP whether the link is alive: the real re
 ## 05-network (1:20 to 1:44)
 On screen: the network, the two single-node apps, "what if relay1 goes down", then back to the two apps (live).
 
-> Then I looked at the whole network. Twenty-five TapeRelay apps. Most spread their files across two or three nodes. Two of them keep it all on relay1. If relay1 goes down, those two lose their files. One more node would fix that. Builders like these two are who I made Gris for, along with their agents.
+> Then I looked at the whole network. Twenty-five TapeRelay apps. Most spread their files across two or three nodes. Two of them keep it all on relay1. If relay1 goes down, those two go dark. One more node would fix that. Builders like these two are who I made Gris for, along with their agents.
 
 ## 06-scorecard (1:44 to 2:03)
 On screen: the mainnet scorecard and the circuit grade (live).

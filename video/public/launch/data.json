@@ -1,0 +1,572 @@
+{
+  "readAt": "2026-11-27T15:03:05.809Z",
+  "scorecard": "0xD99BBb647770e78AD7139F005c6900afB5fbdc02",
+  "verdictCircuitId": 1,
+  "verdictCircuits": "0x06ba166258a89a26801c57193c4c3bb21bbeacdb",
+  "watcher": "0x8781a2b6ed3efbfa325eda07e2505db0c4a22405",
+  "firstEpoch": 498774,
+  "lastEpoch": 498831,
+  "firstAt": "2026-11-25T06:00:00.000Z",
+  "records": 58,
+  "span": 58,
+  "missed": 0,
+  "latest": {
+    "relay1": "healthy",
+    "relay2": "healthy",
+    "relay3": "healthy",
+    "relay4": "healthy",
+    "relay5": "healthy"
+  },
+  "healthy": 5,
+  "verdicts": {
+    "relay1": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "relay2": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "relay3": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "relay4": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "relay5": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "network": {
+    "at": "2026-11-23T06:38:06.832Z",
+    "apps": 25,
+    "single": [
+      {
+        "circuit": "1388.2.265",
+        "title": "聊天 - TapeRelay",
+        "nodes": [
+          "relay1"
+        ]
+      },
+      {
+        "circuit": "1398.2.265",
+        "title": null,
+        "nodes": [
+          "relay1"
+        ]
+      }
+    ],
+    "list": [
+      {
+        "circuit": "1.2.0",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay5"
+        ]
+      },
+      {
+        "circuit": "105.2.0",
+        "title": "X Layer 可核对浏览器",
+        "nodes": [
+          "relay3",
+          "relay5"
+        ]
+      },
+      {
+        "circuit": "1.2.2",
+        "title": "星空守卫 · 太空塔防射击",
+        "nodes": [
+          "relay2",
+          "relay5"
+        ]
+      },
+      {
+        "circuit": "1.2.168",
+        "title": "刷视频 · tapeout.space",
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay3"
+        ]
+      },
+      {
+        "circuit": "1.2.179",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay4"
+        ]
+      },
+      {
+        "circuit": "1.2.245",
+        "title": "TapeID · X Layer",
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay3",
+          "relay4",
+          "relay5"
+        ]
+      },
+      {
+        "circuit": "152.2.265",
+        "title": "交易！然后退休！",
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay4"
+        ]
+      },
+      {
+        "circuit": "1388.2.265",
+        "title": "聊天 - TapeRelay",
+        "nodes": [
+          "relay1"
+        ]
+      },
+      {
+        "circuit": "1389.2.265",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay3",
+          "relay5"
+        ]
+      },
+      {
+        "circuit": "1390.2.265",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay4"
+        ]
+      },
+      {
+        "circuit": "1392.2.265",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay5"
+        ]
+      },
+      {
+        "circuit": "1393.2.265",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay4",
+          "relay5"
+        ]
+      },
+      {
+        "circuit": "1394.2.265",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay3",
+          "relay4"
+        ]
+      },
+      {
+        "circuit": "1395.2.265",
+        "title": null,
+        "nodes": [
+          "relay2",
+          "relay3",
+          "relay4"
+        ]
+      },
+      {
+        "circuit": "1396.2.265",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay3"
+        ]
+      },
+      {
+        "circuit": "1397.2.265",
+        "title": null,
+        "nodes": [
+          "relay2",
+          "relay3",
+          "relay4"
+        ]
+      },
+      {
+        "circuit": "1398.2.265",
+        "title": null,
+        "nodes": [
+          "relay1"
+        ]
+      },
+      {
+        "circuit": "1399.2.265",
+        "title": null,
+        "nodes": [
+          "relay2",
+          "relay3",
+          "relay5"
+        ]
+      },
+      {
+        "circuit": "1400.2.265",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay3"
+        ]
+      },
+      {
+        "circuit": "43.2.287",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay3",
+          "relay4",
+          "relay5"
+        ]
+      },
+      {
+        "circuit": "303.2.323",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay3",
+          "relay4",
+          "relay5"
+        ]
+      },
+      {
+        "circuit": "1.2.333",
+        "title": "TapeDeck 配置",
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay3",
+          "relay4",
+          "relay5"
+        ]
+      },
+      {
+        "circuit": "1.2.420",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay3"
+        ]
+      },
+      {
+        "circuit": "2.2.420",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay3"
+        ]
+      },
+      {
+        "circuit": "1.2.429",
+        "title": null,
+        "nodes": [
+          "relay1",
+          "relay2",
+          "relay3"
+        ]
+      }
+    ]
+  }
+}

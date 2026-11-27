@@ -42,3 +42,11 @@ No rendering until mainnet is live. Then one final pass, with these rules.
 
 - The voiceover in `voiceover.md` needs retiming to the new cut.
 - Every scene label still says which data is live and which is example data.
+
+## The launch film (video/launch)
+
+- The film's numbers come from the chain at render time (`scripts/launch-data.mjs`): the record count, "None missed" (or the real number missed), "5 of 5 healthy now". I never type a count by hand. If I add the optional voice, its count matches the render.
+- "It's already being deleted" and the 30-day countdown describe the countdown after a dropped record: bytes no longer recorded are deleted after `afterLastReferenceDays` (30) on relay1 to relay5. The film shows the rule's source on screen.
+- The amber cells, the alert and the repair are the Nov 27 run of gris-test.txt. The film labels it "X Layer mainnet, Nov 27".
+- The film does not mention paid watching. If a version ever does, it says "planned".
+
