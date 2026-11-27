@@ -36,7 +36,7 @@ Theme: the switch in the top right. I check each screen in dark and in light.
 | 2.2 | No long gaps | The same output and the Nodes page: gaps are few and short. Each one has a line in the watcher's log saying why. | ☐ pass ☐ fail |
 | 2.3 | Telegram self-alerts | The 09:00 Lagos summary arrived every day since the watcher went live. Its numbers match `check.sh watcher`. | ☐ pass ☐ fail |
 | 2.4 | Watcher health | On the droplet: `curl -s http://127.0.0.1:8787/health` says `"ok":true`, `"telegram":"on"` and `"circuitMessages":"on"`, and `systemctl is-enabled gris-watcher` says enabled. The startup log has no "WARNING: Telegram alerts are OFF" line. | ☐ pass ☐ fail |
-| 2.4b | Dead-watcher check | GitHub, Actions, "dead-watcher check": every run that GitHub did schedule is green and says "Alive" (GitHub runs free-tier schedules far less often than hourly, so the count of runs is not the test). A manual run today is green. | ☐ pass ☐ fail |
+| 2.4b | Dead-watcher check | GitHub, Actions, "dead-watcher check": every run that GitHub did schedule is green and says "Alive" (GitHub runs the schedule far less often in practice than hourly, so the count of runs is not the test). A manual run today is green. | ☐ pass ☐ fail |
 | 2.5 | Watcher gas | The balance is above 0.002 OKB and covers the days to the deadline. | ☐ pass ☐ fail |
 | 2.6 | Gris's identity | `node scripts/check-identity.mjs <Gris circuit>` says `ok`: the holder is the deployer, the 3 nodes, and the encryption key. | ☐ pass ☐ fail |
 

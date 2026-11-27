@@ -16,12 +16,19 @@ export type ListingReport = Record<Server, { missing: string[] | null; code?: st
 /** The owner's listing as the engine's RecordSource (src/engine/listing.ts), for the coverage map. */
 export function ownerRecordSource(client: RelayClient, auth: Auth, opts: { enabled?: boolean } = {}): RecordSource {
   requireSigned('The owner listing', opts.enabled);
+  assertStoreClient(client);
   return signedRecordSource(client, auth);
 }
 
 /** Which of `objects` each node is missing under the owner's circuit. A node that cannot answer gives missing: null. */
+/** The signed listing needs the TapeStore client (createStoreClient): the plain TapeRelay client has no list(). */
+export function assertStoreClient(client: unknown): void {
+  if (typeof (client as { list?: unknown })?.list !== 'function') throw Object.assign(new Error('This client cannot list records: use createStoreClient() from @tapestore/client, not createClient().'), { code: 'no-list' });
+}
+
 export async function ownerListing(client: RelayClient, auth: Auth, servers: Server[], objects: string[], opts: { enabled?: boolean } = {}): Promise<ListingReport> {
   requireSigned('The owner listing', opts.enabled);
+  assertStoreClient(client);
   return checkReplicas(client, servers, auth, objects);
 }
 
@@ -34,6 +41,7 @@ export type RepairResult = { lines: RepairLine[]; complete: boolean; after: List
  */
 export async function repairFile(client: RelayClient, auth: Auth, report: ListingReport, objects: string[], opts: { enabled?: boolean } = {}): Promise<RepairResult> {
   requireSigned('Repair', opts.enabled);
+  assertStoreClient(client);
   const servers = Object.keys(report);
   if (!servers.length) throw Object.assign(new Error('Check the file with my signature first, then repair.'), { code: 'no-listing' });
   const raw: Record<Server, { repaired: number; claimed: number; failed: string[]; code?: string }> = await repairReplicas(client, report, auth);

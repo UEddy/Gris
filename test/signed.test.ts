@@ -404,3 +404,16 @@ test('the watcher logs each rejected inbox message once per run, not every round
   // --show-subscriptions still lists every item, every time.
   assert.equal((await sink.inspect()).length, 2);
 });
+
+test('regression (Nov 27): the signed listing and repair refuse a client without list(); the real TapeStore client has it, the plain TapeRelay client does not', async () => {
+  const { createClient } = await import('@taperelay/client');
+  const { createStoreClient } = await import('@tapestore/client');
+  assert.equal(typeof (createClient() as any).list, 'undefined');
+  assert.equal(typeof (createStoreClient() as any).list, 'function');
+  assert.equal(typeof (createStoreClient() as any).claim, 'function');
+  assert.equal(typeof (createStoreClient() as any).release, 'function');
+  const auth = { account: OWNER, sign: async () => '0x' } as Auth;
+  await assert.rejects(ownerListing(createClient() as any, auth, S, [], ON), { code: 'no-list' });
+  await assert.rejects(repairFile(createClient() as any, auth, { [S[0]]: { missing: [] } }, [], ON), { code: 'no-list' });
+  assert.throws(() => ownerRecordSource(createClient() as any, auth, ON), { code: 'no-list' });
+});

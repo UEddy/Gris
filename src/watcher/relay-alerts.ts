@@ -21,7 +21,7 @@ import type { FileRef } from '../engine/types.ts';
 
 /** Which subscribers an alert concerns. Copy alerts go to owners of that file; node and cutoff alerts to everyone. */
 export function routeAlert(a: Alert, subs: Subscription[]): Subscription[] {
-  if (a.kind === 'copies') return a.file ? subs.filter((s) => s.files.some((f) => f.root === a.file)) : [];
+  if (a.kind === 'copies' || a.kind === 'record') return a.file ? subs.filter((s) => s.files.some((f) => f.root === a.file)) : [];
   if (a.kind === 'verdict' || a.kind.startsWith('cutoff')) return subs;
   return [];   // gap and mismatch alerts are about the watcher itself: they stay in my own log and Telegram
 }

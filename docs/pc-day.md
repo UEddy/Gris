@@ -50,7 +50,7 @@ From `docs/mainnet-steps.md`:
 
 - [ ] Dead-watcher check on GitHub:
   - in the repo's Settings, Secrets and variables, Actions, add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` (the same bot);
-  - the check stays off until `after-mainnet` has put the scorecard in `web/config.json` and that commit is on the default branch. GitHub only runs scheduled workflows from the default branch;
+  - the check stays off until `after-mainnet` has put the scorecard in `web/config.json` and that commit is on the default branch, `main` (I push to `ccr-729695e7-w7jtq3` and merge into `main`). GitHub only runs scheduled workflows from the default branch;
   - run it once by hand (Actions, "dead-watcher check", Run workflow). It must say "Alive".
 
   **10 min**

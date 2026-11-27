@@ -14,6 +14,8 @@ import { fromManifest, fromShareLink, nodesOf } from '../engine/node-deps.ts';
 import { nodeInfo } from '../engine/http.ts';
 import { httpRpc, XLAYER_RPC } from '../engine/chain.ts';
 import { relaySinkFromEnv, subscribedRefs } from './relay-alerts.ts';
+import { ownRecordSource, recordAlerts } from './records.ts';
+import { normalizeCircuitInput } from '@taperelay/client/src/core.mjs';
 import { LOW_BALANCE_OKB, localParts, lowBalance, okb, summaryDue, summaryText, writeOk } from './selfcheck.ts';
 import { privateKeyToAccount } from 'viem/accounts';
 import type { FileReport } from '../engine/types.ts';
@@ -28,8 +30,9 @@ type State = {
   lastEpoch: number | null; nodeState: Record<string, number>; verdicts: Record<string, string>; copies: Record<string, number>; cutoffBlock: number | null; lastRunAt: string | null; lastError: string | null;
   // Self-alerts (selfcheck.ts)
   firstEpoch: number | null; firstWriteAt: string | null; failAlertedEpoch: number | null; lowBalanceAlerted: boolean; lastSummaryDay: string | null;
+  unrecorded: Record<string, number>;   // "<file>|<host>" -> blocks present but not recorded (records.ts)
 };
-const EMPTY: State = { lastEpoch: null, nodeState: {}, verdicts: {}, copies: {}, cutoffBlock: null, lastRunAt: null, lastError: null, firstEpoch: null, firstWriteAt: null, failAlertedEpoch: null, lowBalanceAlerted: false, lastSummaryDay: null };
+const EMPTY: State = { lastEpoch: null, nodeState: {}, verdicts: {}, copies: {}, cutoffBlock: null, lastRunAt: null, lastError: null, firstEpoch: null, firstWriteAt: null, failAlertedEpoch: null, lowBalanceAlerted: false, lastSummaryDay: null, unrecorded: {} };
 
 async function rpcCall(url: string, method: string, params: unknown[]): Promise<string | null> {
   try {
@@ -91,7 +94,11 @@ export class Watcher {
     // Circuit-message alerts to subscribed owners: only when SIGNED_FEATURES is on and Gris's keys are in the env file.
     this.relay = relaySinkFromEnv(env, httpRpc(cfg.mainnetRpc), (line) => log(line));
     this.sinks = [async (a) => appendLog(join(cfg.dataDir, 'alerts.jsonl'), a), ...(tg ? [tg] : []), ...(this.relay ? [this.relay] : [])];
+    this.gris = env.GRIS_CIRCUIT ? normalizeCircuitInput(env.GRIS_CIRCUIT) : null;
+    this.ownRecords = ownRecordSource(env, this.gris);
   }
+  gris: string | null;
+  ownRecords: ReturnType<typeof ownRecordSource>;
   relay: ReturnType<typeof relaySinkFromEnv>;
   save() { writeFileSync(this.statePath, JSON.stringify(this.state, null, 2) + '\n'); }
   async alert(kind: string, text: string, file?: string) {
@@ -146,7 +153,9 @@ export class Watcher {
     if (this.relay) {
       const { refs, skipped } = await subscribedRefs(this.relay.subscribers(), (c) => nodesOf(c));
       for (const ref of refs) {
-        try { subReports.push(await checkFile(ref, { epoch, sampleSize: this.cfg.sampleSize })); labels[ref.id] = ref.name ?? ref.id; }
+        // Gris's own files: with GRIS_RECORDS_KEY, list their records too, so a dropped record shows (records.ts).
+        const records = ref.circuit === this.gris && this.ownRecords.source ? this.ownRecords.source : undefined;
+        try { subReports.push(await checkFile(ref, { epoch, sampleSize: this.cfg.sampleSize, records })); labels[ref.id] = ref.name ?? ref.id; }
         catch (e) { fileErrors.push({ label: `${ref.name} (subscribed)`, error: String((e as Error)?.message ?? e).slice(0, 200) }); }
       }
       if (skipped.length) log(`subscribed files not checked this epoch: ${skipped.join('; ')}`);
@@ -185,7 +194,12 @@ export class Watcher {
 
     // Alerts on changes, then remember this epoch.
     const now = { verdicts: Object.fromEntries(rows.map((r) => [r.host, r.localVerdict])), copies: Object.fromEntries([...reports, ...subReports].map((r) => [r.file.id, r.healthyCopies])), labels };
-    for (const a of diffAlerts(this.state.lastEpoch === null ? null : this.state, now)) await this.alert(a.kind, a.text, a.file);
+    // Dropped or restored records on Gris's own subscribed files come first; they replace the generic copy alert.
+    const rec = recordAlerts(this.state.unrecorded ?? {}, subReports, labels, this.env.GRIS_DASHBOARD_URL ?? '');
+    for (const a of rec.alerts) await this.alert(a.kind, a.text, a.file);
+    const explained = new Set(rec.alerts.map((a) => a.file));
+    this.state.unrecorded = rec.next;
+    for (const a of diffAlerts(this.state.lastEpoch === null ? null : this.state, now)) if (!(a.kind === 'copies' && a.file && explained.has(a.file))) await this.alert(a.kind, a.text, a.file);
     this.state.nodeState = Object.fromEntries(rows.map((r) => [r.host, r.localState]));
     this.state.verdicts = now.verdicts;
     this.state.copies = now.copies;
@@ -298,6 +312,7 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
   const tg = telegramStatus(env);
   if (!tg.on) log(`WARNING: Telegram alerts are OFF: ${tg.missing.join(' and ')} ${tg.missing.length === 1 ? 'is' : 'are'} missing or empty in the env file. No failed-epoch, low-gas or daily-summary message will reach me.`);
   else log('telegram: on');
+  log(w.ownRecords.why);
   if (cfg.mode === 'mainnet' && (env.GRIS_TEST_UNREACHABLE || env.GRIS_TELEGRAM_API)) throw new Error('GRIS_TEST_UNREACHABLE and GRIS_TELEGRAM_API are for the fork test only; remove them from the env file');
   if (cfg.mode === 'mainnet' && env.GRIS_I_UNDERSTAND_THIS_SPENDS_OKB !== 'yes') throw new Error('refusing to start in mainnet mode without GRIS_I_UNDERSTAND_THIS_SPENDS_OKB=yes');
   if (cfg.mode === 'mainnet') {

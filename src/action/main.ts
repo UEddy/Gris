@@ -8,7 +8,7 @@ import { checkFile, overallSummary, stateText } from '../engine/checks.ts';
 import { parseInput } from '../engine/inputs.ts';
 import { fromManifest, fromShareLink, nodesOf } from '../engine/node-deps.ts';
 import { fixedRecordSource, signedRecordSource, type RecordSource } from '../engine/listing.ts';
-import { createClient } from '@taperelay/client';
+import { createStoreClient } from '@tapestore/client';
 import { developerKeyAuth } from '@taperelay/client/src/devkey.mjs';
 import { SIGNED_FEATURES } from '../signed/flag.ts';
 import type { FileReport } from '../engine/types.ts';
@@ -26,7 +26,7 @@ export function recordSourceFor(inp: ActionInputs, enabled: boolean = SIGNED_FEA
   if (inp.mockRecords) return { source: fixedRecordSource(JSON.parse(readFileSync(inp.mockRecords, 'utf8'))), note: 'Record checks used a saved listing (mock).' };
   if (inp.developerKey && !enabled) return { source: fixedRecordSource({}), note: 'A developer key was given, but signed record checks are switched off. Records show as not checked.' };
   if (inp.developerKey) {
-    try { return { source: signedRecordSource(createClient(), developerKeyAuth(inp.developerKey)), note: 'Records were listed with your developer key (signed in this runner; the key never leaves it).' }; }
+    try { return { source: signedRecordSource(createStoreClient(), developerKeyAuth(inp.developerKey)), note: 'Records were listed with your developer key (signed in this runner; the key never leaves it).' }; }
     catch { return { source: fixedRecordSource({}), note: 'The developer key could not be read (wrong format, or expired). Records show as not checked.' }; }
   }
   return { source: undefined, note: 'No developer key: availability was checked, records were not.' };

@@ -1,10 +1,10 @@
 # Dead-watcher check, a backup: read the scorecard on X Layer (no key) and alert my Telegram if no epoch was
 # written in the last 2 hours. Runs on GitHub's servers, outside the droplet, so it still works when the droplet or
-# the watcher is down. The cron asks for hourly, but GitHub runs free-tier schedules only when it can (7 runs between
+# the watcher is down. The cron asks for hourly, but GitHub runs it only when it schedules it, in practice far less often (7 runs between
 # Nov 24 and Nov 27), so it is not a guaranteed hourly check. The watcher's own Telegram alerts come first.
 # - Off until scripts/after-mainnet.mjs puts the scorecard address in web/config.json.
 # - The bot token and chat id come only from the repo's Actions secrets (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID).
-# - GitHub runs scheduled workflows from the default branch only.
+# - GitHub runs scheduled workflows from the default branch only: main. I push to ccr-729695e7-w7jtq3 and merge into main.
 name: dead-watcher check
 
 on:

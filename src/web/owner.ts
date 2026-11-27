@@ -6,6 +6,7 @@
 // This module is only loaded when SIGNED_FEATURES is true (src/signed/flag.ts). While it is false, the bundler
 // leaves it out of the dashboard entirely, and the buttons are disabled previews.
 import { createClient } from '@taperelay/client';
+import { createStoreClient } from '@tapestore/client';
 import { eip1193Wallet } from '@taperelay/client/src/wallet.mjs';
 import { publicKeyOf } from '@taperelay/client/src/sealedbox.mjs';
 import type { FileReport } from '../engine/types.ts';
@@ -41,7 +42,7 @@ const objectsOf = (r: FileReport) => [...new Set(r.file.objects.map((o) => o.has
 /** One signature: list what each node records for this file, repair the gaps, list again. Returns plain lines. */
 export async function repairFromCheck(report: FileReport, rpc: Rpc, short: (server: string) => string): Promise<string[]> {
   return withSession(report, rpc, SCOPES.repair, async (s) => {
-    const client = createClient();
+    const client = createStoreClient();   // the TapeStore client: createClient() has no list(), which the signed listing needs
     const objects = objectsOf(report);
     const listing = await ownerListing(client, s.auth(), report.file.servers, objects);
     const result = await repairFile(client, s.auth(), listing, objects);
