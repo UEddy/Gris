@@ -18,12 +18,14 @@ import { subscribe } from '../signed/messages.ts';
 import { circuitIdentity, recipientKeyOf } from '../signed/identity.ts';
 import { httpRpc } from '../engine/chain.ts';
 import { keyString } from '@taperelay/client/src/encrypted.mjs';
+import { friendlyProvider, walletMessage } from './wallet-error.ts';
 
 type Eth = { request(a: { method: string; params?: unknown[] }): Promise<any> };
 
 async function wallet() {
-  const eth = (globalThis as { ethereum?: Eth }).ethereum;
-  if (!eth) throw Object.assign(new Error('No wallet found in this browser. Open this page in a browser with OKX Wallet or another wallet.'), { code: 'no-wallet' });
+  const raw = (globalThis as { ethereum?: Eth }).ethereum;
+  if (!raw) throw Object.assign(new Error('No wallet found in this browser. Open this page in a browser with OKX Wallet or another wallet.'), { code: 'no-wallet' });
+  const eth = friendlyProvider(raw);   // a failed or timed-out request says so, and is not called a rejection
   const [address] = await eth.request({ method: 'eth_requestAccounts' });
   await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0xc4' }] }).catch(() => {});   // X Layer, 196
   return eip1193Wallet(eth, address);
@@ -117,5 +119,10 @@ export async function signedAction(a: 'repair' | 'subscribe' | 'records', c: { r
     }
     if (a === 'repair') { const r = await repairFromCheck(c.report, c.rpc, (s) => c.short(s.split(':')[0])); c.setReport?.(r.report); const o = document.querySelector('[data-out="repair"]') as HTMLElement | null; if (o) o.innerHTML = r.lines.map((l) => `<p>${c.esc(l)}</p>`).join(''); return; }
     else if (c.gris) say([await subscribeFromCheck(c.report, c.rpc, c.gris, c.rpcUrls, (l) => say([l]))]);
-  } catch (e) { say([`Stopped: ${(e as Error).message}`]); }
+  } catch (e) {
+    const code = (e as { code?: unknown })?.code;
+    // A wallet error that escaped the provider wrapper (e.g. rethrown by a library) is worded the same way.
+    const walletish = typeof code === 'number' || /denied|rejected|timed? ?out|cancel/i.test(String((e as Error)?.message ?? ''));
+    say([`Stopped: ${typeof code === 'string' && code.startsWith('wallet-') ? (e as Error).message : walletish ? walletMessage(e) : (e as Error).message}`]);
+  }
 }

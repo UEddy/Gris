@@ -9,7 +9,7 @@ import { browserReaders, browserRpc, historyOf, nodeInfoBrowser, paidOf, scoreca
 import { networkMap } from '../engine/network.ts';
 import { SIGNED_FEATURES } from '../signed/flag.ts';
 
-type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null };
+type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null; canonical?: string | null; mirror?: string | null };
 type MapData = { at: string; processors: number; circuits: number; taperelay: Array<{ circuit: string; nodes: string[]; title?: string | null }> };
 type NodeLive = { host: string; ok: boolean; ms: number; operatorId: string | null; standing: Standing | null; inboxDays: number | null };
 
@@ -352,10 +352,30 @@ function viewStates() {
 
 const ROUTES: Record<string, () => string> = { '': viewHome, network: viewNetwork, check: viewCheck, nodes: viewNodes, alerts: viewAlerts, states: viewStates };
 function route() { return location.hash.replace(/^#\/?/, '').split('?')[0]; }
+/**
+ * The same files are served from chain on DeWEB (canonical) and from a fast mirror on Vercel. Nothing here is
+ * Vercel-specific: the page compares its own address with the two in config.json. On the mirror it says so at the
+ * top and links the canonical site; anywhere else it offers the mirror as a faster copy.
+ */
+function where(): 'mirror' | 'canonical' {
+  const host = (u?: string | null) => { try { return u ? new URL(u).host : null; } catch { return null; } };
+  return params.get('mirror') === '1' || (host(S.cfg.mirror) && location.host === host(S.cfg.mirror)) ? 'mirror' : 'canonical';
+}
+function mirrorNote(): string {
+  const canon = S.cfg.canonical;
+  if (where() === 'mirror' && canon) return `<div class="mirror-note" role="note">This is a fast mirror of Gris. The canonical site is served from chain on DeWEB: <a href="${esc(canon)}">${esc(canon.replace(/^https?:\/\/|\/$/g, ''))}</a>. Both serve the same files, checked by sha256 against the copy on X Layer.</div>`;
+  return '';
+}
+function footer(): string {
+  const canon = S.cfg.canonical, mirror = S.cfg.mirror;
+  if (where() === 'mirror') return canon ? `<footer class="foot">Fast mirror. Canonical site, served from chain on DeWEB: <a href="${esc(canon)}">${esc(canon.replace(/^https?:\/\/|\/$/g, ''))}</a></footer>` : '';
+  return mirror ? `<footer class="foot">Served from chain on DeWEB. <a href="${esc(mirror)}${location.hash}">Fast mirror</a></footer>` : '';
+}
+
 function render() {
   const r = route();
   const v = ROUTES[r] ?? viewHome;
-  $('#view').innerHTML = v();
+  $('#view').innerHTML = mirrorNote() + v() + footer();
   document.querySelectorAll('.nav a, .tabs-m a').forEach((a) => { if ((a as HTMLAnchorElement).hash.replace(/^#\/?/, '') === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const ok = S.live.filter((n) => n.ok).length, cut = S.live.some((n) => n.standing?.cutoff.open);
   $('#pulse').innerHTML = S.live.length ? `<span class="dot ${cut ? 'bad' : ok < S.cfg.nodes.length ? 'warn' : ''}"></span><span>${ok} of ${S.cfg.nodes.length} nodes answering</span><span class="long faint">· ${cut ? 'cutoff proposed' : 'no cutoff proposed'}</span>` : '<span class="dot"></span><span>Reading the nodes…</span>';

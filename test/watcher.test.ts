@@ -113,3 +113,28 @@ test('appendLog writes one JSON line per entry', () => {
   appendLog(p, { a: 1n }); appendLog(p, { b: 2 });
   assert.deepEqual(rf(p, 'utf8').trim().split('\n').map((l) => JSON.parse(l)), [{ a: '1' }, { b: 2 }]);
 });
+
+test('alert text never cuts an address or hash in half', async () => {
+  const { clip } = await import('../src/watcher/alerts.ts');
+  const sc = '0xD99BBb647770e78AD7139F005c6900afB5fbdc02', w = '0x8781A2B6eD3efBFA325edA07E2505db0c4A22405';
+  const long = `Execution reverted for an unknown reason. Request Arguments: from: ${w} to: ${sc} data: 0x${'ab'.repeat(300)}`;
+  for (const n of [60, 100, 130, 160, 400]) {
+    const out = clip(long, n);
+    for (const a of [sc, w]) { const i = out.indexOf(a.slice(0, 12)); if (i >= 0) assert.ok(out.includes(a), `cut ${a} at ${n}: ${out}`); }
+    assert.ok(!/0x[0-9a-fA-F]{1,39}(\s|$)/.test(out.replace(/0x[0-9a-fA-F]{40,}/g, '')), `partial hex at ${n}`);
+  }
+  assert.equal(clip('short', 100), 'short');
+});
+
+test('mainnet gas limit has headroom and revert reasons are named', async () => {
+  const { withHeadroom, revertReason } = await import('../src/watcher/writer.ts');
+  assert.equal(withHeadroom(647084n), 841209n);
+  assert.ok(withHeadroom(640831n) > 640831n * 12n / 10n);
+  const { BaseError } = await import('viem');
+  assert.match(revertReason({ shortMessage: 'Execution reverted for an unknown reason.', walk: () => undefined }), /unknown reason/);
+  const { encodeErrorResult } = await import('viem');
+  const { SCORECARD_ABI } = await import('../src/watcher/abi.ts');
+  const data = encodeErrorResult({ abi: SCORECARD_ABI, errorName: 'EpochNotAfterLast', args: [498823, 498823] });
+  const e = new BaseError('x', { cause: Object.assign(new Error('rpc'), { data }) as any });
+  assert.equal(revertReason(e), 'EpochNotAfterLast(498823, 498823)');
+});

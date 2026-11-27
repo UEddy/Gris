@@ -344,3 +344,7 @@ h3{font-size:16px;margin:0;letter-spacing:-.01em;font-weight:620}
   .tag{display:none}
 }
 .sr2 b .inbox{display:inline-block;margin-left:8px;font:500 11px/1 var(--mono);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 40%,var(--line));border-radius:4px;padding:2px 5px;vertical-align:2px}
+.mirror-note{margin:0 0 24px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;font-size:14px;line-height:1.5;color:var(--ink-2);overflow-wrap:anywhere}
+.mirror-note a,.foot a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.foot{margin:56px 0 8px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3);overflow-wrap:anywhere}
+.mirror-note a,.foot a{white-space:nowrap}

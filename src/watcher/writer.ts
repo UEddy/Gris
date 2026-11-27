@@ -6,7 +6,7 @@
 //           Only used when started with --mainnet and GRIS_I_UNDERSTAND_THIS_SPENDS_OKB=yes. Not run in Phase 3.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { createPublicClient, createWalletClient, encodeFunctionData, formatEther, http, parseAbi, type Hex } from 'viem';
+import { createPublicClient, createWalletClient, decodeErrorResult, encodeFunctionData, formatEther, http, parseAbi, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { SCORECARD_ABI } from './abi.ts';
 import type { BatchRecord } from './epoch.ts';
@@ -52,17 +52,47 @@ export async function writeToFork(url: string, scorecard: string, watcher: strin
   return { mode: 'fork', tx: sent.result, gasUsed: null, status: 'no receipt' };
 }
 
-export async function writeToMainnet(rpcUrl: string, scorecard: Hex, w: EpochWrite, env: NodeJS.ProcessEnv = process.env): Promise<WriteResult> {
+/** The second public X Layer RPC, tried when the first cannot estimate the write. */
+export const XLAYER_RPC_FALLBACK = 'https://xlayerrpc.okx.com';
+/**
+ * Gas limit = estimate x 1.3. The estimate is the bare minimum (epoch 498823 used 640,831 of a 647,084 limit), and the
+ * circuit's gas depends on each node's state, so a write landing a block later could run out of gas. Only gas used is
+ * charged, so the headroom costs nothing unless it is needed.
+ */
+export const withHeadroom = (estimate: bigint) => (estimate * 13n) / 10n;
+
+/** Why a gas estimate failed, in one short line: the scorecard's own error name when the node returns revert data. */
+export function revertReason(e: unknown): string {
+  const err = e as { shortMessage?: string; message?: string; walk?: (f: (x: unknown) => boolean) => unknown };
+  const withData = err?.walk?.((x) => typeof (x as { data?: unknown })?.data === 'string' && /^0x[0-9a-f]{8}/i.test((x as { data: string }).data)) as { data?: Hex } | undefined;
+  if (withData?.data) {
+    try { const d = decodeErrorResult({ abi: SCORECARD_ABI, data: withData.data }); return `${d.errorName}(${(d.args ?? []).map(String).join(', ')})`; } catch { /* not one of the scorecard's errors */ }
+    return `revert data ${withData.data.slice(0, 10)}`;
+  }
+  return (err?.shortMessage ?? String(err?.message ?? e)).split('\n')[0];
+}
+
+export async function writeToMainnet(rpcUrl: string, scorecard: Hex, w: EpochWrite, env: NodeJS.ProcessEnv = process.env, fallbackUrl: string | null = XLAYER_RPC_FALLBACK): Promise<WriteResult> {
   if (env.GRIS_I_UNDERSTAND_THIS_SPENDS_OKB !== 'yes') throw new Error('mainnet writes need GRIS_I_UNDERSTAND_THIS_SPENDS_OKB=yes');
   const key = env.WATCHER_PRIVATE_KEY as Hex | undefined;
   if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) throw new Error('WATCHER_PRIVATE_KEY is missing or malformed');
   const account = privateKeyToAccount(key);
-  const chain = { id: 196, name: 'X Layer', nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 }, rpcUrls: { default: { http: [rpcUrl] } } } as const;
-  const wallet = createWalletClient({ account, chain, transport: http(rpcUrl) });
-  const pub = createPublicClient({ chain, transport: http(rpcUrl) });
-  const hash = await wallet.sendTransaction({ to: scorecard, data: calldataFor(w) });
-  const rc = await pub.waitForTransactionReceipt({ hash });
-  return { mode: 'mainnet', tx: hash, gasUsed: Number(rc.gasUsed), status: rc.status };
+  const data = calldataFor(w);
+  const failures: string[] = [];
+  // Estimate on the first RPC; if it reverts or fails, on the second. Nothing is sent until an estimate succeeds,
+  // so a failed estimate spends no gas. The write goes out through the RPC that estimated it.
+  for (const url of [rpcUrl, ...(fallbackUrl && fallbackUrl !== rpcUrl ? [fallbackUrl] : [])]) {
+    const chain = { id: 196, name: 'X Layer', nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 }, rpcUrls: { default: { http: [url] } } } as const;
+    const pub = createPublicClient({ chain, transport: http(url) });
+    let gas: bigint;
+    try { gas = withHeadroom(await pub.estimateGas({ account, to: scorecard, data })); }
+    catch (e) { failures.push(`${new URL(url).host}: ${revertReason(e)}`); continue; }
+    const wallet = createWalletClient({ account, chain, transport: http(url) });
+    const hash = await wallet.sendTransaction({ to: scorecard, data, gas });
+    const rc = await pub.waitForTransactionReceipt({ hash });
+    return { mode: 'mainnet', tx: hash, gasUsed: Number(rc.gasUsed), status: rc.status };
+  }
+  throw new Error(`the gas estimate failed, so nothing was sent and no gas was spent (${failures.join('; ')})`);
 }
 
 /**

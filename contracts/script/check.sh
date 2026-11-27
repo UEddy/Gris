@@ -8,6 +8,7 @@
 #   ./script/check.sh scorecard <scorecard>                  after step 4: what the scorecard points at
 #   ./script/check.sh watcher   <scorecard>                  after step 5: the watcher's balance and latest records
 #   ./script/check.sh deweb     <circuits> <id>              after the DeWEB steps: container open, every file on chain matches dist/
+#   ./script/check.sh mirror    <circuits> <id> <mirror url>   after a Vercel deploy: every file the mirror serves matches the copy on chain
 # XLAYER_RPC overrides the RPC (default https://rpc.xlayer.tech). FOUNDRY_BIN points at a folder holding cast.
 # Every chain read is tried twice (30 s each, 3 s apart). If both fail, the check says "RPC error, retry" instead of
 # STOP, and the script ends with exit code 3: a slow RPC is never reported as a failed step.
@@ -158,7 +159,26 @@ for t,r in zip(d["transactions"],d["receipts"]):
       echo "$info" | grep -q "0x$want" && ok "$path on chain matches $local" || bad "$path on chain does not match $local"
     done
     ;;
-  *) sed -n 2,9p "$0"; exit 1 ;;
+  mirror)
+    # The mirror must serve the on-chain files byte for byte: the sha256 of each file fetched from the mirror URL is
+    # compared with the sha256 the DeWEB registry holds for the same path. Read-only: one GET per file, no key.
+    circuits=$2 id=$3 base=${4%/}
+    case "$base" in https://*|http://127.0.0.1:*|http://localhost:*) ;; *) bad "the mirror URL must start with https://"; stop_here ;; esac
+    OPENER=0x536adD8F30f03b69f6fbF29d425A816A0dC50106; REG=0xd6EFb7adCc9c83dC4924Ad56f6a8E4e969b9ADB6
+    c=$(c call --rpc-url "$RPC" $OPENER "accountOf(address,uint256)(address)" "$circuits" "$id"); echo "  container: $c"
+    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+    for path in index.html app.css app.js config.json network.json; do
+      info=$(c call --rpc-url "$RPC" $REG "fileInfo(address,string)(uint256,string,bytes32,uint256,uint256)" "$c" "$path" | tr '\n' ' ')
+      onchain=$(echo "$info" | grep -oE '0x[0-9a-f]{64}' | head -1)
+      [ -n "$onchain" ] || { bad "$path: no sha256 on chain for this container"; continue; }
+      url="$base/$path"; [ "$path" = index.html ] && url="$base/"
+      code=$(curl -sS -L --compressed --max-time 30 -o "$tmp/f" -w '%{http_code}' -H 'Cache-Control: no-cache' "$url" || echo 000)
+      [ "$code" = 200 ] || { bad "$path: the mirror answered HTTP $code for $url"; continue; }
+      got=0x$(sha256sum "$tmp/f" | cut -c1-64)
+      [ "$got" = "$onchain" ] && ok "$path on the mirror matches the copy on chain ($onchain)" || bad "$path on the mirror ($got) does not match the copy on chain ($onchain): redeploy the same dist/web that is on DeWEB"
+    done
+    ;;
+  *) sed -n 2,12p "$0"; exit 1 ;;
 esac
 rpc_failed && RPCERR=1
 [ $FAILED = 0 ] || { echo "Something above says STOP. Do not go on to the next step."; exit 1; }

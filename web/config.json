@@ -13,5 +13,7 @@
     "relay5.taperelay.com"
   ],
   "example": "https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4#k=rx3-h-KvoQAwBiedlpAFvo1OmgJWpaJK7bohphQRgTs",
-  "grisCircuit": "1.2.449"
+  "grisCircuit": "1.2.449",
+  "canonical": "https://1-2-449.tapekit.org/",
+  "mirror": "https://gris-mirror.vercel.app/"
 }

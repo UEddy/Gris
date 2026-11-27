@@ -21,7 +21,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import type { FileReport } from '../engine/types.ts';
 import { buildBatch, epochOf, evidenceOf, gapsBetween, type NodeObservation } from './epoch.ts';
 import { pollCutoffs, cutoffMessage } from './cutoff.ts';
-import { diffAlerts, telegramSink, telegramStatus, type Alert } from './alerts.ts';
+import { diffAlerts, telegramSink, telegramStatus, type Alert, clip } from './alerts.ts';
 import { appendLog, chainStateOf, mainnetPreflight, saveEvidence, writeToFork, writeToMainnet, type WriteResult } from './writer.ts';
 
 export const OFFICIAL_NODES = [1, 2, 3, 4, 5].map((i) => `relay${i}.taperelay.com`);
@@ -331,8 +331,8 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
     const epoch = epochOf(Math.floor(Date.now() / 1000), cfg.epochSeconds);
     if (w.state.lastEpoch === null || epoch > w.state.lastEpoch) {
       try { await w.runEpoch(epoch); } catch (e) {
-        w.state.lastError = String((e as Error)?.message ?? e).slice(0, 300); w.save(); log(`epoch ${epoch} failed: ${w.state.lastError}`);
-        await w.writeFailed(epoch, w.state.lastError.slice(0, 160));
+        w.state.lastError = clip(String((e as { shortMessage?: string; message?: string })?.message ?? e), 600); w.save(); log(`epoch ${epoch} failed: ${w.state.lastError}`);
+        await w.writeFailed(epoch, clip(String((e as { shortMessage?: string })?.shortMessage ?? (e as Error)?.message ?? e), 400));
       }
     }
     try { await w.dailySummary(); } catch (e) { log(`daily summary failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`); }

@@ -21,6 +21,17 @@ export function telegramSink(env: NodeJS.ProcessEnv = process.env, f: typeof fet
   };
 }
 
+/**
+ * Shortens alert and log text to at most `max` characters without cutting an address, a hash or a word in half:
+ * it cuts at the last space before the limit and adds "…". A single token longer than `max` is kept whole.
+ */
+export function clip(text: string, max: number): string {
+  const t = text.replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const cut = t.lastIndexOf(' ', max - 1);
+  return (cut > 0 ? t.slice(0, cut) : t.split(' ')[0]).replace(/[\s,;:(]+$/, '') + ' …';
+}
+
 /** Changes worth telling the owner about, compared with the last epoch. */
 export function diffAlerts(prev: { verdicts: Record<string, string>; copies: Record<string, number> } | null, now: { verdicts: Record<string, string>; copies: Record<string, number>; labels: Record<string, string> }): Array<{ kind: string; text: string; file?: string }> {
   const out: Array<{ kind: string; text: string; file?: string }> = [];
