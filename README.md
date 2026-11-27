@@ -5,7 +5,7 @@
 ## For judges: 3 minutes
 
 1. **No wallet, 30 seconds.** Open https://1-2-449.tapekit.org/#/check (or the mirror, https://trygris.vercel.app/#/check), click "Try the TapeRelay whitepaper", and see **Alive** with the coverage map.
-2. **On-chain grades.** The Nodes page (`#/nodes`) reads the [scorecard](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02) on X Layer. Each grade comes from the TapeOut circuit `1.2.449` on the [circuits contract](https://www.oklink.com/x-layer/address/0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb) ([tapeout tx](https://www.oklink.com/x-layer/tx/0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695f0669e9458302)). As of 19:00 UTC on Nov 27: 62 hourly records, none missed.
+2. **On-chain grades.** The Nodes page (`#/nodes`) reads the [scorecard](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02) on X Layer. Each grade comes from the TapeOut circuit `1.2.449` on the [circuits contract](https://www.oklink.com/x-layer/address/0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb) ([tapeout tx](https://www.oklink.com/x-layer/tx/0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695f0669e9458302)). As of 19:00 UTC on Nov 27: 62 hourly records, none missed. The Circuit page (`#/circuit`) reruns the circuit's `step()` read-only for the latest epoch and shows "matches" for each node.
 3. **The full loop on mainnet, Nov 27.** relay2 really dropped its records for `gris-test.txt`. The owner's signed check caught it (Thin, amber), the alert arrived on Telegram and in the TapeRelay inbox at 15:01, one signature repaired it (3 claimed back), and the all-clear came at 16:01. Times are Lagos time, UTC+1. Judges cannot sign as the owner, so these screenshots from that run are the evidence:
 
    | Before: all 3 blocks recorded | The gap: relay2 no longer records 3 of 3 | Thin: relay2 amber |
@@ -45,6 +45,20 @@ Mirror: a fast copy of the same files on Vercel, tryGris, at https://trygris.ver
 
 The dashboard reads this scorecard by default. Anyone can check it, read only: `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02`.
 <!-- gris:mainnet:end -->
+
+## Check availability badge
+
+Put a live check of your file in your own README. The badge image is in this repo, and the link opens Gris with your link already checked:
+
+```markdown
+[![Check availability](https://raw.githubusercontent.com/UEddy/Gris/main/docs/badge/check-availability.svg)](https://1-2-449.tapekit.org/#/check?link=<your link, URL-encoded>)
+```
+
+![Check availability](docs/badge/check-availability.svg)
+
+To make the link: `node -e 'console.log(encodeURIComponent(process.argv[1]))' '<share link or hash@app>'`, then paste the output after `link=`.
+
+`#/check?link=` takes a share link or `hash@app`. The check runs on load, in the browser. The key after `#k=` never leaves the browser: it sits after the `#` of the page address, which browsers never send to a server, and the page uses it only to open the file index locally. But a badge in a public README publishes the link, key and all, so anyone who reads the README can open the file. Use a share link only for a file you mean to share. A public file works without a key, as `hash@app`.
 
 ## Quick start (60 seconds)
 
@@ -219,7 +233,7 @@ Four compressed screenshots are in `docs/` (292 KB in total):
 ![Node scorecards](docs/nodes-desktop-light.png)
 ![Network on a phone](docs/network-phone-dark.png)
 
-The full set, desktop and phone (412, 390 and 360 px), dark and light, comes from `node scripts/screens.cjs` and is not kept in the repo. `node scripts/score-fallback.cjs` forces the on-chain scorecard read to fail, then to be slow, and checks that the Nodes page never shows a grade that did not come from the scorecard.
+The full set, desktop and phone (412, 390 and 360 px), dark and light, comes from `node scripts/screens.cjs` and is not kept in the repo. `node scripts/features-check.cjs` checks the circuit page (netlist from the tapeout transaction, the rerun matches), the deep link (the key never leaves the page), the before/after panel and the FAQ. `node scripts/score-fallback.cjs` forces the on-chain scorecard read to fail, then to be slow, and checks that the Nodes page never shows a grade that did not come from the scorecard.
 
 The dashboard reads discovery files with a lighter reader than the official `@taperelay/client` one, so the bundle stays small. I checked it against the official reader on all 25 TapeRelay circuits and they matched on every one (`spikes/3/readers-vs-kernel.ts`).
 
@@ -300,6 +314,28 @@ Each claim links to the transaction, node response or file that shows it.
 | The network map | `data/network-map.json`, read from chain on Nov 23 |
 
 All 44 deployer transactions (nonces 0 to 43) are listed above, and all succeeded. I found them read-only from the chain: a binary search on the deployer's nonce, then each transaction's receipt and calldata.
+
+## FAQ
+
+**What does Gris check?** Every object of a file (its index and its blocks) on every node its app names: is it there, is it the right size, and for a sample of blocks, do the bytes hash to their names. With the owner's signature it also checks whether each node still records them.
+
+**Why can't a normal check see a dropped record?** A node keeps serving bytes for 30 days after it stops recording them, so a download still works. Only the owner's signed listing shows the missing record. I verified this on mainnet.
+
+**Who grades the nodes, and can I verify it?** Every hour the watcher sends five yes-or-no checks per node to the scorecard contract on X Layer. The contract asks the TapeOut circuit `1.2.449` for the grade. The dashboard's Circuit page reruns the circuit with a read-only call, with no wallet.
+
+**Is my file key sent anywhere?** No. The key after `#k=` in a share link stays in the browser: browsers never send the part after `#` to a server, and the page only uses it to open the file index locally. The nodes are asked for blocks by their hashes.
+
+**What does it cost?** Checking a link is free, and stays free. Watching a file (record checks, alerts and repair) is free during launch. Paid watching, per file per month in USD₮0 on X Layer through x402, is planned.
+
+**Do I need a wallet?** Not to check a link, see the network or read the grades. Only the owner's own actions (the signed record check, repair and alerts) ask the owner's wallet to sign, and Gris never holds a key.
+
+**What can agents do?** Ask questions through a read-only MCP server with four tools: `check_link`, `node_scorecards`, `network_coverage` and `cutoff_status`. An agent cannot sign, repair, subscribe or hold a key through it.
+
+**What happens if a node is down?** Its row turns red, and the check says how many healthy copies are left. On the scorecard, one failed round is degraded and three in a row is down. Nodes do not copy to each other, so an app whose files are only on that node cannot reach them until it is back.
+
+**Is the site centralised?** The canonical site is served from chain on DeWEB, at https://1-2-449.tapekit.org/. tryGris (https://trygris.vercel.app/) is a fast mirror with byte-identical files, checked by sha256 against the copy on chain (`contracts/script/check.sh mirror`). The only always-on part is the watcher, and it holds no user keys.
+
+**Who built it?** One developer, UEddy, alone, for the X Layer TapeOut Accelerate hackathon. Updates on X: [@tryGris](https://x.com/tryGris).
 
 ## Troubleshooting
 

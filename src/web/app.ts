@@ -8,6 +8,7 @@ import type { CellState, FileReport } from '../engine/types.ts';
 import { browserReaders, browserRpc, historyOf, nodeInfoBrowser, paidOf, scorecardInfo, standingOf, type ScoreRecord, type Standing } from './readers.ts';
 import { networkMap } from '../engine/network.ts';
 import { SIGNED_FEATURES } from '../signed/flag.ts';
+import { builtInNetlist, loadNetlist, newCircuitState, rerunLatest, viewCircuit } from './circuit.ts';
 
 type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null; canonical?: string | null; mirror?: string | null };
 type MapData = { at: string; processors: number; circuits: number; taperelay: Array<{ circuit: string; nodes: string[]; title?: string | null }> };
@@ -31,6 +32,9 @@ const S = {
   whatIf: params.get('whatif') ?? 'relay1.taperelay.com',
   check: { state: 'empty' as 'empty' | 'loading' | 'done' | 'error', step: 0, input: '', report: null as FileReport | null, paid: {} as Record<string, { paidBytes: number; nextExpiry: number } | null>, error: '' },
   alerts: [] as Array<{ level: '' | 'warn' | 'bad'; text: string; at: number }>,
+  circuit: newCircuitState(),
+  circuitLoading: false,
+  deepLink: '',
   score: null as null | { info: Awaited<ReturnType<typeof scorecardInfo>>; history: Record<string, ScoreRecord[]> } | { error: string; tries: number } | { loading: true; attempt: number; of: number },
 };
 
@@ -83,10 +87,26 @@ function viewHome() {
     <figcaption class="cap"><span>Each column is an app, each square a node that holds its files.${sole.length ? ` The ${sole.length} highlighted ${sole.length === 1 ? 'column has' : 'columns have'} one square.` : ''}</span><span class="num">${m ? m.taperelay.length + ' apps' : ''}</span></figcaption></figure></section>
   <section class="steps3">
     <div><span class="n">01</span><b>Check</b><p>Paste a share link. Gris lists every block of the file and asks each node for it, without a wallet or a key.</p></div>
-    <div><span class="n">02</span><b>Grade</b><p>Each round, every node is graded by a TapeOut circuit on X Layer. Anyone can rerun the same rule and get the same grade.</p></div>
+    <div><span class="n">02</span><b>Grade</b><p>Each round, every node is graded by a TapeOut circuit on X Layer. Anyone can rerun the same rule and get the same grade. <a href="#/circuit">See the circuit and rerun it</a></p></div>
     <div><span class="n">03</span><b>Warn</b><p>When a copy goes missing, Gris tells the owner while the 30-day deletion clock still has time on it, and repair takes one signature.</p></div>
-  </section>`;
+  </section>
+  ${faq()}`;
 }
+
+/** Short answers, kept exact (video/NOTES.md "Claims to keep exact"). */
+const FAQ: Array<[string, string]> = [
+  ['What does Gris check?', 'Every object of a file (its index and its blocks) on every node its app names: is it there, is it the right size, and for a sample of blocks, do the bytes hash to their names. With the owner\'s signature it also checks whether each node still records them.'],
+  ['Why can\'t a normal check see a dropped record?', 'A node keeps serving bytes for 30 days after it stops recording them, so a download still works. Only the owner\'s signed listing shows the missing record. I verified this on mainnet.'],
+  ['Who grades the nodes, and can I verify it?', 'Every hour the watcher sends five yes-or-no checks per node to the scorecard contract on X Layer. The contract asks the TapeOut circuit 1.2.449 for the grade. You can rerun the circuit on the <a href="#/circuit">Circuit page</a>, with no wallet.'],
+  ['Is my file key sent anywhere?', 'No. The key after #k= in a share link stays in your browser: browsers never send the part after # to a server, and this page only uses it to open the file index locally. The nodes are asked for blocks by their hashes.'],
+  ['What does it cost?', 'Checking a link is free, and stays free. Watching a file (record checks, alerts and repair) is free during launch. Paid watching, per file per month in USD₮0 on X Layer through x402, is planned.'],
+  ['Do I need a wallet?', 'Not to check a link, see the network or read the grades. Only the owner\'s own actions (the signed record check, repair and alerts) ask the owner\'s wallet to sign, and Gris never holds a key.'],
+  ['What can agents do?', 'Ask questions through a read-only MCP server with four tools: check_link, node_scorecards, network_coverage and cutoff_status. An agent cannot sign, repair, subscribe or hold a key through it.'],
+  ['What happens if a node is down?', 'Its row turns red, and the check says how many healthy copies are left. On the scorecard, one failed round is degraded and three in a row is down. Nodes do not copy to each other, so an app whose files are only on that node cannot reach them until it is back.'],
+  ['Is the site centralised?', 'The canonical site is served from chain on DeWEB, at 1-2-449.tapekit.org. tryGris (trygris.vercel.app) is a fast mirror with byte-identical files, checked by sha256 against the copy on chain. The only always-on part is the watcher, and it holds no user keys.'],
+  ['Who built it?', 'One developer, UEddy, alone, for the X Layer TapeOut Accelerate hackathon. Updates on X: <a href="https://x.com/tryGris" target="_blank" rel="noopener">@tryGris</a>.'],
+];
+const faq = () => `<section class="section faq"><div class="head"><h2>Questions</h2></div>${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join('')}</section>`;
 
 // ---------- network ----------
 
@@ -100,9 +120,24 @@ function viewNetwork() {
   return `<p class="kicker">Network resilience</p><h1>${esc(h1)}</h1>
   <p class="lede">Most of the ${m.taperelay.length} TapeRelay apps spread their files over two or three nodes, so a node going down costs them one copy, not their files. ${sole.length ? `These ${sole.length === 1 ? 'one depends' : word(sole.length).toLowerCase() + ' depend'} on a single node.` : ''}</p>
   <div class="section" style="margin-top:28px">${insight}</div>
+  ${sole.length ? beforeAfter(sole, soleNodes) : ''}
   <section class="section whatif"><div class="side">${whatIfSide()}</div><div>${dependencyRows()}</div></section>
   <section class="section"><div class="head"><h2>Nodes</h2><span class="faint">live from each node and the TapeRelay registry</span></div>${nodeTable()}</section>
   <p class="foot">Read from the discovery file of every TapeOut circuit on X Layer (${m.circuits.toLocaleString('en')} circuits on ${m.processors} processors) at ${esc(m.at.slice(0, 16).replace('T', ' '))} UTC. Names are each app's on-chain site title. <button class="link" data-act="recount">Recount from chain now</button></p>`;
+}
+
+/** For the single-node apps: today against one more node, from the same what-if counts. */
+function beforeAfter(sole: Array<{ circuit: string; nodes: string[]; title?: string | null }>, soleNodes: string[]) {
+  const down = soleNodes[0];
+  const now = whatIfCounts(down);
+  const after = now.apps.map((a) => (sole.includes(a) ? { ...a, nodes: [...a.nodes, S.cfg.nodes.find((n) => !a.nodes.includes(n))!] } : a));
+  const lostAfter = after.filter((a) => a.nodes.includes(down) && a.nodes.length === 1).length;
+  return `<section class="section ba"><div class="head"><h2>Before and after, for these ${word(sole.length).toLowerCase()}</h2><span class="faint">live data, and one change</span></div>
+    <div class="ba-grid">
+      <div class="ba-c"><span class="kick">Today</span><b>1 node: ${esc(short(down))}</b><p>If ${esc(short(down))} goes down, <span class="warn-t">${plural(now.lost.length, 'app goes', 'apps go')} dark</span>: no node has a copy of their files.</p></div>
+      <div class="ba-c good"><span class="kick">With one more node</span><b>2 nodes</b><p>If ${esc(short(down))} goes down, ${lostAfter === 0 ? `<span class="ok-t">${sole.length === 2 ? 'both survive' : sole.length === 1 ? 'it survives' : `all ${sole.length} survive`}</span> on the other node` : `${plural(lostAfter, 'app')} still go dark`}. And Gris alerts the owner before a copy is deleted.</p></div>
+    </div>
+    <p class="faint" style="margin:10px 0 0;font-size:13px">The change is one line in each app's discovery file, made by its owner. <button class="link" data-whatif="${down}">Show ${esc(short(down))} in the what-if below</button></p></section>`;
 }
 
 function whatIfCounts(down: string) {
@@ -290,6 +325,7 @@ function viewNodes() {
   return `<p class="kicker">Node scorecards</p>
   <div class="sum">${sc ? `<span class="big ${known.length && healthy < known.length ? verdictTone(worstV) : ''}">${known.length ? `${healthy} of ${rows.length}` : '<span class="skel">5 of 5</span>'}</span><span class="lede" style="font-size:22px;color:var(--ink)">healthy</span>` : loading ? '<span class="big skel">5 of 5</span><span class="lede" style="font-size:22px;color:var(--ink-3)">reading the scorecard…</span>' : '<span class="big" style="color:var(--ink-3)">No grade</span>'}</div>
   <p class="lede" style="margin-top:10px">${sub}</p>
+  <p class="muted" style="margin:6px 0 0"><a href="#/circuit">How the grade is made: the circuit, and rerun it yourself</a></p>
   <section class="section" style="margin-top:32px"><div class="sc">
     <div class="sr2 th"><span>Node</span><span>Grade</span><span>${source === 'chain' ? 'Healthy rounds' : 'Latency, this browser'}</span><span class="hide-t">Latency</span><span>Objects</span><span>${source === 'chain' ? 'Epochs, oldest left' : ''}</span></div>
     ${rows.map((r) => `<div class="sr2"><b>${short(r.host)}${shortInbox(r.host) ? `<small class="inbox" title="keeps unread inbox messages ${shortInbox(r.host)} days">inbox ${shortInbox(r.host)} d</small>` : ''}</b><span class="g ${r.verdict > 0 ? verdictTone(r.verdict) : ''}"><span class="dot ${r.verdict > 0 ? verdictTone(r.verdict) : r.verdict < 0 ? 'off' : ''}"></span>${r.verdict < 0 ? (source === 'chain' ? 'no record' : loading ? 'reading…' : 'from scorecard') : VERDICT[r.verdict]}</span><span class="d">${source !== 'chain' ? (r.latency === null ? '<span class="faint">–</span>' : `${r.latency}<small>ms</small>`) : r.avail === null ? '<span class="faint">–</span>' : `${r.avail}<small>%</small>`}</span><span class="d hide-m hide-t">${r.latency === null ? '–' : `${r.latency}<small>ms</small>`}</span><span class="d hide-m">${r.objects ?? '<span class="faint">–</span>'}</span><span class="strip" aria-label="${r.strip.length} epochs">${r.strip.map((x) => `<i class="${!x.epoch ? 'gap' : x.verdict ? 'd' + x.verdict : ''}" title="${x.epoch ? `epoch ${x.epoch}: ${VERDICT[x.verdict]}` : 'no record (gap)'}"></i>`).join('')}</span></div>`).join('')}
@@ -350,7 +386,7 @@ function viewStates() {
 
 // ---------- routing and loading ----------
 
-const ROUTES: Record<string, () => string> = { '': viewHome, network: viewNetwork, check: viewCheck, nodes: viewNodes, alerts: viewAlerts, states: viewStates };
+const ROUTES: Record<string, () => string> = { '': viewHome, network: viewNetwork, check: viewCheck, nodes: viewNodes, alerts: viewAlerts, states: viewStates, circuit: () => viewCircuit(S.circuit, { esc, scorecard: S.cfg.scorecard, short }) };
 function route() { return location.hash.replace(/^#\/?/, '').split('?')[0]; }
 /**
  * The same files are served from chain on DeWEB (canonical) and from a fast mirror on Vercel. Nothing here is
@@ -370,6 +406,32 @@ function footer(): string {
   const canon = S.cfg.canonical, mirror = S.cfg.mirror;
   if (where() === 'mirror') return canon ? `<footer class="foot">Fast mirror. Canonical site, served from chain on DeWEB: <a href="${esc(canon)}">${esc(canon.replace(/^https?:\/\/|\/$/g, ''))}</a></footer>` : '';
   return mirror ? `<footer class="foot">Served from chain on DeWEB. <a href="${esc(mirror)}${location.hash}">Fast mirror</a></footer>` : '';
+}
+
+/** #/check?link=<url-encoded share link or hash@app> runs the check on load. The link (and its #k key) stays in this page. */
+function deepLink() {
+  if (route() !== 'check') return;
+  const link = new URLSearchParams(location.hash.split('?')[1] ?? '').get('link');
+  if (!link || link === S.deepLink) return;
+  S.deepLink = link;
+  void runCheck(link);
+}
+function ensureCircuit() {
+  if (route() !== 'circuit' || S.circuit.netlist || S.circuitLoading || !S.rpc) return;
+  S.circuitLoading = true;
+  loadNetlist(S.rpc).then((n) => { S.circuit.netlist = n; })
+    .catch((e) => { S.circuit.netlist = builtInNetlist(); S.circuit.netlistError = `The tapeout transaction could not be read just now (${String((e as Error)?.message ?? e).slice(0, 80)}), so this is the copy built into the site.`; })
+    .finally(() => { S.circuitLoading = false; if (route() === 'circuit') render(); });
+}
+async function rerun() {
+  if (!S.cfg.scorecard) return;
+  const r = S.circuit.rerun;
+  r.state = 'running'; r.error = ''; render();
+  try {
+    const got = await rerunLatest(S.rpc, S.cfg.scorecard, S.cfg.nodes.map((h) => [h, OPERATOR[h]] as [string, string]));
+    r.epoch = got.epoch; r.rows = got.rows; r.state = 'done';
+  } catch (e) { r.state = 'error'; r.error = String((e as Error)?.message ?? e).slice(0, 120); }
+  if (route() === 'circuit') render();
 }
 
 function render() {
@@ -468,6 +530,7 @@ document.addEventListener('click', (e) => {
   const a = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
   if (a === 'example') { location.hash = '#/check'; void runCheck(S.cfg.example); }
   if (a === 'recount') void recount();
+  if (a === 'rerun') void rerun();
   if (a === 'score-retry') void loadScore();
   if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe' || a === 'records')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, rpcUrls: S.cfg.rpc, gris: S.cfg.grisCircuit, short, esc, setReport: (rep: FileReport) => { S.check.report = rep; render(); } }));
 });
@@ -475,7 +538,7 @@ document.addEventListener('submit', (e) => {
   const f = e.target as HTMLFormElement;
   if (f.dataset.form === 'check') { e.preventDefault(); void runCheck(String(new FormData(f).get('link') ?? '')); }
 });
-window.addEventListener('hashchange', () => { render(); ($('#view') as HTMLElement).focus({ preventScroll: true }); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { deepLink(); ensureCircuit(); render(); ($('#view') as HTMLElement).focus({ preventScroll: true }); window.scrollTo(0, 0); });
 $('#theme').addEventListener('click', () => {
   const cur = document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   document.documentElement.dataset.theme = cur === 'light' ? 'dark' : 'light';
@@ -494,6 +557,7 @@ $('#theme').addEventListener('click', () => {
   render();
   void loadLive();
   void loadScore();
+  deepLink(); ensureCircuit();
   const auto = params.get('check');
   if (auto) void runCheck(auto === 'example' ? S.cfg.example : auto);
   void worst; void hostOf;

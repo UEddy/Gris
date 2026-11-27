@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const base = process.env.BASE ?? 'http://127.0.0.1:8090/';
 const out = process.env.OUT ?? 'screenshots';
 const fork = process.env.FORK_Q ?? '';
-const shots = [['home', '#/', ''], ['network', '#/network', ''], ['check', '#/check', 'check=example'], ['nodes', '#/nodes', fork], ['alerts', '#/alerts', ''], ['states', '#/states', '']];
+const shots = [['home', '#/', ''], ['network', '#/network', ''], ['check', '#/check', 'check=example'], ['nodes', '#/nodes', fork], ['alerts', '#/alerts', ''], ['states', '#/states', ''], ['circuit', '#/circuit', '']];
 const sizes = [['desktop', 1440, 900], ['phone', 412, 915], ['iphone390', 390, 844], ['phone360', 360, 780]];
 (async () => {
   require('fs').mkdirSync(out, { recursive: true });

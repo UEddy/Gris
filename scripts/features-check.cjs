@@ -1,0 +1,66 @@
+// Checks the circuit page, the rerun, the deep link, the before/after panel and the FAQ in a real browser,
+// against live X Layer data. Read-only. Run with the site served (npm run serve:web).
+const { chromium } = require('playwright');
+const base = process.env.BASE ?? 'http://127.0.0.1:8090/';
+const out = process.env.OUT ?? 'screenshots';
+const example = 'https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4#k=rx3-h-KvoQAwBiedlpAFvo1OmgJWpaJK7bohphQRgTs';
+(async () => {
+  require('fs').mkdirSync(out, { recursive: true });
+  const b = await chromium.launch();
+  const problems = [];
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: 'dark' });
+  const p = await ctx.newPage();
+  const sent = [];
+  p.on('request', (r) => { const u = r.url(); if (!u.startsWith(base)) sent.push(u + ' ' + (r.postData() ?? '')); });
+  p.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+  // 1. Circuit page: netlist from the tapeout tx, and the rerun.
+  await p.goto(`${base}#/circuit`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => /read from the tapeout transaction|built-in copy/.test(document.body.innerText), null, { timeout: 60000 });
+  const t = await p.locator('main').innerText();
+  if (!/read from the tapeout transaction/.test(t)) problems.push('netlist did not come from the chain');
+  if (!/183 bytes · 25 NAND · 2 LATCH/.test(t)) problems.push('netlist shape is not 183 bytes, 25 NAND, 2 LATCH');
+  if (!/byte for byte the netlist in this site/.test(t)) problems.push('netlist differs from the build');
+  await p.click('[data-act=rerun]');
+  await p.waitForFunction(() => /matches|does not match|Could not rerun/.test(document.querySelector('.rerun, .section')?.closest('main')?.innerText ?? ''), null, { timeout: 90000 });
+  const rr = await p.locator('main').innerText();
+  const m = rr.match(/All (\d) match/);
+  if (!m) problems.push(`rerun: ${rr.match(/does not match|Could not rerun[^\n]*/)?.[0] ?? 'no result'}`);
+  console.log(`circuit page: ${m ? `rerun says "All ${m[1]} match"` : 'rerun failed'}; ${(rr.match(/Epoch \d+ \([^)]+\)/) ?? [''])[0]}`);
+  await p.screenshot({ path: `${out}/circuit-desktop.png`, fullPage: true });
+  // 2. Deep link: the share link (with its #k key) url-encoded after #/check?link=
+  sent.length = 0;
+  await p.goto(`${base}#/check?link=${encodeURIComponent(example)}`, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => /Alive|Thin|At risk|Down|Could not check/.test(document.querySelector('.verdict, .error')?.textContent ?? ''), null, { timeout: 90000 });
+  const v = await p.locator('.verdict .w, .error').first().innerText();
+  console.log(`deep link: ${v.split('\n')[0]}`);
+  const key = 'rx3-h-KvoQAwBiedlpAFvo1OmgJWpaJK7bohphQRgTs';
+  const leaks = sent.filter((x) => x.includes(key) || x.includes(encodeURIComponent(key)));
+  if (leaks.length) problems.push(`the key left the page in ${leaks.length} request(s)`);
+  console.log(`deep link: ${sent.length} outside requests, ${leaks.length} carried the key`);
+  // 3. Network before/after and landing FAQ.
+  await p.goto(`${base}#/network`, { waitUntil: 'networkidle' }); await p.waitForTimeout(2500);
+  const n = await p.locator('main').innerText();
+  if (!/before and after/i.test(n) || !/go dark/i.test(n) || !/both survive/i.test(n)) problems.push('before/after panel missing or wrong');
+  await p.screenshot({ path: `${out}/network-ba.png`, clip: await p.locator('.ba').boundingBox() });
+  await p.goto(`${base}#/`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
+  const faqs = await p.locator('.faq details').count();
+  if (faqs !== 10) problems.push(`FAQ has ${faqs} questions, not 10`);
+  await p.locator('.faq details').first().click();
+  await p.screenshot({ path: `${out}/faq.png`, clip: await p.locator('.faq').boundingBox() });
+  await ctx.close();
+  // 4. Phone widths: no horizontal overflow on the new parts.
+  for (const w of [390, 360]) {
+    const c2 = await b.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark', isMobile: true, hasTouch: true });
+    for (const h of ['#/circuit', '#/network', '#/']) {
+      const q = await c2.newPage(); await q.goto(`${base}${h}`, { waitUntil: 'networkidle' }); await q.waitForTimeout(3000);
+      const sw = await q.evaluate(() => document.documentElement.scrollWidth);
+      if (sw > w + 1) problems.push(`${h} at ${w}: overflow ${sw}`);
+      if (h === '#/circuit' && w === 390) await q.screenshot({ path: `${out}/circuit-390.png`, fullPage: true });
+      await q.close();
+    }
+    await c2.close();
+  }
+  await b.close();
+  console.log(problems.length ? 'PROBLEMS:\n' + problems.join('\n') : 'all checks passed');
+  process.exit(problems.length ? 1 : 0);
+})();
