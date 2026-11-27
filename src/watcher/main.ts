@@ -19,7 +19,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import type { FileReport } from '../engine/types.ts';
 import { buildBatch, epochOf, evidenceOf, gapsBetween, type NodeObservation } from './epoch.ts';
 import { pollCutoffs, cutoffMessage } from './cutoff.ts';
-import { diffAlerts, telegramSink, type Alert } from './alerts.ts';
+import { diffAlerts, telegramSink, telegramStatus, type Alert } from './alerts.ts';
 import { appendLog, chainStateOf, mainnetPreflight, saveEvidence, writeToFork, writeToMainnet, type WriteResult } from './writer.ts';
 
 export const OFFICIAL_NODES = [1, 2, 3, 4, 5].map((i) => `relay${i}.taperelay.com`);
@@ -264,7 +264,7 @@ export class Watcher {
   health() {
     const age = this.state.lastRunAt ? (Date.now() - Date.parse(this.state.lastRunAt)) / 1000 : null;
     const ok = age !== null && age < this.cfg.epochSeconds * 2 + 600;
-    return { ok, mode: this.cfg.mode, lastEpoch: this.state.lastEpoch, lastRunAt: this.state.lastRunAt, secondsSinceLastRun: age, lastError: this.state.lastError };
+    return { ok, mode: this.cfg.mode, telegram: telegramStatus(this.env).on ? 'on' : 'off', circuitMessages: this.relay ? 'on' : 'off', lastEpoch: this.state.lastEpoch, lastRunAt: this.state.lastRunAt, secondsSinceLastRun: age, lastError: this.state.lastError };
   }
 }
 
@@ -295,11 +295,14 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
     return w;
   }
   log(`gris watcher starting in ${cfg.mode} mode, epoch ${cfg.epochSeconds} s, data in ${cfg.dataDir}`);
+  const tg = telegramStatus(env);
+  if (!tg.on) log(`WARNING: Telegram alerts are OFF: ${tg.missing.join(' and ')} ${tg.missing.length === 1 ? 'is' : 'are'} missing or empty in the env file. No failed-epoch, low-gas or daily-summary message will reach me.`);
+  else log('telegram: on');
   if (cfg.mode === 'mainnet' && (env.GRIS_TEST_UNREACHABLE || env.GRIS_TELEGRAM_API)) throw new Error('GRIS_TEST_UNREACHABLE and GRIS_TELEGRAM_API are for the fork test only; remove them from the env file');
   if (cfg.mode === 'mainnet' && env.GRIS_I_UNDERSTAND_THIS_SPENDS_OKB !== 'yes') throw new Error('refusing to start in mainnet mode without GRIS_I_UNDERSTAND_THIS_SPENDS_OKB=yes');
   if (cfg.mode === 'mainnet') {
     const p = await mainnetPreflight(cfg.mainnetRpc, cfg.scorecard, env);
-    log(`mainnet preflight ok: writing to scorecard ${cfg.scorecard} as watcher ${p.address}, balance ${p.balanceOkb} OKB`);
+    log(`mainnet preflight ok: writing to scorecard ${cfg.scorecard} as watcher ${p.address}, balance ${p.balanceOkb} OKB, telegram: ${telegramStatus(env).on ? 'on' : 'off'}, circuit messages: ${w.relay ? 'on' : 'off'}`);
   }
   if (cfg.healthPort && !cfg.once) {
     createServer((req, res) => {

@@ -40,6 +40,7 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
   const enabled = opts.enabled ?? SIGNED_FEATURES;
   let subs: Subscription[] = [];
   let ordered = false;
+  const loggedRejects = new Set<string>();
   const sink = (async (a: Alert) => {
     if (!enabled) return;
     for (const s of routeAlert(a, subs)) {
@@ -84,8 +85,10 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
     // The whole inbox every round (it holds at most 30 days), so an unsubscribe or a late part always counts.
     const r = await readSubscriptions({ client: d.client, servers: d.servers, auth: d.auth, self: d.gris, keyPair: d.keyPair, holderOf: d.holderOf, enabled });
     subs = r.subscribers;
-    // Every rejected item, every round: id, sender and reason only (never a body or a key).
-    for (const x of r.items.filter((i) => !i.accepted && i.status !== 'a Gris alert, not a subscription')) d.log(`subscription ${x.id.slice(0, 16)}… from ${x.from} rejected: ${x.status}`);
+    // Each rejected item once per watcher run: id, sender and reason only (never a body or a key).
+    // --show-subscriptions lists them all again whenever I ask.
+    const fresh = r.items.filter((i) => !i.accepted && i.status !== 'a Gris alert, not a subscription' && !loggedRejects.has(i.id));
+    for (const x of fresh) { loggedRejects.add(x.id); d.log(`subscription ${x.id.slice(0, 16)}… from ${x.from} rejected: ${x.status}`); }
     if (r.waiting.length) d.log(`waiting for the rest of a subscription from ${r.waiting.join(', ')}`);
     return subs.length;
   };

@@ -3,9 +3,15 @@
 export type Alert = { at: string; kind: string; text: string; file?: string };   // file: the root hash, for copy alerts
 export type AlertSink = (a: Alert) => Promise<void>;
 
+/** Whether Telegram alerts can be sent, and if not, which variables are missing or empty. Never shows a value. */
+export function telegramStatus(env: NodeJS.ProcessEnv): { on: boolean; missing: string[] } {
+  const missing = ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'].filter((k) => !String(env[k] ?? '').trim());
+  return { on: missing.length === 0, missing };
+}
+
 export function telegramSink(env: NodeJS.ProcessEnv = process.env, f: typeof fetch = fetch, api = 'https://api.telegram.org'): AlertSink | null {
-  const token = env.TELEGRAM_BOT_TOKEN, chat = env.TELEGRAM_CHAT_ID;
-  if (!token || !chat) return null;
+  if (!telegramStatus(env).on) return null;
+  const token = env.TELEGRAM_BOT_TOKEN!.trim(), chat = env.TELEGRAM_CHAT_ID!.trim();
   return async (a) => {
     try {
       const r = await f(`${api}/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' },

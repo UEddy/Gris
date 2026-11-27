@@ -28,6 +28,11 @@ No rendering until mainnet is live. Then one final pass, with these rules.
   7. the cell turns green.
 - **Scorecard.** I reshoot it with real mainnet records, not the fork.
 
+## Claims to keep exact
+
+- The dead-watcher check on GitHub is a backup that runs when GitHub schedules it. I do not call it hourly or guaranteed. If it appears at all, I say: "a backup check on GitHub's servers alerts me if the watcher goes quiet".
+- The watcher writes a record every hour on chain. That is the hourly claim, and the scorecard proves it.
+
 ## Before rendering
 
 - The voiceover in `voiceover.md` needs retiming to the new cut.

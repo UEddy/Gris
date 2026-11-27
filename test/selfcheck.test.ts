@@ -35,3 +35,13 @@ test('the summary counts epochs, gaps, balance and the 7-day window', () => {
   assert.match(t, /Relays not healthy: relay3 degraded\./);
   assert.match(summaryText({ now: new Date('2026-12-07T08:00:00Z'), batches: 1, lastEpoch: 1, firstEpoch: 1, firstWriteAt: '2026-11-29T10:00:00Z', epochSeconds: 3600, balanceWei: null, verdicts: {} }), /complete since 2026-12-06/);
 });
+
+test('telegram is off when the token or chat id is missing or empty, and the status never shows a value', async () => {
+  const { telegramStatus, telegramSink } = await import('../src/watcher/alerts.ts');
+  assert.deepEqual(telegramStatus({}), { on: false, missing: ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'] });
+  assert.deepEqual(telegramStatus({ TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '42' }), { on: false, missing: ['TELEGRAM_BOT_TOKEN'] });
+  assert.deepEqual(telegramStatus({ TELEGRAM_BOT_TOKEN: '   ', TELEGRAM_CHAT_ID: '42' }), { on: false, missing: ['TELEGRAM_BOT_TOKEN'] });
+  assert.deepEqual(telegramStatus({ TELEGRAM_BOT_TOKEN: 'secret-token', TELEGRAM_CHAT_ID: '42' }), { on: true, missing: [] });
+  assert.ok(!JSON.stringify(telegramStatus({ TELEGRAM_BOT_TOKEN: 'secret-token', TELEGRAM_CHAT_ID: '' })).includes('secret-token'));
+  assert.equal(telegramSink({ TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '42' }), null);
+});

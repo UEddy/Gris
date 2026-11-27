@@ -384,3 +384,23 @@ test('regression (Nov 26): the watcher is given its circuit as 1.2.900 (short fo
   const other = await readSubscriptions({ client: relay, servers: S, auth: grisAuth, self: '1.2.901', keyPair: grisBox, holderOf, ...ON });
   assert.equal(other.rejected[0].reason, 'not-mine: addressed to 1.2.900.tape, but this watcher is 1.2.901.tape');
 });
+
+test('the watcher logs each rejected inbox message once per run, not every round', async () => {
+  const { relaySink } = await import('../src/watcher/relay-alerts.ts');
+  const relay = new MockRelay();
+  const objects = fileOn(relay, S);
+  const oldKey = boxKeys(), grisBox = boxKeys();
+  const owner = await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: SCOPES.subscribe, now: NOW, ...ON });
+  await subscribe({ client: relay, servers: S, auth: owner.auth(), owner: GRIS, gris: GRIS, files: [{ label: 'old.txt', root: objects[0], objects }], seal: { recipientKey: oldKey.publicKey, ownKey: boxKeys() }, now: NOW, ...ON });
+  const grisAuth = (await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['send', 'inbox'], now: NOW, ...ON })).auth();
+  const logs: string[] = [];
+  const sink = relaySink({ client: relay, servers: S, auth: grisAuth, gris: GRIS, keyPair: grisBox, holderOf, recipientKeyOf: async () => grisBox.publicKey, link: '', now: () => NOW, log: (l) => logs.push(l) }, ON);
+  await sink.refresh(); await sink.refresh(); await sink.refresh();
+  assert.equal(logs.filter((l) => /rejected: sealed to an old key/.test(l)).length, 1);
+  // A new rejected message in a later round is logged when it first appears.
+  await subscribe({ client: relay, servers: S, auth: owner.auth(), owner: GRIS, gris: GRIS, files: [{ label: 'old2.txt', root: objects[0], objects }], seal: { recipientKey: oldKey.publicKey, ownKey: boxKeys() }, now: NOW + 60, ...ON });
+  await sink.refresh(); await sink.refresh();
+  assert.equal(logs.filter((l) => /rejected: sealed to an old key/.test(l)).length, 2);
+  // --show-subscriptions still lists every item, every time.
+  assert.equal((await sink.inspect()).length, 2);
+});
