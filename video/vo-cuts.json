@@ -1,40 +1,40 @@
 {
-  "note": "Cut points (seconds) in my ElevenLabs v4 take of voiceover.v4.txt (Nov 27, 110.5 s), from word timings.",
+  "note": "Cut points (seconds) in my ElevenLabs v4 take of voiceover.v4.txt (Nov 27, 110.5 s), from word timings, with each boundary moved into the silence between lines.",
   "cuts": {
     "01-rules": [
       0,
-      12.95
+      12.85
     ],
     "02-alert": [
-      13.34,
-      35.87
+      13.4,
+      35.83
     ],
     "03-repair": [
-      36.16,
-      48.29
+      36.1,
+      48.36
     ],
     "04-alive": [
-      48.44,
-      58.73
+      48.56,
+      58.81
     ],
     "04b-agent": [
-      59.12,
-      62.89
+      59.1,
+      62.84
     ],
     "05-network": [
-      63.2,
-      81.23
+      63.15,
+      81.26
     ],
     "06-scorecard": [
-      80.86,
-      96.97
+      81.47,
+      96.93
     ],
     "06b-model": [
-      97.26,
-      106.63
+      97.22,
+      106.58
     ],
     "07-end": [
-      106.82,
+      106.84,
       110.45
     ]
   }

@@ -1,32 +1,32 @@
 {
-  "note": "Cut points (seconds) in my ElevenLabs v4 take of launch/voiceover.v4.txt (Nov 27, 34.8 s), from word timings.",
+  "note": "Cut points (seconds) in my ElevenLabs v4 take of launch/voiceover.v4.txt (Nov 27, 34.8 s), from word timings, with each boundary moved into the silence between lines.",
   "cuts": {
     "hook": [
       0,
-      4.31
+      4.26
     ],
     "clock": [
-      4.9,
-      9.71
+      4.53,
+      9.44
     ],
     "sees": [
-      9.92,
-      15.05
+      9.83,
+      15.1
     ],
     "repair": [
-      15.32,
-      17.99
+      15.31,
+      18.05
     ],
     "scale": [
-      18.24,
-      23.17
+      18.22,
+      23.08
     ],
     "proof": [
-      23.22,
-      30.83
+      23.23,
+      30.79
     ],
     "end": [
-      31.18,
+      31.02,
       34.63
     ]
   }
