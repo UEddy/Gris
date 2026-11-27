@@ -1,16 +1,16 @@
 // The final cut (video/NOTES.md): one story, every shot moving, no still longer than about 4 seconds, under 2:30.
 // Times are seconds. Clip scenes are built from shots; each shot moves the camera toward one element whose position
 // capture.cjs recorded on screen (public/capture/markers.json, "boxes"), so the punch-ins land on the real thing.
-// The alert and repair scenes are placeholders until I drop in the mainnet capture from docs/pc-day.md
-// ("Video: dropped record and repair"): set alertCapture / repairCapture to true and save the recordings as
-// public/capture/alert.mp4 and public/capture/repair.mp4.
+// The alert and repair scenes are built from my screenshots of the mainnet run on Nov 27 (public/capture/nov27/,
+// from gris-capture.zip; not committed, like the other captures). alertCapture / repairCapture still swap in a
+// screen recording (public/capture/alert.mp4, repair.mp4) if I make one.
 export type Box = { x: number; y: number; w: number; h: number };
 /** at: where in the clip the shot starts, as a marker name with an optional offset ("whatif+4"); default: right after the previous shot. */
 export type Shot = { dur: number; at?: string; box?: string | Box; zoom: [number, number] };
 export type Scene = {
   id: string;
   dur: number;
-  kind: 'rules' | 'clip' | 'placeholder' | 'agent' | 'model' | 'end';
+  kind: 'rules' | 'clip' | 'placeholder' | 'stills' | 'agent' | 'model' | 'end';
   clip?: 'check' | 'network' | 'nodes';
   from?: number | string;           // seconds into the clip, or a marker name
   shots?: Shot[];
@@ -18,27 +18,37 @@ export type Scene = {
   data?: 'live' | 'placeholder';
   beats?: string[];                 // placeholder scenes: what the capture must show, in order
   timer?: { start: string; stop: string };
+  stills?: Still[];                 // stills scenes: screenshots from a mainnet run, one camera move each
 };
+/** box: where the one element sits, as fractions of the image; zoom: multiplies the zoom that fits the box. card: show the whole image on a card with this label. */
+export type Still = { file: string; dur: number; box?: Box; zoom?: [number, number]; card?: string };
 
 const WIDE: Box = { x: 0, y: 0, w: 1, h: 1 };
 
 export const SCENES: Scene[] = [
   { id: '01-rules', kind: 'rules', dur: 15 },
+  // Built from the mainnet run on Nov 27 (public/capture/nov27/, the owner's own screenshots, metadata stripped):
+  // gris-test.txt on relay2, relay5 and relay1; relay2's records released, then repaired with one signature.
   {
-    id: '02-alert', kind: 'placeholder', dur: 26, data: 'placeholder', caption: 'A node stops recording a block. The owner hears about it in their own app.',
-    beats: [
-      'gris-test.txt, checked with my signature: every node healthy',
-      'relay2 stops recording its blocks (the release from step 2)',
-      'the relay2 cells turn red',
-      'the countdown: deleted about 30 days after the release',
-      'the alert slides in on the phone (TapeRelay inbox)',
-      'the alert text, close up',
-      'Telegram shows the same alert',
+    id: '02-alert', kind: 'stills', dur: 28, data: 'live', caption: 'A node stops recording a block. The owner hears about it.',
+    stills: [
+      { file: '01-checking.jpg', dur: 3.5, box: { x: 0.12, y: 0.38, w: 0.76, h: 0.14 }, zoom: [0.85, 1] },
+      { file: '02-healthy-records.jpg', dur: 4.5, box: { x: 0.12, y: 0.57, w: 0.42, h: 0.28 }, zoom: [0.9, 1.02] },
+      { file: '01-checking.jpg', dur: 5, box: { x: 0.12, y: 0.56, w: 0.42, h: 0.3 }, zoom: [0.92, 1.04] },
+      { file: '04-gap-records.jpg', dur: 4.5, box: { x: 0.12, y: 0.67, w: 0.53, h: 0.1 }, zoom: [1, 1.12] },
+      { file: '03-thin-amber-map.jpg', dur: 3.5, box: { x: 0.12, y: 0.42, w: 0.46, h: 0.5 }, zoom: [0.9, 1] },
+      { file: '07-telegram-alert.jpg', dur: 7, card: 'The same alert on Telegram, from the Gris bot, Nov 27' },
     ],
   },
   {
-    id: '03-repair', kind: 'placeholder', dur: 16, data: 'placeholder', caption: 'One signature. The nodes answer, and the copy is back.',
-    beats: ['"Repair with my signature"', 'the repair rows appear one by one', 'checked again: every cell green', 'the watcher: "records all blocks again"'],
+    id: '03-repair', kind: 'stills', dur: 16, data: 'live', caption: 'One signature. The nodes answer, and the copy is back.',
+    stills: [
+      { file: '04-gap-records.jpg', dur: 4, box: { x: 0.12, y: 0.26, w: 0.42, h: 0.12 }, zoom: [0.95, 1.08] },
+      { file: '05-repaired.jpg', dur: 4, box: { x: 0.12, y: 0.62, w: 0.3, h: 0.14 }, zoom: [0.9, 1.04] },
+      { file: '05-repaired.jpg', dur: 3, box: { x: 0.12, y: 0.77, w: 0.3, h: 0.08 }, zoom: [0.95, 1.05] },
+      { file: '06-alive-green.jpg', dur: 2.5, box: { x: 0.12, y: 0.43, w: 0.46, h: 0.14 }, zoom: [0.95, 1.05] },
+      { file: '06-alive-green.jpg', dur: 2.5, box: { x: 0.12, y: 0.78, w: 0.3, h: 0.22 }, zoom: [0.95, 1.05] },
+    ],
   },
   {
     id: '04-alive', kind: 'clip', clip: 'check', from: 'empty', dur: 16, data: 'live', caption: 'Anyone can check a share link. No wallet.',

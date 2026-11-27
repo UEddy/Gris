@@ -403,9 +403,11 @@ It must show `ALERT record: gris-test.txt: relay2 records all N blocks again. Th
 
 ### 8. Into the video
 
-- I save the desktop and phone recordings as `video/public/capture/alert.mp4` (steps 1 to 4) and `video/public/capture/repair.mp4` (step 6).
-- The alert scene is 26 seconds and the repair scene 16. I trim the recordings to those lengths, or change `dur` in `video/src/scenes.ts`.
-- Then I render with `--props='{"voice":true,"alertCapture":true,"repairCapture":true}'` (`video/voiceover.md`).
+Done on Nov 27 with screenshots instead of recordings (gris-capture.zip, seven shots).
+- The alert scene (28 s) and the repair scene (16 s) are built from them. Each shot has one camera move (`stills` in `video/src/scenes.ts`).
+- They go in `video/public/capture/nov27/` with their metadata stripped. The Telegram shot is cropped to the alert message only.
+- I render with `--props='{"voice":true}'`.
+- A screen recording can still replace them: save it as `video/public/capture/alert.mp4` or `repair.mp4`, and render with `"alertCapture":true` or `"repairCapture":true`.
 
 ## Block 5. Ship (Dec 4 to 6)
 

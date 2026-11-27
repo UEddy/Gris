@@ -35,6 +35,7 @@ No rendering until mainnet is live. Then one final pass, with these rules.
 - The watcher writes a record every hour on chain. That is the hourly claim, and the scorecard proves it.
 - The MCP server is read-only and has four tools: `check_link`, `node_scorecards`, `network_coverage`, `cutoff_status`. I never say an agent can repair, subscribe, sign or hold a key through it.
 - The business-model scene keeps live and planned apart, as the README does: the share-link check is free forever and live; paid watching (per file, per month, in USD₮0 on X Layer via x402) is planned, and its features are live and free today; the operator badge is planned. The voiceover says "will cost", never "costs".
+- The alert and repair scenes are my screenshots of the mainnet run on Nov 27 (gris-test.txt on relay2, relay5 and relay1), not a mock-up. The Telegram alert is the watcher's alert to my own Telegram. Owners who subscribe get the same alert as a circuit message in their TapeRelay app, so the voiceover says "Here's the same alert on my Telegram".
 - The agent beat shows a real MCP call to the Gris server on mainnet (`scripts/mcp-smoke.mjs --save`). It is a client calling the server, not a recorded chat, and the label on screen says so.
 
 ## Before rendering

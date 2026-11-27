@@ -1,6 +1,6 @@
 import React from 'react';
-import { AbsoluteFill, Audio, Easing, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from 'remotion';
-import { DATA_LABEL, SCENES, type Box, type Scene, type Shot } from './scenes';
+import { AbsoluteFill, Audio, Easing, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import { DATA_LABEL, SCENES, type Box, type Scene, type Shot, type Still } from './scenes';
 import markers from '../public/capture/markers.json';
 import rulesFile from '../public/capture/rules.json';
 import mcpRun from '../public/capture/mcp-run.json';
@@ -42,7 +42,7 @@ function camera(box: Box, zWanted: number) {
   const fit = Math.max(1.04, Math.min(0.92 / box.w, 0.86 / box.h));
   const z = box.w >= 0.95 ? zWanted : Math.min(zWanted, fit);
   const cx = (box.x + box.w / 2) * W, cy = (box.y + box.h / 2) * H;
-  let tx = W / 2 - cx * z, ty = H / 2 - cy * z;
+  let tx = W / 2 - cx * z, ty = 0.42 * H - cy * z;   // a little above the middle, clear of the caption
   tx = Math.min(0, Math.max(W - W * z, tx)); ty = Math.min(0, Math.max(H - H * z, ty));
   return `translate(${tx}px, ${ty}px) scale(${z})`;
 }
@@ -156,6 +156,50 @@ const Placeholder: React.FC<{ s: Scene }> = ({ s }) => {
   );
 };
 
+/** Image sizes of the Nov 27 captures, so the camera can aim at a box without measuring at render time. */
+const STILL_SIZE: Record<string, [number, number]> = {
+  '01-checking.jpg': [922, 404], '02-healthy-records.jpg': [1536, 674], '03-thin-amber-map.jpg': [1536, 674], '04-gap-records.jpg': [1536, 674],
+  '05-repaired.jpg': [1536, 674], '06-alive-green.jpg': [1536, 674], '07-telegram-alert.jpg': [863, 292],
+};
+const StillShot: React.FC<{ s: Still }> = ({ s }) => {
+  const frame = useCurrentFrame();
+  const [iw, ih] = STILL_SIZE[s.file] ?? [1536, 674];
+  const src = staticFile(`capture/nov27/${s.file}`);
+  if (s.card) {
+    const z = interpolate(frame, [0, f(s.dur)], [0.96, 1.04]);
+    const o = interpolate(frame, [0, 8], [0, 1], { extrapolateRight: 'clamp' });
+    return (
+      <AbsoluteFill style={{ background: BG, justifyContent: 'center', alignItems: 'center' }}>
+        <div style={{ transform: `scale(${z})`, opacity: o, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 28 }}>
+          <div style={{ fontFamily: MONO, fontSize: 24, color: INK3, letterSpacing: '0.04em' }}>{s.card}</div>
+          <Img src={src} style={{ width: 1300, height: 1300 * ih / iw, borderRadius: 28, boxShadow: '0 30px 90px rgba(0,0,0,.6)' }} />
+        </div>
+      </AbsoluteFill>
+    );
+  }
+  // Fit the image to the frame's width, then move the camera so the box sits in the middle and fills most of it.
+  const h = W * ih / iw, top = (H - h) / 2;
+  const b = s.box ?? { x: 0, y: 0, w: 1, h: 1 };
+  const fit = Math.min(0.82 * W / (b.w * W), 0.62 * H / (b.h * h));
+  const [z0, z1] = (s.zoom ?? [0.95, 1]).map((m) => Math.max(1, m * fit));
+  const z = interpolate(frame, [0, f(s.dur)], [z0, z1], { easing: Easing.inOut(Easing.cubic) });
+  const cx = (b.x + b.w / 2) * W, cy = top + (b.y + b.h / 2) * h;
+  let tx = W / 2 - cx * z, ty = H / 2 - cy * z;
+  tx = Math.min(0, Math.max(W - W * z, tx));
+  if (h * z >= H) ty = Math.min(-top * z, Math.max(H - (top + h) * z, ty));
+  return (
+    <AbsoluteFill style={{ background: BG, overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, transformOrigin: '0 0', transform: `translate(${tx}px, ${ty}px) scale(${z})` }}>
+        <Img src={src} style={{ position: 'absolute', left: 0, top, width: W, height: h }} />
+      </div>
+    </AbsoluteFill>
+  );
+};
+const Stills: React.FC<{ s: Scene }> = ({ s }) => {
+  let at = 0;
+  return <>{(s.stills ?? []).map((st, i) => { const from = at; at += f(st.dur); return <Sequence key={i} from={from} durationInFrames={f(st.dur)}><StillShot s={st} /></Sequence>; })}</>;
+};
+
 const Capture: React.FC<{ file: string }> = ({ file }) => {
   const frame = useCurrentFrame();
   const z = interpolate(frame, [0, f(4)], [1, 1.04], { extrapolateRight: 'extend' });
@@ -223,7 +267,7 @@ export const Demo: React.FC<DemoProps> = ({ voice, alertCapture, repairCapture }
         const real = (s.id === '02-alert' && alertCapture) || (s.id === '03-repair' && repairCapture);
         return (
           <Sequence key={s.id} from={from} durationInFrames={f(s.dur)} name={s.id}>
-            {s.kind === 'rules' ? <Rules dur={s.dur} /> : s.kind === 'end' ? <End /> : s.kind === 'agent' ? <Agent /> : s.kind === 'model' ? <Model /> : s.kind === 'placeholder' ? (real ? <Capture file={s.id === '02-alert' ? 'alert.mp4' : 'repair.mp4'} /> : <Placeholder s={s} />) : <ClipScene s={s} />}
+            {s.kind === 'rules' ? <Rules dur={s.dur} /> : s.kind === 'end' ? <End /> : s.kind === 'agent' ? <Agent /> : s.kind === 'stills' ? <Stills s={s} /> : s.kind === 'model' ? <Model /> : s.kind === 'placeholder' ? (real ? <Capture file={s.id === '02-alert' ? 'alert.mp4' : 'repair.mp4'} /> : <Placeholder s={s} />) : <ClipScene s={s} />}
             {s.data ? <DataChip kind={real ? 'live' : s.data} /> : null}
             {s.caption ? <Caption text={s.caption} /> : null}
             {s.timer ? <Timer clip={s.clip!} from={typeof s.from === 'string' ? at(s.clip!, s.from) : (s.from ?? 0)} start={s.timer.start} stop={s.timer.stop} shots={s.shots ?? []} /> : null}
