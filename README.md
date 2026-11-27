@@ -15,7 +15,7 @@ I built this alone for the X Layer TapeOut Accelerate hackathon. It covers:
 
 Live dashboard, served from chain on DeWEB: **https://1-2-449.tapekit.org/** (circuit `1.2.449`, container [`0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12`](https://www.oklink.com/x-layer/address/0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12)). No wallet needed to view it. Updates on X: [@tryGris](https://x.com/tryGris).
 
-Mirror: a fast copy of the same files on Vercel, at https://trygris.vercel.app/ once I deploy it ([`docs/mirror.md`](docs/mirror.md); not deployed yet). The DeWEB site is the canonical one. `contracts/script/check.sh mirror` checks that the mirror serves the on-chain files byte for byte.
+Mirror: a fast copy of the same files on Vercel, tryGris, at https://trygris.vercel.app/ ([`docs/mirror.md`](docs/mirror.md)). The DeWEB site is the canonical one. On Nov 27, all five files on the mirror matched the copy on chain. `contracts/script/check.sh mirror` checks that the mirror serves the on-chain files byte for byte.
 
 <!-- gris:mainnet:start -->
 | What | Address on X Layer |
@@ -73,6 +73,23 @@ How I reach them:
 Why owners pay and keep paying:
 - losing files is permanent, and the deletion rules keep running whether anyone watches or not;
 - every hour adds to a public record of how each node behaves, and new nodes will need that record to earn trust.
+
+## Go to market
+
+No ad spend. Each line says what is live today and what is planned.
+
+| # | Step | Status |
+|---|---|---|
+| 1 | **Free wedge.** The share-link check needs no wallet and no sign-up, and answers in about 15 seconds, on DeWEB (https://1-2-449.tapekit.org/) and on the tryGris mirror (https://trygris.vercel.app/). Each check also lists the owner-only rows, such as dropped records and over-quota deletion, which watching covers. So a builder sees what watching would catch. | Live |
+| 2 | **First users.** The 25 TapeRelay apps, starting with the 2 that keep every file on relay1 (`聊天 - TapeRelay`, `1388.2.265`, and `1398.2.265`). I onboard them myself: free watching for the first apps during launch, set up by hand. | Planned |
+| 3 | **Where builders already work.** The Gris GitHub Action in their CI. | Live |
+| | The MCP server for their agents. | Live |
+| | A link from TapeRelay's own tools, if the TapeOut team agrees. | Planned |
+| 4 | **Operators as distribution.** Each node gets its on-chain scorecard as a public badge to show its users. Healthy operators share it, and that brings their apps to Gris. | Planned |
+| 5 | **Public proof.** The hourly on-chain record: 58 hourly records, none missed, from the first record at 06:00 UTC on Nov 25 to 15:00 UTC on Nov 27. `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` reads the current number. | Live |
+| | A weekly network-health post on X (@tryGris), from the scorecard. | Planned |
+| 6 | **Pricing path.** Free during launch. Then per file per month, in USD₮0 on X Layer through x402, once payments are live. | Planned |
+| 7 | **What I measure.** Files watched, apps covered, dropped records caught, repairs completed. | Planned |
 
 ## For AI agents
 

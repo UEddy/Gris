@@ -84,6 +84,16 @@ Why owners pay and keep paying:
 - losing files is permanent, and the deletion rules keep running whether anyone watches or not;
 - every hour adds to a public record of how each node behaves, and new nodes will need that record to earn trust.
 
+**Go to market (no ad spend)**
+
+- **Free wedge (live).** The share-link check: no wallet, no sign-up, about 15 seconds, on DeWEB and at https://trygris.vercel.app/. It lists the owner-only rows that watching covers.
+- **First users (planned).** The 25 TapeRelay apps, starting with the 2 that keep every file on relay1. I onboard them myself, with free watching during launch.
+- **Where builders work.** The GitHub Action (live), the MCP server (live), and a link from TapeRelay's own tools if the TapeOut team agrees (planned).
+- **Operators (planned).** A public badge from each node's on-chain scorecard, which healthy operators share.
+- **Public proof.** The hourly on-chain record (live: 58 records, none missed, as of 15:00 UTC on Nov 27), and a weekly network-health post on X (planned).
+- **Pricing (planned).** Free during launch, then per file per month in USD₮0 through x402.
+- **What I measure (planned).** Files watched, apps covered, dropped records caught, repairs completed.
+
 **TapeOut features used**
 
 - **A processor of my own:**
@@ -152,5 +162,5 @@ I attach the launch film to the post (`video/launch`, 46 s, made to work muted):
 - [x] The dashboard is on DeWEB (live since Nov 25 at https://1-2-449.tapekit.org/), and the website field points at it.
 - [ ] The repo is public, and the README leads with the same one-line definition.
 - [ ] The final video has the voiceover and is under 2:30 (`video/NOTES.md`).
-- [ ] The Vercel mirror is deployed from the same `dist/web` as DeWEB, and `./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 <mirror url>` says ok for all five files (`docs/mirror.md`). If the mirror URL is not `https://trygris.vercel.app/`, update it here and in the README.
+- [x] The Vercel mirror is deployed from the same `dist/web` as DeWEB (Nov 27: all five files ok), and `./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 <mirror url>` says ok for all five files (`docs/mirror.md`). If the mirror URL is not `https://trygris.vercel.app/`, update it here and in the README.
 - [ ] Recheck the voting page and GitHub for another TapeRelay availability monitor.
