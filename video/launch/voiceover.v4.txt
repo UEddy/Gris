@@ -1,0 +1,13 @@
+[low, quiet, slightly ominous] Your file is still online. [short pause] But it's already being deleted.
+
+[serious, measured] Storage nodes delete on a clock. [short pause] Thirty days. [quiet, flat] And nobody tells you.
+
+[confident, focused] Gris sees it. The owner signs once, Gris reads the records... and the alert lands.
+
+[calm, assured] One signature. [short pause] [warm, relieved] The copy is back.
+
+[thoughtful] Twenty-five apps keep their files on TapeRelay. [serious] Two of them live on one node.
+
+[firm, building] Graded on chain, by a circuit taped out on TapeOut, on X Layer. [measured] Fifty-eight hourly records. [short pause] None missed.
+
+[calm, final, slower] Gris. [short pause] The availability layer for decentralized storage.
