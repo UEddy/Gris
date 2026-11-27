@@ -15,7 +15,7 @@ I built this alone for the X Layer TapeOut Accelerate hackathon. It covers:
 
 Live dashboard, served from chain on DeWEB: **https://1-2-449.tapekit.org/** (circuit `1.2.449`, container [`0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12`](https://www.oklink.com/x-layer/address/0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12)). No wallet needed to view it. Updates on X: [@tryGris](https://x.com/tryGris).
 
-Mirror: a fast copy of the same files on Vercel, at https://gris-mirror.vercel.app/ once I deploy it ([`docs/mirror.md`](docs/mirror.md); not deployed yet). The DeWEB site is the canonical one. `contracts/script/check.sh mirror` checks that the mirror serves the on-chain files byte for byte.
+Mirror: a fast copy of the same files on Vercel, at https://trygris.vercel.app/ once I deploy it ([`docs/mirror.md`](docs/mirror.md); not deployed yet). The DeWEB site is the canonical one. `contracts/script/check.sh mirror` checks that the mirror serves the on-chain files byte for byte.
 
 <!-- gris:mainnet:start -->
 | What | Address on X Layer |

@@ -43,23 +43,25 @@ Local (WSL Ubuntu), from the repo root:
 ```bash
 git pull
 npm ci
-npm run build:web                  # must say "signed features: off"
+npm run build:web                  # must say "signed features: ON (signing code included)"
 grep -E '"canonical"|"mirror"' dist/web/config.json
 #   "canonical": "https://1-2-449.tapekit.org/",
-#   "mirror": "https://gris-mirror.vercel.app/"
+#   "mirror": "https://trygris.vercel.app/"
 ls -a dist/web                     # index.html app.css app.js config.json network.json, and nothing else
 ```
 
 ### 3. Create the project and deploy
 
+The Vercel project is `trygris` (lowercase, as Vercel requires), so the mirror is https://trygris.vercel.app/. In prose I write it tryGris, like the X handle.
+
 Local (WSL Ubuntu), from the repo root:
 
 ```bash
-vercel project create gris-mirror
-vercel deploy --cwd dist/web --prod --yes --project gris-mirror
+vercel project create trygris
+vercel deploy --cwd dist/web --prod --yes --project trygris
 ```
 
-The last line prints the production URL. If it is not `https://gris-mirror.vercel.app` (the name can be taken), I do three things:
+The last line prints the production URL. If it is not `https://trygris.vercel.app` (the name can be taken), I do three things:
 1. I put the printed URL in `"mirror"` in `web/config.json`.
 2. I run `npm run build:web` again.
 3. I run the deploy line again.
@@ -77,7 +79,7 @@ Then:
 ```bash
 cd contracts
 ./script/check.sh deweb  0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1
-./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 https://gris-mirror.vercel.app/
+./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 https://trygris.vercel.app/
 ```
 
 The `mirror` stage prints one line per file: "ok `<file>` on the mirror matches the copy on chain". A STOP means the two copies differ, so I redeploy the same `dist/web` to whichever side is behind.

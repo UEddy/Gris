@@ -27,7 +27,7 @@ Final text, ready to paste.
 
 **Gris: The availability layer for decentralized storage. Independent proof that storage nodes keep their promise.**
 
-Live: https://1-2-449.tapekit.org/ (served from chain on DeWEB; no wallet needed to look). Mirror: https://gris-mirror.vercel.app/, the same files on Vercel, checked against the chain copy by sha256.
+Live: https://1-2-449.tapekit.org/ (served from chain on DeWEB; no wallet needed to look). Mirror: https://trygris.vercel.app/, the same files on Vercel, checked against the chain copy by sha256.
 
 TapeRelay keeps an app's files on independent nodes, and its deletion rules run on a timer:
 - a package expires;
@@ -152,5 +152,5 @@ I attach the launch film to the post (`video/launch`, 46 s, made to work muted):
 - [x] The dashboard is on DeWEB (live since Nov 25 at https://1-2-449.tapekit.org/), and the website field points at it.
 - [ ] The repo is public, and the README leads with the same one-line definition.
 - [ ] The final video has the voiceover and is under 2:30 (`video/NOTES.md`).
-- [ ] The Vercel mirror is deployed from the same `dist/web` as DeWEB, and `./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 <mirror url>` says ok for all five files (`docs/mirror.md`). If the mirror URL is not `https://gris-mirror.vercel.app/`, update it here and in the README.
+- [ ] The Vercel mirror is deployed from the same `dist/web` as DeWEB, and `./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 <mirror url>` says ok for all five files (`docs/mirror.md`). If the mirror URL is not `https://trygris.vercel.app/`, update it here and in the README.
 - [ ] Recheck the voting page and GitHub for another TapeRelay availability monitor.
