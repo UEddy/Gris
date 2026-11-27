@@ -87,7 +87,7 @@ export const SCENES: Scene[] = [
   },
   // The business model. Live and planned are labelled on screen, as in the README.
   { id: '06b-model', kind: 'model', dur: 11 },
-  { id: '07-end', kind: 'end', dur: 3 },
+  { id: '07-end', kind: 'end', dur: 4 },
 ];
 
 export const DATA_LABEL = {

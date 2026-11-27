@@ -10,12 +10,12 @@ How it is written (from voiceover research, and ElevenLabs' own guidance on paci
 
 Word rules: none of "know", "every", "each" or "nothing", including inside longer words. Checked by script.
 
-To add the voice:
+To add the voice: I generated one take of `voiceover.v4.txt` (ElevenLabs v4, audio tags) and cut it per scene with `./split-voice.sh vo-cuts.json <take.mp3> public/vo` at the word times in `vo-cuts.json`. Or, by hand:
 1. Generate each paragraph as its own file, with the same voice and settings for all nine. Generate a line twice and keep the better take if one sounds off.
 2. Save them as `public/vo/<scene id>.mp3`, named exactly as the nine scene ids below, from `01-rules.mp3` to `07-end.mp3`.
 3. Render with `--props='{"voice":true}'`. The alert and repair scenes need the Nov 27 screenshots in `public/capture/nov27/` (from gris-capture.zip).
 
-Total: 2:17. The limit is 2:30.
+Total: 2:18. The limit is 2:30.
 
 ## 01-rules (0:00 to 0:15)
 On screen: the nodes' own deletion rules appear, then "30 days" takes the frame (live /v1/info).
@@ -57,7 +57,7 @@ On screen: the business model. Checking a link: free, forever (live). Watching a
 
 > Checking a link stays free, forever. Watching your files, with alerts and repair, will cost a small fee per file, per month, paid in stablecoin on X Layer.
 
-## 07-end (2:14 to 2:17)
+## 07-end (2:14 to 2:18)
 On screen: the logo and the line, then a hard cut.
 
 > Gris. The availability layer for decentralized storage.

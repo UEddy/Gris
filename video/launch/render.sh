@@ -3,11 +3,13 @@
 # 1. reads the live scorecard numbers (read-only), 2. renders the film (16:9), the 6 s loop and the poster,
 # 3. makes half-size previews. Output goes to video/out/launch/ (not committed).
 # X (docs.x.com media best practices): H.264 High profile, yuv420p, 30 fps, video bitrate at least 5,000 kbps.
-# I render at 16 Mbps. Optional audio: put music.mp3 and/or voice.mp3 in public/launch/ and set MUSIC=1 / VOICE=1.
+# I render at 16 Mbps. Optional audio: VOICE=1 uses public/launch/vo/<scene>.mp3 (made by ../split-voice.sh),
+# MUSIC=1 uses public/launch/music.mp3.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=out/launch; mkdir -p "$OUT"
-(cd .. && node --import tsx scripts/launch-data.mjs)
+# KEEP_DATA=1 keeps public/launch/data.json as it is, so the count on screen matches a voice take recorded earlier.
+[ -n "${KEEP_DATA:-}" ] || (cd .. && node --import tsx scripts/launch-data.mjs)
 [ -f public/capture/nov27/07-telegram-alert.jpg ] || { echo "Missing public/capture/nov27/: unzip gris-capture.zip there first (video/launch/README.md)."; exit 1; }
 flag() { [ -n "${1:-}" ] && echo true || echo false; }
 PROPS="{\"music\":$(flag "${MUSIC:-}"),\"voice\":$(flag "${VOICE:-}")}"

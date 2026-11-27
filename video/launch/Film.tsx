@@ -36,17 +36,17 @@ const s = (sec: number) => Math.round(sec * FPS);
 const BG = '#0b0c0d', INK = '#f2f1ed', INK2 = '#a4a5a2', INK3 = '#86888d', LINE = '#26282c';
 const CELL = '#a3a5aa', CELL_LO = '#55575d', CELL_OFF = '#1b1c1f', AMBER = '#e5a13a', GREEN = '#58c47e';
 
-// Scene starts and lengths, in seconds. Total 46 s.
+// Scene starts and lengths, in seconds. Total 47.9 s. The voice (optional) is one clip per scene, timed to these.
 export const SCENES = [
-  { id: 'hook', at: 0, dur: 3.6 },
-  { id: 'clock', at: 3.6, dur: 7.4 },
-  { id: 'sees', at: 11, dur: 10 },
-  { id: 'repair', at: 21, dur: 7 },
-  { id: 'scale', at: 28, dur: 7 },
-  { id: 'proof', at: 35, dur: 8 },
-  { id: 'end', at: 43, dur: 3 },
+  { id: 'hook', at: 0, dur: 4.5 },
+  { id: 'clock', at: 4.5, dur: 7.4 },
+  { id: 'sees', at: 11.9, dur: 10 },
+  { id: 'repair', at: 21.9, dur: 7 },
+  { id: 'scale', at: 28.9, dur: 7 },
+  { id: 'proof', at: 35.9, dur: 8 },
+  { id: 'end', at: 43.9, dur: 4 },
 ] as const;
-export const FILM_FRAMES = s(46);
+export const FILM_FRAMES = s(47.9);
 export const LOOP_FRAMES = s(6);
 
 type D = typeof data;
@@ -194,11 +194,11 @@ function mix(a: string, b: string, t: number): string {
 const Hook: React.FC = () => {
   const L = useLayout();
   return (
-    <Camera dur={3.6} from={1.02} to={1.08}>
+    <Camera dur={4.5} from={1.02} to={1.08}>
       <AbsoluteFill style={{ padding: L.pad, paddingBottom: L.pad + (110), flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 60}}>
         <div>
           <In at={0.1}><Headline>Your file is still online.</Headline></In>
-          <In at={1.5} style={{ marginTop: 18 }}><Headline color={AMBER}>It's already being deleted.</Headline></In>
+          <In at={2.2} style={{ marginTop: 18 }}><Headline color={AMBER}>It's already being deleted.</Headline></In>
         </div>
         <In at={0.2} rise={0}><Coverage amberAt={[0.85, 1.05, 1.25]} labelWarn={1.6} /></In>
       </AbsoluteFill>
@@ -214,7 +214,7 @@ const Clock: React.FC = () => {
   const L = useLayout();
   const ticks = 30;
   const drained = interpolate(f, [s(1.6), s(4.4)], [0, ticks], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic) });
-  const back = interpolate(f, [s(4.5), s(5.0)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const back = interpolate(f, [s(3.4), s(3.9)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
     <Camera dur={7.4} from={1} to={1.04}>
       <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center' }}>
@@ -235,7 +235,7 @@ const Clock: React.FC = () => {
         </div>
       </AbsoluteFill>
       <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center', alignItems: 'flex-start' }}>
-        <In at={4.6}><Headline size={150}>Nobody is told.</Headline></In>
+        <In at={3.5}><Headline size={150}>Nobody is told.</Headline></In>
       </AbsoluteFill>
     </Camera>
   );
@@ -245,8 +245,8 @@ const Sees: React.FC = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const L = useLayout();
-  const alertIn = spring({ frame: f - s(5.6), fps, config: { damping: 18, stiffness: 90, mass: 0.9 } });
-  const pull = interpolate(f, [s(5.4), s(6.0)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const alertIn = spring({ frame: f - s(4.4), fps, config: { damping: 18, stiffness: 90, mass: 0.9 } });
+  const pull = interpolate(f, [s(4.2), s(4.8)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const tw = 1150;
   return (
     <AbsoluteFill>
@@ -373,8 +373,8 @@ const Proof: React.FC = () => {
         </AbsoluteFill>
         <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center' }}>
           <In at={3.6}><Headline size={140}>{D.records} hourly records.</Headline></In>
-          <In at={4.6} style={{ marginTop: 14 }}><Headline size={140} color={D.missed ? AMBER : INK2}>{D.missed ? `${D.missed} missed.` : 'None missed.'}</Headline></In>
-          <In at={5.4} style={{ marginTop: 34 }}><Mono>Read from X Layer at {D.readAt.slice(0, 16).replace('T', ' ')} UTC · {D.healthy} of 5 nodes healthy now</Mono></In>
+          <In at={6.6} style={{ marginTop: 14 }}><Headline size={140} color={D.missed ? AMBER : INK2}>{D.missed ? `${D.missed} missed.` : 'None missed.'}</Headline></In>
+          <In at={6.9} style={{ marginTop: 34 }}><Mono>Read from X Layer at {D.readAt.slice(0, 16).replace('T', ' ')} UTC · {D.healthy} of 5 nodes healthy now</Mono></In>
         </AbsoluteFill>
       </Camera>
     </AbsoluteFill>
@@ -384,7 +384,7 @@ const Proof: React.FC = () => {
 const End: React.FC = () => {
   const f = useCurrentFrame();
   const L = useLayout();
-  const black = f >= s(2.7);   // the cut to black: no fade
+  const black = f >= s(3.75);   // the cut to black, right after the last word: no fade
   if (black) return <AbsoluteFill style={{ background: '#000' }} />;
   return (
     <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center', alignItems: 'flex-start'}}>
@@ -403,12 +403,11 @@ export const Film: React.FC<FilmProps> = ({ music, voice }) => (
   <AbsoluteFill style={{ background: BG }}>
     {SCENES.map((sc) => {
       const View = SCENE_VIEW[sc.id];
-      return <Sequence key={sc.id} from={s(sc.at)} durationInFrames={s(sc.dur)} name={sc.id}><View /></Sequence>;
+      return <Sequence key={sc.id} from={s(sc.at)} durationInFrames={s(sc.dur)} name={sc.id}><View />{voice ? <Audio src={staticFile(`launch/vo/${sc.id}.mp3`)} /> : null}</Sequence>;
     })}
-    <Sequence from={0} durationInFrames={s(42.95)}><Grain /><Vignette /></Sequence>
+    <Sequence from={0} durationInFrames={s(SCENES[6].at + 3.75)}><Grain /><Vignette /></Sequence>
     {/* Audio slots: a music bed and a voice track I supply. Nothing ships with the repo. */}
-    {music ? <Audio src={staticFile('launch/music.mp3')} endAt={s(45.7)} /> : null}
-    {voice ? <Audio src={staticFile('launch/voice.mp3')} /> : null}
+    {music ? <Audio src={staticFile('launch/music.mp3')} endAt={s(SCENES[6].at + 3.75)} /> : null}
   </AbsoluteFill>
 );
 

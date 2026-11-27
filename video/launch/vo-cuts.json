@@ -1,0 +1,33 @@
+{
+  "note": "Cut points (seconds) in my ElevenLabs v4 take of launch/voiceover.v4.txt (Nov 27, 34.8 s), from word timings.",
+  "cuts": {
+    "hook": [
+      0,
+      4.31
+    ],
+    "clock": [
+      4.9,
+      9.71
+    ],
+    "sees": [
+      9.92,
+      15.05
+    ],
+    "repair": [
+      15.32,
+      17.99
+    ],
+    "scale": [
+      18.24,
+      23.17
+    ],
+    "proof": [
+      23.22,
+      30.83
+    ],
+    "end": [
+      31.18,
+      34.63
+    ]
+  }
+}

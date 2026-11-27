@@ -1,6 +1,6 @@
 # Gris launch film
 
-A 46-second launch film for X, separate from the demo video. It is built to work muted, because X autoplays without sound: the meaning is carried by the type on screen. Voice and music are optional slots.
+A 48-second launch film for X, separate from the demo video. It is built to work muted, because X autoplays without sound: the meaning is carried by the type on screen. Voice and music are optional slots.
 
 ## What is real
 
@@ -16,7 +16,7 @@ There is no stock footage, and no number is typed in by hand:
 
 | Output | Size | Use |
 |---|---|---|
-| `gris-launch-16x9.mp4` | 1920x1080, 30 fps, 46 s | the post |
+| `gris-launch-16x9.mp4` | 1920x1080, 30 fps, 47.9 s | the post |
 | `gris-loop-6s.mp4` | 1920x1080, 30 fps, 6 s | replies; the last frame matches the first |
 | `gris-poster-1600x900.png` | 1600x900 | the post's poster frame |
 | `gris-launch-16x9-half.mp4` | 960x540 | preview |
@@ -27,7 +27,7 @@ Encoding follows X's media best practices on docs.x.com:
 - the video bitrate is 16 Mbps (X asks for at least 5,000 kbps);
 - AAC LC at 192 kbps when there is audio.
 
-A 46-second file is far under X's size limits (8 GB, or 16 GB with Premium). Two notes from the same docs:
+A 48-second file is far under X's size limits (8 GB, or 16 GB with Premium). Two notes from the same docs:
 - X plays 1080p only for subscribed accounts; others get 720p.
 - The API docs list a maximum of 1280x1024 for uploads through the API. I post from the X app, which takes 1920x1080.
 
@@ -41,7 +41,12 @@ mkdir -p public/capture/nov27 && unzip -j ~/gris-capture.zip -d public/capture/n
 ./launch/render.sh                                                                        # everything, into out/launch/
 ```
 
-With audio: save `music.mp3` (the music bed I make in ElevenLabs Music, or a licensed track) and/or `voice.mp3` in `public/launch/`, then run `MUSIC=1 VOICE=1 ./launch/render.sh`. No audio file is in the repo.
+With audio:
+- the voice: one ElevenLabs v4 take of `launch/voiceover.v4.txt`, cut per scene with `./split-voice.sh launch/vo-cuts.json <take.mp3> public/launch/vo`;
+- music: `public/launch/music.mp3`, a bed I make in ElevenLabs Music, or a licensed track;
+- then `KEEP_DATA=1 VOICE=1 ./launch/render.sh`, adding `MUSIC=1` when there is music. `KEEP_DATA=1` keeps the record count in `public/launch/data.json` (58, read at 15:00 UTC on Nov 27) so the number on screen matches the voice. A new take with the current count can drop it.
+
+No audio file is in the repo. The scenes are timed to that take: the type lands with the words, and the film cuts to black right after the last one.
 
 The fonts ship in `public/launch/fonts/` (OFL, subset), so the render needs no network except for the scorecard read.
 
