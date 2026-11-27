@@ -61,22 +61,28 @@ Each rule starts a countdown, and nothing tells the owner. Losing the last copy 
 
 The dashboard is a static site served from chain on DeWEB. The watcher is the only always-on part, and it holds no user keys. A backup check on GitHub's servers also alerts me if the watcher stops writing; it runs when GitHub schedules it, not on a guaranteed hourly beat.
 
-**Target users and how they are reached**
+**Who it is for**
 
-My target users are TapeRelay builders: anyone whose app stores user files on TapeRelay. I reach them through:
+1. **Builders whose apps keep files on TapeRelay.** There are 25 such apps on X Layer today (`data/network-map.json`). First in line are the 2 that keep every copy on relay1, so one node going down takes all their files: `聊天 - TapeRelay` (`1388.2.265`) and `1398.2.265`. The network map names them publicly, and one more node in their discovery file fixes it.
+2. **AI agents that rely on stored files.** They use Gris through its read-only MCP server: `check_link`, `node_scorecards`, `network_coverage`, `cutoff_status`.
+
+I reach them through:
 - the Accelerate builder community;
 - the TapeOut Telegram;
-- the public scorecard and network map, which any builder can open without a wallet. The map shows each app's single-node risk, which is a direct reason to start.
+- the public network map, which shows each app its own single-node risk;
+- the MCP server, for agent builders.
 
-**Revenue model**
+**Business model**
 
-- Free: the public scorecard, the network map and link checks.
-- Paid tier: automatic repair and alerts across many circuits and files, for apps with many users.
-- Later, when TapeRelay opens to third-party nodes: fees from node operators for certified availability, backed by the on-chain record.
+| What | Who pays | Status |
+|---|---|---|
+| The share-link check (dashboard, CLI, MCP `check_link`) | Nobody. It stays free forever. | Live |
+| Record checks, alerts and one-signature repair for watched files | Owners and agents, per watched file per month, settled in USD₮0 on X Layer through x402 | The features are live and free today. The payment is planned: OKX's x402 facilitator needs an OKX developer API key, which I have not set up yet. Payments will go to a new receive address, never the deployer or the watcher. |
+| A public badge for node operators, from their on-chain scorecard | Free for operators: their record is public on X Layer either way | Planned. The scorecard it reads is live on mainnet. |
 
-**Why users pay and keep using it**
-
-Losing files is permanent, and the deletion rules keep running whether anyone watches or not. The value grows with time: every hour adds to a public record of how each node behaves, and new nodes will need that record to earn trust.
+Why owners pay and keep paying:
+- losing files is permanent, and the deletion rules keep running whether anyone watches or not;
+- every hour adds to a public record of how each node behaves, and new nodes will need that record to earn trust.
 
 **TapeOut features used**
 

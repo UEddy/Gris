@@ -182,6 +182,31 @@ const Agent: React.FC = () => {
   );
 };
 
+const MODEL = [
+  { what: 'Checking a share link', price: 'Free, forever', status: 'Live' },
+  { what: 'Watching a file: record checks, alerts, repair', price: 'Per file, per month, in USD₮0 on X Layer via x402', status: 'Features live and free today · payment planned' },
+  { what: 'Node operators', price: 'A public badge from their on-chain scorecard', status: 'Planned' },
+];
+const Model: React.FC = () => {
+  const frame = useCurrentFrame();
+  const z = interpolate(frame, [0, f(11)], [1, 1.06]);
+  const show = (at: number) => interpolate(frame, [f(at), f(at + 0.4)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  return (
+    <AbsoluteFill style={{ background: BG, justifyContent: 'center', padding: '0 170px', fontFamily: SANS, color: INK }}>
+      <div style={{ transform: `scale(${z})`, transformOrigin: 'left center' }}>
+        <div style={{ fontSize: 30, letterSpacing: '0.12em', textTransform: 'uppercase', color: INK3, marginBottom: 30 }}>Business model</div>
+        {MODEL.map((m, i) => (
+          <div key={m.what} style={{ opacity: show(0.3 + i * 3), borderTop: '1px solid #34363b', padding: '28px 0' }}>
+            <div style={{ fontSize: 52, fontWeight: 650, letterSpacing: '-0.02em' }}>{m.what}</div>
+            <div style={{ fontSize: 38, color: INK2, marginTop: 8 }}>{m.price}</div>
+            <div style={{ fontFamily: MONO, fontSize: 26, color: m.status === 'Live' ? '#7fd49a' : INK3, marginTop: 8 }}>{m.status}</div>
+          </div>
+        ))}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 const End: React.FC = () => (
   <AbsoluteFill style={{ background: BG, justifyContent: 'center', padding: '0 180px', fontFamily: SANS, color: INK }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}><Logo size={150} /><div style={{ fontSize: 150, fontWeight: 720, letterSpacing: '-0.055em' }}>Gris.</div></div>
@@ -198,7 +223,7 @@ export const Demo: React.FC<DemoProps> = ({ voice, alertCapture, repairCapture }
         const real = (s.id === '02-alert' && alertCapture) || (s.id === '03-repair' && repairCapture);
         return (
           <Sequence key={s.id} from={from} durationInFrames={f(s.dur)} name={s.id}>
-            {s.kind === 'rules' ? <Rules dur={s.dur} /> : s.kind === 'end' ? <End /> : s.kind === 'agent' ? <Agent /> : s.kind === 'placeholder' ? (real ? <Capture file={s.id === '02-alert' ? 'alert.mp4' : 'repair.mp4'} /> : <Placeholder s={s} />) : <ClipScene s={s} />}
+            {s.kind === 'rules' ? <Rules dur={s.dur} /> : s.kind === 'end' ? <End /> : s.kind === 'agent' ? <Agent /> : s.kind === 'model' ? <Model /> : s.kind === 'placeholder' ? (real ? <Capture file={s.id === '02-alert' ? 'alert.mp4' : 'repair.mp4'} /> : <Placeholder s={s} />) : <ClipScene s={s} />}
             {s.data ? <DataChip kind={real ? 'live' : s.data} /> : null}
             {s.caption ? <Caption text={s.caption} /> : null}
             {s.timer ? <Timer clip={s.clip!} from={typeof s.from === 'string' ? at(s.clip!, s.from) : (s.from ?? 0)} start={s.timer.start} stop={s.timer.stop} shots={s.shots ?? []} /> : null}

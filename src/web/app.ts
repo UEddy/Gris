@@ -3,7 +3,6 @@
 import { checkFile, fileVerdict, stateText, worst } from '../engine/checks.ts';
 import { shareLinkFile, parseInput, manifestFile } from '../engine/inputs.ts';
 import { packageExpiry, daysLeft, RECYCLE_BIN_DAYS } from '../engine/countdown.ts';
-import { verdictStep, bitsFor, type Bits } from '../engine/verdict.ts';
 import { hostOf } from '../engine/http.ts';
 import type { CellState, FileReport } from '../engine/types.ts';
 import { browserReaders, browserRpc, historyOf, nodeInfoBrowser, paidOf, scorecardInfo, standingOf, type ScoreRecord, type Standing } from './readers.ts';
@@ -32,7 +31,7 @@ const S = {
   whatIf: params.get('whatif') ?? 'relay1.taperelay.com',
   check: { state: 'empty' as 'empty' | 'loading' | 'done' | 'error', step: 0, input: '', report: null as FileReport | null, paid: {} as Record<string, { paidBytes: number; nextExpiry: number } | null>, error: '' },
   alerts: [] as Array<{ level: '' | 'warn' | 'bad'; text: string; at: number }>,
-  score: null as null | { info: Awaited<ReturnType<typeof scorecardInfo>>; history: Record<string, ScoreRecord[]> } | { error: string },
+  score: null as null | { info: Awaited<ReturnType<typeof scorecardInfo>>; history: Record<string, ScoreRecord[]> } | { error: string; tries: number } | { loading: true; attempt: number; of: number },
 };
 
 // ---------- shared parts ----------
@@ -235,7 +234,7 @@ type Row = { host: string; verdict: number; avail: number | null; latency: numbe
 
 function scoreRows(): { rows: Row[]; source: 'chain' | 'live'; epochs: number; gaps: number } {
   const sc = S.score;
-  if (S.cfg.scorecard && sc && !('error' in sc)) {
+  if (S.cfg.scorecard && sc && 'info' in sc) {
     // Every node's history covers the same window of epochs, ending at the last epoch written.
     const len = Math.max(0, ...S.cfg.nodes.map((h) => (sc.history[h] ?? []).length));
     const from = sc.info.lastEpoch - len + 1;
@@ -253,14 +252,10 @@ function scoreRows(): { rows: Row[]; source: 'chain' | 'live'; epochs: number; g
     const written = sc.info.batches;
     return { rows, source: 'chain', epochs: written, gaps: Math.max(0, spanLen - written) };
   }
-  const r = S.check.report;
+  // No scorecard (yet): never grade from one browser round. Show this browser's latencies, with no grade.
   const rows = S.cfg.nodes.map((host) => {
     const live = S.live.find((n) => n.host === host);
-    const expected = !!r?.perNode.find((n) => n.host === host && n.expected);
-    const b: Bits = r && expected ? bitsFor(host, [r], !!live?.ok) : { reachable: !!live?.ok, recorded: true, sizeMatch: true, hashMatch: true, latencyInBand: !!live?.ok && (live?.ms ?? 9999) <= 3000 };
-    const v = live ? ['healthy', 'degraded', 'down'].indexOf(verdictStep(b, 0).verdict) : -1;
-    const node = r?.perNode.find((n) => n.host === host);
-    return { host, verdict: v, avail: null, latency: live?.ms ?? null, objects: r && expected && node ? `${node.objectsOk}/${r.file.objects.length}` : null, strip: [], tested: expected };
+    return { host, verdict: -1, avail: null, latency: live?.ms ?? null, objects: null, strip: [], tested: true };
   });
   return { rows, source: 'live', epochs: 0, gaps: 0 };
 }
@@ -283,18 +278,21 @@ function viewNodes() {
   const known = rows.filter((r) => r.verdict >= 0);
   const healthy = known.filter((r) => r.verdict === 0).length;
   const worstV = Math.max(-1, ...known.map((r) => r.verdict));
-  const sc = S.score && !('error' in S.score) ? S.score : null;
+  const sc = S.score && 'info' in S.score ? S.score : null;
+  const loading = !!(S.score && 'loading' in S.score) || (!!S.cfg.scorecard && !S.score);
+  const failed = S.score && 'error' in S.score ? S.score : null;
   const sub = source === 'chain' && sc
     ? `Graded on chain by TapeOut circuit #${sc.info.verdictCircuitId}. ${plural(epochs + gaps, 'epoch')} since the watcher started: ${epochs} written${gaps ? `, ${gaps} missed and shown empty` : ', none missed'}.`
-    : S.cfg.scorecard && S.score && 'error' in S.score ? `Could not read the scorecard (${esc(S.score.error)}). This is one live round from your browser.`
-    : 'One live round from your browser. The on-chain scorecard starts with the watcher.';
+    : loading ? `Reading the on-chain scorecard on X Layer${S.score && 'loading' in S.score && S.score.attempt > 1 ? ` (try ${S.score.attempt} of ${S.score.of})` : ''}. Grades come only from it.`
+    : failed ? `The on-chain scorecard could not be read just now (${failed.tries} tries over both RPCs: ${esc(failed.error.slice(0, 120))}). Grades come only from the scorecard, never from one browser round, so none is shown. The latencies below are this browser's own, for information. <button class="link" data-act="score-retry">Try again</button>`
+    : 'No scorecard is configured, so there are no grades. Grades come only from the on-chain scorecard. The latencies below are this browser\'s own.';
   const untested = rows.filter((r) => !r.tested && r.verdict >= 0).map((r) => short(r.host));
   return `<p class="kicker">Node scorecards</p>
-  <div class="sum"><span class="big ${known.length && healthy < known.length ? verdictTone(worstV) : ''}">${known.length ? `${healthy} of ${rows.length}` : '<span class="skel">5 of 5</span>'}</span><span class="lede" style="font-size:22px;color:var(--ink)">healthy</span></div>
+  <div class="sum">${sc ? `<span class="big ${known.length && healthy < known.length ? verdictTone(worstV) : ''}">${known.length ? `${healthy} of ${rows.length}` : '<span class="skel">5 of 5</span>'}</span><span class="lede" style="font-size:22px;color:var(--ink)">healthy</span>` : loading ? '<span class="big skel">5 of 5</span><span class="lede" style="font-size:22px;color:var(--ink-3)">reading the scorecard…</span>' : '<span class="big" style="color:var(--ink-3)">No grade</span>'}</div>
   <p class="lede" style="margin-top:10px">${sub}</p>
   <section class="section" style="margin-top:32px"><div class="sc">
-    <div class="sr2 th"><span>Node</span><span>Grade</span><span>Healthy rounds</span><span class="hide-t">Latency</span><span>Objects</span><span>${source === 'chain' ? 'Epochs, oldest left' : ''}</span></div>
-    ${rows.map((r) => `<div class="sr2"><b>${short(r.host)}${shortInbox(r.host) ? `<small class="inbox" title="keeps unread inbox messages ${shortInbox(r.host)} days">inbox ${shortInbox(r.host)} d</small>` : ''}</b><span class="g ${r.verdict > 0 ? verdictTone(r.verdict) : ''}"><span class="dot ${r.verdict > 0 ? verdictTone(r.verdict) : r.verdict < 0 ? 'off' : ''}"></span>${r.verdict < 0 ? 'no record' : VERDICT[r.verdict]}</span><span class="d">${r.avail === null ? '<span class="faint">–</span>' : `${r.avail}<small>%</small>`}</span><span class="d hide-m hide-t">${r.latency === null ? '–' : `${r.latency}<small>ms</small>`}</span><span class="d hide-m">${r.objects ?? '<span class="faint">–</span>'}</span><span class="strip" aria-label="${r.strip.length} epochs">${r.strip.map((x) => `<i class="${!x.epoch ? 'gap' : x.verdict ? 'd' + x.verdict : ''}" title="${x.epoch ? `epoch ${x.epoch}: ${VERDICT[x.verdict]}` : 'no record (gap)'}"></i>`).join('')}</span></div>`).join('')}
+    <div class="sr2 th"><span>Node</span><span>Grade</span><span>${source === 'chain' ? 'Healthy rounds' : 'Latency, this browser'}</span><span class="hide-t">Latency</span><span>Objects</span><span>${source === 'chain' ? 'Epochs, oldest left' : ''}</span></div>
+    ${rows.map((r) => `<div class="sr2"><b>${short(r.host)}${shortInbox(r.host) ? `<small class="inbox" title="keeps unread inbox messages ${shortInbox(r.host)} days">inbox ${shortInbox(r.host)} d</small>` : ''}</b><span class="g ${r.verdict > 0 ? verdictTone(r.verdict) : ''}"><span class="dot ${r.verdict > 0 ? verdictTone(r.verdict) : r.verdict < 0 ? 'off' : ''}"></span>${r.verdict < 0 ? (source === 'chain' ? 'no record' : loading ? 'reading…' : 'from scorecard') : VERDICT[r.verdict]}</span><span class="d">${source !== 'chain' ? (r.latency === null ? '<span class="faint">–</span>' : `${r.latency}<small>ms</small>`) : r.avail === null ? '<span class="faint">–</span>' : `${r.avail}<small>%</small>`}</span><span class="d hide-m hide-t">${r.latency === null ? '–' : `${r.latency}<small>ms</small>`}</span><span class="d hide-m">${r.objects ?? '<span class="faint">–</span>'}</span><span class="strip" aria-label="${r.strip.length} epochs">${r.strip.map((x) => `<i class="${!x.epoch ? 'gap' : x.verdict ? 'd' + x.verdict : ''}" title="${x.epoch ? `epoch ${x.epoch}: ${VERDICT[x.verdict]}` : 'no record (gap)'}"></i>`).join('')}</span></div>`).join('')}
   </div>
   <p class="note">${inboxNote()}${untested.length ? `${untested.join(' and ')} ${untested.length === 1 ? 'holds' : 'hold'} none of the files Gris watches, so ${untested.length === 1 ? 'it is' : 'they are'} graded on reachability and speed only. ` : ''}Each round checks five things: reachable, recorded, right size, right bytes, fast enough. One failed round is degraded, three in a row is down, one good round resets it.${sc ? ` Read from scorecard <span class="mono">${esc(S.cfg.scorecard!.slice(0, 10))}…</span>, written by <span class="mono">${esc(sc.info.watcher.slice(0, 10))}…</span>.` : ''}</p></section>`;
 }
@@ -374,15 +372,33 @@ async function loadLive() {
   S.live = rows; S.liveAt = Date.now(); render();
 }
 
+/**
+ * The scorecard is the only source of grades. Read it through each configured RPC in turn, up to 4 tries of 15 s,
+ * with a visible "Reading the on-chain scorecard" state. If every try fails, the page shows no grade at all.
+ */
+const SCORE_TRIES = 4, SCORE_TRY_MS = 15_000;
 async function loadScore() {
   if (!S.cfg.scorecard) return;
-  const rpc = S.cfg.scorecardRpc ? browserRpc([S.cfg.scorecardRpc]) : S.rpc;
-  try {
-    const info = await scorecardInfo(rpc, S.cfg.scorecard);
-    const history: Record<string, ScoreRecord[]> = {};
-    for (const host of S.cfg.nodes) history[host] = info.lastEpoch ? await historyOf(rpc, S.cfg.scorecard, OPERATOR[host], info.lastEpoch, 36) : [];
-    S.score = { info, history };
-  } catch (e) { S.score = { error: String((e as Error)?.message ?? e) }; }
+  const urls = S.cfg.scorecardRpc ? [S.cfg.scorecardRpc] : S.cfg.rpc;
+  let last = '';
+  for (let i = 0; i < SCORE_TRIES; i++) {
+    S.score = { loading: true, attempt: i + 1, of: SCORE_TRIES };
+    if (route() === 'nodes') render();
+    const rpc = browserRpc([urls[i % urls.length]]);
+    try {
+      const read = (async () => {
+        const info = await scorecardInfo(rpc, S.cfg.scorecard!);
+        const history: Record<string, ScoreRecord[]> = {};
+        for (const host of S.cfg.nodes) history[host] = info.lastEpoch ? await historyOf(rpc, S.cfg.scorecard!, OPERATOR[host], info.lastEpoch, 36) : [];
+        return { info, history };
+      })();
+      S.score = await Promise.race([read, new Promise<never>((_, rej) => setTimeout(() => rej(new Error('the RPC took longer than 15 s')), SCORE_TRY_MS))]);
+      if (route() === 'nodes') render();
+      return;
+    } catch (e) { last = String((e as Error)?.message ?? e); }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  S.score = { error: last, tries: SCORE_TRIES };
   if (route() === 'nodes') render();
 }
 
@@ -432,6 +448,7 @@ document.addEventListener('click', (e) => {
   const a = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
   if (a === 'example') { location.hash = '#/check'; void runCheck(S.cfg.example); }
   if (a === 'recount') void recount();
+  if (a === 'score-retry') void loadScore();
   if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe' || a === 'records')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, rpcUrls: S.cfg.rpc, gris: S.cfg.grisCircuit, short, esc, setReport: (rep: FileReport) => { S.check.report = rep; render(); } }));
 });
 document.addEventListener('submit', (e) => {

@@ -10,7 +10,7 @@ export type Shot = { dur: number; at?: string; box?: string | Box; zoom: [number
 export type Scene = {
   id: string;
   dur: number;
-  kind: 'rules' | 'clip' | 'placeholder' | 'agent' | 'end';
+  kind: 'rules' | 'clip' | 'placeholder' | 'agent' | 'model' | 'end';
   clip?: 'check' | 'network' | 'nodes';
   from?: number | string;           // seconds into the clip, or a marker name
   shots?: Shot[];
@@ -54,13 +54,15 @@ export const SCENES: Scene[] = [
   // A real MCP call to the Gris server on mainnet (scripts/mcp-smoke.mjs --save public/capture/mcp-run.json).
   { id: '04b-agent', kind: 'agent', dur: 5, data: 'live' },
   {
-    id: '05-network', kind: 'clip', clip: 'network', from: 'top', dur: 19, data: 'live', caption: '2 of 25 TapeRelay apps keep every copy on relay1.',
+    id: '05-network', kind: 'clip', clip: 'network', from: 'top', dur: 24, data: 'live', caption: '2 of 25 TapeRelay apps keep every copy on relay1.',
     shots: [
       { dur: 3.5, at: 'top', box: WIDE, zoom: [1, 1.06] },
       { dur: 4, at: 'top+0.5', box: 'insight', zoom: [1.45, 1.7] },
       { dur: 3.5, at: 'top+2', box: 'h1', zoom: [1.3, 1.4] },
       { dur: 4, at: 'whatif', box: 'bigsay', zoom: [1.35, 1.55] },
       { dur: 4, at: 'whatif+4', box: 'deps', zoom: [1.3, 1.45] },
+      // Who Gris is for: the builders of these two apps, first.
+      { dur: 5, at: 'top+0.5', box: 'insight', zoom: [1.7, 1.5] },
     ],
   },
   {
@@ -73,6 +75,8 @@ export const SCENES: Scene[] = [
       { dur: 4, box: 'strip', zoom: [1.6, 1.9] },
     ],
   },
+  // The business model. Live and planned are labelled on screen, as in the README.
+  { id: '06b-model', kind: 'model', dur: 11 },
   { id: '07-end', kind: 'end', dur: 3 },
 ];
 

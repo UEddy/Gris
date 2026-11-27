@@ -49,6 +49,29 @@ node bin/gris.mjs check "https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b69
 
 That is the TapeRelay whitepaper. Gris lists its objects from the link alone, checks each one on each of its nodes, fully reads and hashes a rotating sample, and reads the package expiry from the payment contract.
 
+## Who it is for
+
+1. **Builders whose apps keep files on TapeRelay.** There are 25 such apps on X Layer today (`data/network-map.json`). First in line are the 2 that keep every copy on relay1, so one node going down takes all their files: `聊天 - TapeRelay` (`1388.2.265`) and `1398.2.265`. The network map names them publicly, and one more node in their discovery file fixes it.
+2. **AI agents that rely on stored files.** They use Gris through its read-only MCP server: `check_link`, `node_scorecards`, `network_coverage`, `cutoff_status`.
+
+How I reach them:
+- the Accelerate builder community;
+- the TapeOut Telegram;
+- the public network map, which shows each app its own single-node risk;
+- the MCP server, for agent builders.
+
+## Business model
+
+| What | Who pays | Status |
+|---|---|---|
+| The share-link check (dashboard, CLI, MCP `check_link`) | Nobody. It stays free forever. | Live |
+| Record checks, alerts and one-signature repair for watched files | Owners and agents, per watched file per month, settled in USD₮0 on X Layer through x402 | The features are live and free today. The payment is planned: OKX's x402 facilitator needs an OKX developer API key, which I have not set up yet. Payments will go to a new receive address, never the deployer or the watcher. |
+| A public badge for node operators, from their on-chain scorecard | Free for operators: their record is public on X Layer either way | Planned. The scorecard it reads is live on mainnet. |
+
+Why owners pay and keep paying:
+- losing files is permanent, and the deletion rules keep running whether anyone watches or not;
+- every hour adds to a public record of how each node behaves, and new nodes will need that record to earn trust.
+
 ## For AI agents
 
 Gris has a read-only MCP server, so an AI agent can check TapeRelay storage the way the dashboard does. It has four tools:
@@ -160,7 +183,7 @@ Four compressed screenshots are in `docs/` (292 KB in total):
 ![Node scorecards](docs/nodes-desktop-light.png)
 ![Network on a phone](docs/network-phone-dark.png)
 
-The full set, desktop and phone, dark and light, comes from `node scripts/screens.cjs` and is not kept in the repo.
+The full set, desktop and phone (412, 390 and 360 px), dark and light, comes from `node scripts/screens.cjs` and is not kept in the repo. `node scripts/score-fallback.cjs` forces the on-chain scorecard read to fail, then to be slow, and checks that the Nodes page never shows a grade that did not come from the scorecard.
 
 The dashboard reads discovery files with a lighter reader than the official `@taperelay/client` one, so the bundle stays small. I checked it against the official reader on all 25 TapeRelay circuits and they matched on every one (`spikes/3/readers-vs-kernel.ts`).
 

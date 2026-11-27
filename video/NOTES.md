@@ -13,7 +13,8 @@ No rendering until mainnet is live. Then one final pass, with these rules.
   - alerts: the phone message;
   - the check: "Alive" with the timer;
   - the network: the 2 highlighted apps;
-  - the scorecard: the circuit grade.
+  - the scorecard: the circuit grade;
+  - the business model: one row at a time.
 
 ## Scenes
 
@@ -33,6 +34,7 @@ No rendering until mainnet is live. Then one final pass, with these rules.
 - The dead-watcher check on GitHub is a backup that runs when GitHub schedules it. I do not call it hourly or guaranteed. If it appears at all, I say: "a backup check on GitHub's servers alerts me if the watcher goes quiet".
 - The watcher writes a record every hour on chain. That is the hourly claim, and the scorecard proves it.
 - The MCP server is read-only and has four tools: `check_link`, `node_scorecards`, `network_coverage`, `cutoff_status`. I never say an agent can repair, subscribe, sign or hold a key through it.
+- The business-model scene keeps live and planned apart, as the README does: the share-link check is free forever and live; paid watching (per file, per month, in USD₮0 on X Layer via x402) is planned, and its features are live and free today; the operator badge is planned. The voiceover says "will cost", never "costs".
 - The agent beat shows a real MCP call to the Gris server on mainnet (`scripts/mcp-smoke.mjs --save`). It is a client calling the server, not a recorded chat, and the label on screen says so.
 
 ## Before rendering
