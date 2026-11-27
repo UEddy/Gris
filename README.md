@@ -2,7 +2,24 @@
 
 **Gris: The availability layer for decentralized storage. Independent proof that storage nodes keep their promise.**
 
-TapeRelay keeps an app's files on independent nodes, and its deletion rules run on a timer. Gris checks every block of a file on every node, warns the owner while there is still time to act, repairs with one signature, and grades every node on X Layer with a TapeOut circuit anyone can rerun.
+## For judges: 3 minutes
+
+1. **No wallet, 30 seconds.** Open https://1-2-449.tapekit.org/#/check (or the mirror, https://trygris.vercel.app/#/check), click "Try the TapeRelay whitepaper", and see **Alive** with the coverage map.
+2. **On-chain grades.** The Nodes page (`#/nodes`) reads the [scorecard](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02) on X Layer. Each grade comes from the TapeOut circuit `1.2.449` on the [circuits contract](https://www.oklink.com/x-layer/address/0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb) ([tapeout tx](https://www.oklink.com/x-layer/tx/0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695f0669e9458302)). As of 19:00 UTC on Nov 27: 62 hourly records, none missed.
+3. **The full loop on mainnet, Nov 27.** relay2 really dropped its records for `gris-test.txt`. The owner's signed check caught it (Thin, amber), the alert arrived on Telegram and in the TapeRelay inbox at 15:01, one signature repaired it (3 claimed back), and the all-clear came at 16:01. Times are Lagos time, UTC+1. Judges cannot sign as the owner, so these screenshots from that run are the evidence:
+
+   | Before: all 3 blocks recorded | The gap: relay2 no longer records 3 of 3 | Thin: relay2 amber |
+   |---|---|---|
+   | ![The owner's signed check before the drop: relay2, relay5 and relay1 record all 3 blocks](docs/images/nov27/02-healthy-records.jpg) | ![The signed check after the drop: relay2, 3 of 3 blocks no longer recorded](docs/images/nov27/04-gap-records.jpg) | ![Thin, with relay2's cells amber: present but not recorded](docs/images/nov27/03-thin-amber-map.jpg) |
+   | **The alert, 15:01** | **One signature: 3 claimed back** | **Alive again** |
+   | ![The Telegram alert at 15:01: relay2 no longer records 3 of its 3 blocks](docs/images/nov27/07-telegram-alert.jpg) | ![The repair: relay2 3 claimed back, checked again, every block recorded](docs/images/nov27/05-repaired.jpg) | ![Alive: all three nodes healthy after the repair](docs/images/nov27/06-alive-green.jpg) |
+
+4. **Verify it yourself, read-only, no key.** From `contracts/`, with Foundry's `cast`:
+   - `./script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` prints `batches written: 62, last epoch: 498835 (2026-11-27 19:00 UTC)`, one line per node, then `ok    the watcher is writing`.
+   - `./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 https://trygris.vercel.app/` prints `ok    <file> on the mirror matches the copy on chain (0x…)` for each of the five files.
+5. **Demo video:** `<video link>` (placeholder until it is rendered and uploaded). **For agents:** `node bin/gris-mcp.mjs` starts the read-only MCP server (four tools, stdio; setup in [For AI agents](#for-ai-agents)).
+
+TapeRelay keeps an app's files on independent nodes, and its deletion rules run on a timer. Gris checks every block of a file on every node that holds it, warns the owner while there is still time to act, repairs with one signature, and grades every node on X Layer with a TapeOut circuit anyone can rerun.
 
 I built this alone for the X Layer TapeOut Accelerate hackathon. It covers:
 - the checks engine and the `gris` CLI;
@@ -86,7 +103,7 @@ No ad spend. Each line says what is live today and what is planned.
 | | The MCP server for their agents. | Live |
 | | A link from TapeRelay's own tools, if the TapeOut team agrees. | Planned |
 | 4 | **Operators as distribution.** Each node gets its on-chain scorecard as a public badge to show its users. Healthy operators share it, and that brings their apps to Gris. | Planned |
-| 5 | **Public proof.** The hourly on-chain record: 58 hourly records, none missed, from the first record at 06:00 UTC on Nov 25 to 15:00 UTC on Nov 27. `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` reads the current number. | Live |
+| 5 | **Public proof.** The hourly on-chain record: 62 hourly records, none missed, from the first record at 06:00 UTC on Nov 25 to 19:00 UTC on Nov 27. `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` reads the current number. | Live |
 | | A weekly network-health post on X (@tryGris), from the scorecard. | Planned |
 | 6 | **Pricing path.** Free during launch. Then per file per month, in USD₮0 on X Layer through x402, once payments are live. | Planned |
 | 7 | **What I measure.** Files watched, apps covered, dropped records caught, repairs completed. | Planned |
