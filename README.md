@@ -49,6 +49,49 @@ node bin/gris.mjs check "https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b69
 
 That is the TapeRelay whitepaper. Gris lists its objects from the link alone, checks each one on each of its nodes, fully reads and hashes a rotating sample, and reads the package expiry from the payment contract.
 
+## For AI agents
+
+Gris has a read-only MCP server, so an AI agent can check TapeRelay storage the way the dashboard does. It has four tools:
+
+| Tool | What it answers |
+|---|---|
+| `check_link` | Is this share link (or `hash@app`) still alive? The verdict (Alive, Thin, At risk, Down), coverage per node and the deletion countdowns. The file key is used locally and never returned or logged. |
+| `node_scorecards` | The five nodes' grades from the scorecard on X Layer, the last epoch, the record count and the TapeOut circuit that graded them. |
+| `network_coverage` | Every TapeRelay app and how many nodes it uses, including the single-node apps. |
+| `cutoff_status` | Whether a cutoff is proposed for any node in the TapeRelay registry. |
+
+**Read-only, no exceptions:**
+- It never signs anything, and never asks for a wallet or a key.
+- It never writes, repairs or subscribes. Those stay in the owner's own wallet on the dashboard, and the tool descriptions tell the agent so.
+- Every reply from a node or the RPC has a time limit and a size cap.
+
+It runs over stdio, built on the official MCP TypeScript SDK, `@modelcontextprotocol/server` 2.4.0 (pinned).
+
+Local (WSL Ubuntu), after the quick start's `npm ci --ignore-scripts`:
+
+```bash
+npm run mcp          # starts the server on stdio; an MCP client normally starts it for you
+```
+
+To add Gris to Claude Desktop (Settings, Developer, Edit Config), or any MCP client that reads the same format, put this in `claude_desktop_config.json`, using the full path to your clone:
+
+```json
+{
+  "mcpServers": {
+    "gris": {
+      "command": "node",
+      "args": ["/full/path/to/Gris/bin/gris-mcp.mjs"]
+    }
+  }
+}
+```
+
+On Windows the path looks like `"C:\\Users\\me\\Gris\\bin\\gris-mcp.mjs"`. Restart the client, then ask, for example:
+
+> Is this TapeRelay file still alive? https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b693d5da1c31207118716842511598fe2aca8c888cc1bd884f4#k=rx3-h-KvoQAwBiedlpAFvo1OmgJWpaJK7bohphQRgTs
+
+`node scripts/mcp-smoke.mjs` starts the server the same way a client does and calls all four tools against mainnet, read-only.
+
 ## Commands
 
 | Command | What it does |
@@ -136,7 +179,7 @@ Watcher dry run against a local fork (see `contracts/README.md` for the fork):
 ## Tests
 
 ```bash
-npm test          # 72 tests: engine, CLI, watcher, Action and the signed features, against fake nodes holding real files built by the TapeRelay client library
+npm test          # 89 tests: engine, CLI, watcher, Action, the signed features and the MCP server, against fake nodes holding real files built by the TapeRelay client library
 npm run typecheck
 ```
 

@@ -156,3 +156,9 @@ export function overallSummary(reports: FileReport[]): string {
   return reports.length === 1 ? 'Your file has every copy it should have.' : `All ${reports.length} files have every copy they should have.`;
 }
 
+
+/** The one-word verdict the dashboard shows for a file, from its healthy copies. Shared by the dashboard and the MCP server. */
+export type FileVerdict = 'Alive' | 'Thin' | 'At risk' | 'Down';
+export function fileVerdict(r: { healthyCopies: number; expectedCopies: number }): FileVerdict {
+  return r.healthyCopies === 0 ? 'Down' : r.healthyCopies < 2 ? 'At risk' : r.healthyCopies < r.expectedCopies ? 'Thin' : 'Alive';
+}

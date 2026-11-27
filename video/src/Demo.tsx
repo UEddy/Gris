@@ -3,6 +3,7 @@ import { AbsoluteFill, Audio, Easing, OffthreadVideo, Sequence, interpolate, sta
 import { DATA_LABEL, SCENES, type Box, type Scene, type Shot } from './scenes';
 import markers from '../public/capture/markers.json';
 import rulesFile from '../public/capture/rules.json';
+import mcpRun from '../public/capture/mcp-run.json';
 
 export const FPS = 30;
 const f = (s: number) => Math.round(s * FPS);
@@ -161,6 +162,26 @@ const Capture: React.FC<{ file: string }> = ({ file }) => {
   return <AbsoluteFill style={{ transform: `scale(${1 + ((z - 1) % 0.08)})` }}><OffthreadVideo src={staticFile(`capture/${file}`)} muted /></AbsoluteFill>;
 };
 
+/** An agent asks Gris whether a link is alive: the real request and answer from a read-only MCP run on mainnet. */
+const Agent: React.FC = () => {
+  const frame = useCurrentFrame();
+  const r = mcpRun as any;
+  const z = interpolate(frame, [0, f(5)], [1, 1.07]);
+  const show = (at: number) => interpolate(frame, [f(at), f(at + 0.35)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const shortLink = String(r.link).replace(/(\/f\/[^/]+\/)([0-9a-f]{8})[0-9a-f]+/, '$1$2…');
+  return (
+    <AbsoluteFill style={{ background: BG, justifyContent: 'center', alignItems: 'center' }}>
+      <div style={{ transform: `scale(${z})`, width: 1500, fontFamily: MONO, fontSize: 34, lineHeight: 1.55, color: INK2, background: '#141517', border: '1px solid #34363b', borderRadius: 20, padding: '44px 56px' }}>
+        <div style={{ opacity: show(0.2) }}><span style={{ color: INK3 }}>agent →</span> <span style={{ color: INK }}>gris.check_link</span></div>
+        <div style={{ opacity: show(0.6), fontSize: 28 }}>{`{ "link": "${shortLink}" }`}</div>
+        <div style={{ opacity: show(1.6), marginTop: 26 }}><span style={{ color: INK3 }}>gris →</span> <span style={{ color: INK, fontFamily: SANS, fontWeight: 700, fontSize: 52 }}>{r.verdict}</span> <span style={{ color: INK }}>· {r.healthyCopies} of {r.expectedCopies} copies</span></div>
+        <div style={{ opacity: show(2.2), fontSize: 30 }}>{(r.coverage ?? []).join(' · ')}</div>
+        <div style={{ opacity: show(2.8), fontFamily: SANS, fontSize: 24, color: INK3, marginTop: 26 }}>A real MCP call to the Gris server on X Layer mainnet, {String(r.ranAt).slice(0, 10)}. Read-only: it never signs or holds a key.</div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 const End: React.FC = () => (
   <AbsoluteFill style={{ background: BG, justifyContent: 'center', padding: '0 180px', fontFamily: SANS, color: INK }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}><Logo size={150} /><div style={{ fontSize: 150, fontWeight: 720, letterSpacing: '-0.055em' }}>Gris.</div></div>
@@ -177,7 +198,7 @@ export const Demo: React.FC<DemoProps> = ({ voice, alertCapture, repairCapture }
         const real = (s.id === '02-alert' && alertCapture) || (s.id === '03-repair' && repairCapture);
         return (
           <Sequence key={s.id} from={from} durationInFrames={f(s.dur)} name={s.id}>
-            {s.kind === 'rules' ? <Rules dur={s.dur} /> : s.kind === 'end' ? <End /> : s.kind === 'placeholder' ? (real ? <Capture file={s.id === '02-alert' ? 'alert.mp4' : 'repair.mp4'} /> : <Placeholder s={s} />) : <ClipScene s={s} />}
+            {s.kind === 'rules' ? <Rules dur={s.dur} /> : s.kind === 'end' ? <End /> : s.kind === 'agent' ? <Agent /> : s.kind === 'placeholder' ? (real ? <Capture file={s.id === '02-alert' ? 'alert.mp4' : 'repair.mp4'} /> : <Placeholder s={s} />) : <ClipScene s={s} />}
             {s.data ? <DataChip kind={real ? 'live' : s.data} /> : null}
             {s.caption ? <Caption text={s.caption} /> : null}
             {s.timer ? <Timer clip={s.clip!} from={typeof s.from === 'string' ? at(s.clip!, s.from) : (s.from ?? 0)} start={s.timer.start} stop={s.timer.stop} shots={s.shots ?? []} /> : null}

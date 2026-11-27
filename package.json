@@ -10,7 +10,8 @@
   },
   "bin": {
     "gris": "./bin/gris.mjs",
-    "gris-watcher": "./bin/gris-watcher.mjs"
+    "gris-watcher": "./bin/gris-watcher.mjs",
+    "gris-mcp": "bin/gris-mcp.mjs"
   },
   "scripts": {
     "gris": "tsx src/cli/main.ts",
@@ -21,16 +22,20 @@
     "serve:web": "node scripts/serve-web.mjs",
     "after-mainnet": "node scripts/after-mainnet.mjs",
     "fork:selfalerts": "node scripts/fork-selfalerts.mjs",
-    "fork:deadman": "node scripts/fork-deadman.mjs"
+    "fork:deadman": "node scripts/fork-deadman.mjs",
+    "mcp": "node bin/gris-mcp.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
     "@noble/hashes": "2.4.0",
     "@taperelay/client": "0.1.0-test.132",
     "@tapestore/client": "0.1.0-test.132",
     "tsx": "4.23.15",
-    "viem": "2.58.4"
+    "viem": "2.58.4",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
     "@types/node": "26.6.6",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"

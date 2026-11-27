@@ -51,6 +51,13 @@ Each rule starts a countdown, and nothing tells the owner. Losing the last copy 
 
    The contract calls Gris's verdict circuit, a TapeOut circuit, which decides healthy, degraded or down. Anyone can rerun the same circuit and get the same grade. It has written a record every hour since Nov 25.
 6. **A map of the network.** A keyless map of every TapeRelay app and the nodes it depends on. Today, 2 of 25 apps keep every copy on relay1. The map shows what one more node would change.
+7. **For AI agents.** A read-only MCP server with four tools:
+   - `check_link`;
+   - `node_scorecards`;
+   - `network_coverage`;
+   - `cutoff_status`.
+
+   An agent can ask whether a link is alive, how the nodes are graded, which apps depend on one node, and whether a cutoff is proposed. It never signs, holds a key or writes, so owner actions stay in the owner's wallet.
 
 The dashboard is a static site served from chain on DeWEB. The watcher is the only always-on part, and it holds no user keys. A backup check on GitHub's servers also alerts me if the watcher stops writing; it runs when GitHub schedules it, not on a guaranteed hourly beat.
 
@@ -101,7 +108,8 @@ All of it was built during the event:
 - the dashboard;
 - the GitHub Action;
 - the network map;
-- the signed features.
+- the signed features;
+- the read-only MCP server for AI agents.
 
 **What is verified and what is not**
 

@@ -11,11 +11,11 @@ How it is written (from voiceover research, and ElevenLabs' own guidance on paci
 Word rules: none of "know", "every", "each" or "nothing", including inside longer words. Checked by script.
 
 To add the voice:
-1. Generate each paragraph as its own file, with the same voice and settings for all seven. Generate a line twice and keep the better take if one sounds off.
-2. Save them as `public/vo/01-rules.mp3` to `public/vo/07-end.mp3`.
+1. Generate each paragraph as its own file, with the same voice and settings for all eight. Generate a line twice and keep the better take if one sounds off.
+2. Save them as `public/vo/<scene id>.mp3`, named exactly as the eight scene ids below, from `01-rules.mp3` to `07-end.mp3`.
 3. Render with `--props='{"voice":true,"alertCapture":true,"repairCapture":true}'` once the step 2 captures are in `public/capture/`.
 
-Total: 1:54. The limit is 2:30.
+Total: 1:59. The limit is 2:30, and I keep it under 2:00.
 
 ## 01-rules (0:00 to 0:15)
 On screen: the nodes' own deletion rules appear, then "30 days" takes the frame (live /v1/info).
@@ -37,18 +37,23 @@ On screen: a share link pasted, the real timer, "Alive" (live).
 
 > You don't have to own a file to check it. Paste any share link. No wallet, no sign-up. Gris asks the nodes for the file, and a few seconds later, you've got your answer. Alive.
 
-## 05-network (1:13 to 1:32)
+## 04b-agent (1:13 to 1:18)
+On screen: an agent asks Gris through MCP whether the link is alive: the real request and answer from a read-only run on mainnet.
+
+> Agents can ask, too. Gris has a read-only MCP server.
+
+## 05-network (1:18 to 1:37)
 On screen: the network, the two single-node apps, then "what if relay1 goes down" (live).
 
 > Then I looked at the whole network. Twenty-five TapeRelay apps. Most spread their files across two or three nodes. Two of them keep it all on relay1. If relay1 goes down, those two lose their files. One more node would fix that.
 
-## 06-scorecard (1:32 to 1:51)
+## 06-scorecard (1:37 to 1:56)
 On screen: the mainnet scorecard and the circuit grade (live).
 
 > And the nodes get a grade, around the clock. Not from me. From a circuit taped out on TapeOut, on X Layer. Gris sends five simple checks, and the circuit makes the call. Healthy, degraded, or down. Anyone can rerun it and get the same answer.
 
-## 07-end (1:51 to 1:54)
-On screen: the logo and the line; hard cut.
+## 07-end (1:56 to 1:59)
+On screen: the logo and the line, then a hard cut.
 
 > Gris. The availability layer for decentralized storage.
 

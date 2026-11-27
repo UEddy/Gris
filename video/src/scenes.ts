@@ -10,7 +10,7 @@ export type Shot = { dur: number; at?: string; box?: string | Box; zoom: [number
 export type Scene = {
   id: string;
   dur: number;
-  kind: 'rules' | 'clip' | 'placeholder' | 'end';
+  kind: 'rules' | 'clip' | 'placeholder' | 'agent' | 'end';
   clip?: 'check' | 'network' | 'nodes';
   from?: number | string;           // seconds into the clip, or a marker name
   shots?: Shot[];
@@ -51,6 +51,8 @@ export const SCENES: Scene[] = [
       { dur: 3, at: 'verdict+1.6', box: 'verdict', zoom: [1.75, 1.6] },   // ends before the page scrolls (verdict + 5)
     ],
   },
+  // A real MCP call to the Gris server on mainnet (scripts/mcp-smoke.mjs --save public/capture/mcp-run.json).
+  { id: '04b-agent', kind: 'agent', dur: 5, data: 'live' },
   {
     id: '05-network', kind: 'clip', clip: 'network', from: 'top', dur: 19, data: 'live', caption: '2 of 25 TapeRelay apps keep every copy on relay1.',
     shots: [

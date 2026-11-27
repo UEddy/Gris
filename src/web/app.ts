@@ -1,6 +1,6 @@
 // The Gris dashboard. One small module, no framework: every screen is a function that returns HTML for #view.
 // All checks run in this page, keyless, against the TapeRelay nodes and the X Layer RPC.
-import { checkFile, stateText, worst } from '../engine/checks.ts';
+import { checkFile, fileVerdict, stateText, worst } from '../engine/checks.ts';
 import { shareLinkFile, parseInput, manifestFile } from '../engine/inputs.ts';
 import { packageExpiry, daysLeft, RECYCLE_BIN_DAYS } from '../engine/countdown.ts';
 import { verdictStep, bitsFor, type Bits } from '../engine/verdict.ts';
@@ -172,7 +172,8 @@ function viewCheck() {
 
 function result(r: FileReport) {
   const exp = r.perNode.filter((n) => n.expected);
-  const w = r.healthyCopies === 0 ? ['Down', 'bad'] : r.healthyCopies < 2 ? ['At risk', 'bad'] : r.healthyCopies < r.expectedCopies ? ['Thin', 'warn'] : ['Alive', ''];
+  const word = fileVerdict(r);
+  const w = [word, word === 'Alive' ? '' : word === 'Thin' ? 'warn' : 'bad'];
   const problems = exp.filter((n) => n.state !== 'ok');
   const sentence = r.healthyCopies === r.expectedCopies
     ? `Every block is on all ${r.expectedCopies} of its nodes, at the right size${r.sampled.length ? ', and the bytes checked this round hash to their names' : ''}.`
