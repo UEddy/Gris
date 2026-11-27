@@ -1,54 +1,54 @@
 # Gris demo: voiceover
 
-One block per scene, timed to the cut in `src/scenes.ts`. Each block fits its scene at a calm pace of about 2.5 words a second, with a short breath at the end.
+The plain text for ElevenLabs is `voiceover.txt`, one paragraph per scene. This file is the same text with the timing.
+
+How it is written (from voiceover research, and ElevenLabs' own guidance on pacing):
+- short spoken lines, one idea at a time, contractions, everyday words;
+- narration that matches what is on screen at that moment;
+- a calm, confident read, not a hype voice;
+- pauses come from punctuation: full stops, and a "..." where a person would naturally stop. No em dashes and no SSML break tags (v3 and v4 voices ignore them).
+
+Word rules: none of "know", "every", "each" or "nothing", including inside longer words. Checked by script.
 
 To add the voice:
-1. Generate each block in ElevenLabs as its own file. Use the same voice and settings for all eight.
-2. Save the files as `public/vo/01-hook.mp3` to `public/vo/08-end.mp3`, named exactly as the scene ids below.
-3. Render with the voice: `npx remotion render src/index.ts GrisDemo out/gris-demo.mp4 --props='{"voice":true}'`
+1. Generate each paragraph as its own file, with the same voice and settings for all seven. Generate a line twice and keep the better take if one sounds off.
+2. Save them as `public/vo/01-rules.mp3` to `public/vo/07-end.mp3`.
+3. Render with `--props='{"voice":true,"alertCapture":true,"repairCapture":true}'` once the step 2 captures are in `public/capture/`.
 
-If a line runs long, I change the scene's `dur` in `src/scenes.ts` rather than speeding up the voice.
+Total: 1:54. The limit is 2:30.
 
-Total: 2:02. The limit is 2:45, with a hard cap of 3:00.
+## 01-rules (0:00 to 0:15)
+On screen: the nodes' own deletion rules appear, then "30 days" takes the frame (live /v1/info).
 
----
+> TapeRelay keeps your files on independent nodes. And those nodes run on a clock. If a node drops your record, it deletes the bytes thirty days later. No warning. No email. Just gone.
 
-## 01-hook (0:00 to 0:06, 6 s)
-On screen: the hook line on black.
+## 02-alert (0:15 to 0:41)
+On screen: the alert sequence (placeholder until the step 2 capture).
 
-> This file could be gone in thirty days, and nothing would tell you.
+> So I built Gris. Here's a test file, on three nodes, all healthy. Now relay2 drops its record. The bytes are still sitting there, so a quick check says it's fine. Gris doesn't buy it. It reads the signed records, spots the gap, and starts the countdown. Then it messages the owner, right inside their own TapeRelay app.
 
-## 02-rules (0:06 to 0:22, 16 s)
-On screen: the risk countdowns for a real file, read live.
+## 03-repair (0:41 to 0:57)
+On screen: the repair (placeholder until the step 2 capture).
 
-> TapeRelay keeps files on independent nodes, and it deletes on a timer. A package runs out. A record is dropped. An app goes over its space. Every rule starts a countdown, and nobody is watching it.
+> Fixing it takes one signature. Gris asks relay2 to take the block back... then checks again. Green. No fee, no transaction. And the proof isn't my word. It's the nodes' own answers.
 
-## 03-warned (0:22 to 0:38, 16.4 s)
-On screen: the alert timeline, then a zoom into the phone. Labelled as example data.
+## 04-alive (0:57 to 1:13)
+On screen: a share link pasted, the real timer, "Alive" (live).
 
-> Gris watches. Every round, it checks every block on every node. When relay2 stops recording a block, the owner gets a message in their own TapeRelay app. Thirty days before the copy is gone.
+> You don't have to own a file to check it. Paste any share link. No wallet, no sign-up. Gris asks the nodes for the file, and a few seconds later, you've got your answer. Alive.
 
-## 04-repair (0:38 to 0:54, 15.5 s)
-On screen: the repair and the nodes' answers. Labelled as example data.
+## 05-network (1:13 to 1:32)
+On screen: the network, the two single-node apps, then "what if relay1 goes down" (live).
 
-> Repair takes one signature. Gris asks the node to record the block again, then checks. The proof is not Gris's word. It is the nodes' own answers. No fee, and no transaction.
+> Then I looked at the whole network. Twenty-five TapeRelay apps. Most spread their files across two or three nodes. Two of them keep it all on relay1. If relay1 goes down, those two lose their files. One more node would fix that.
 
-## 05-stranger (0:54 to 1:09, 15.6 s)
-On screen: a share link pasted into the checker, a real-time counter, and "Alive". Live.
+## 06-scorecard (1:32 to 1:51)
+On screen: the mainnet scorecard and the circuit grade (live).
 
-> You don't have to own a file to check it. Paste any share link. No wallet. Gris lists every block and asks every node. Alive: every copy, every byte.
+> And the nodes get a grade, around the clock. Not from me. From a circuit taped out on TapeOut, on X Layer. Gris sends five simple checks, and the circuit makes the call. Healthy, degraded, or down. Anyone can rerun it and get the same answer.
 
-## 06-network (1:09 to 1:34, 25 s)
-On screen: the network map and "what if relay1 goes down". Live.
-
-> Then it looks at the whole network. Twenty-five TapeRelay apps. Most spread their files over two or three nodes. Two keep every copy on relay1. If relay1 goes down, those two apps lose their files. One more node in their discovery file fixes it.
-
-## 07-scorecard (1:34 to 1:58, 24 s)
-On screen: the node scorecard. Labelled as a local fork of X Layer mainnet.
-
-> Every round, every node gets a grade. Not from Gris: from a circuit taped out on TapeOut, on X Layer. The watcher sends five check bits, and the circuit decides: healthy, degraded or down. Anyone can rerun it and get the same answer.
-
-## 08-end (1:58 to 2:02, 3.5 s)
-On screen: the logo and the line. Hard cut, no music tail.
+## 07-end (1:51 to 1:54)
+On screen: the logo and the line; hard cut.
 
 > Gris. The availability layer for decentralized storage.
+

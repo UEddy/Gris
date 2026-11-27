@@ -191,7 +191,8 @@ function result(r: FileReport) {
   <section class="section"><div class="head"><h2>Coverage map</h2><span class="faint">${r.sampled.length} of ${new Set(objs.map((o) => o.hash)).size} objects fully hashed this round</span></div>
     <div class="cmap">${grid}</div>${legend()}</section>
   ${countdowns(r)}
-  ${problems.length ? repairBlock(r) : ''}`;
+  ${problems.length ? repairBlock(r) : ''}
+  ${SIGNED_FEATURES && r.file.circuit ? ownerBlock(r, !problems.length) : ''}`;
 }
 
 function countdowns(r: FileReport) {
@@ -216,8 +217,15 @@ function repairBlock(r: FileReport) {
   return `<section class="section"><div class="head"><h2>Repair</h2></div>
     <p style="margin:0 0 6px;font-size:17px">Restore ${bad.map((b) => short(b.host)).join(' and ')} ${src ? `from ${short(src.host)}, which still has every block` : 'once a node with every block is found'}.</p>
     <p class="muted" style="margin:0">Repair asks the node to re-record bytes it still holds, then copies what is missing. No fee and no transaction: the proof is the nodes' own answers.</p>
-    <div class="actions"><button class="btn primary" data-act="repair" ${SIGNED_FEATURES ? '' : 'disabled'}>Repair with my signature</button><span class="why" style="align-self:center">${SIGNED_FEATURES ? 'Only the app\'s owner can sign. Your key stays in your wallet.' : 'Turns on with signed checks. Only the app\'s owner can sign.'}</span></div>
-    <div class="signed-out" data-out="repair"></div></section>`;
+    ${SIGNED_FEATURES ? '' : `<div class="actions"><button class="btn primary" data-act="repair" disabled>Repair with my signature</button><span class="why" style="align-self:center">Turns on with signed checks. Only the app's owner can sign.</span></div>`}</section>`;
+}
+
+/** The owner's own check: released bytes stay readable, so only a signed listing shows a dropped record. */
+function ownerBlock(r: FileReport, looksHealthy: boolean) {
+  return `<section class="section"><div class="head"><h2>Records</h2><span class="faint">owner only</span></div>
+    <p class="muted" style="margin:0 0 6px">${looksHealthy ? 'Every node serves the bytes. ' : ''}A node keeps serving bytes for 30 days after it stops recording them, so only the app's owner can see a dropped record: sign once to list what ${esc(r.file.circuit!.replace(/\.tape$/, ''))}'s nodes still record.</p>
+    <div class="actions"><button class="btn" data-act="records">Check records with my signature</button><button class="btn primary" data-act="repair">Repair with my signature</button><span class="why" style="align-self:center">Only the app's owner can sign. Your key stays in your wallet.</span></div>
+    <div class="signed-out" data-out="records"></div><div class="signed-out" data-out="repair"></div></section>`;
 }
 
 // ---------- nodes (scorecard) ----------
@@ -423,7 +431,7 @@ document.addEventListener('click', (e) => {
   const a = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
   if (a === 'example') { location.hash = '#/check'; void runCheck(S.cfg.example); }
   if (a === 'recount') void recount();
-  if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, rpcUrls: S.cfg.rpc, gris: S.cfg.grisCircuit, short, esc }));
+  if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe' || a === 'records')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, rpcUrls: S.cfg.rpc, gris: S.cfg.grisCircuit, short, esc, setReport: (rep: FileReport) => { S.check.report = rep; render(); } }));
 });
 document.addEventListener('submit', (e) => {
   const f = e.target as HTMLFormElement;

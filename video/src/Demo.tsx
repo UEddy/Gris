@@ -1,14 +1,20 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Easing, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from 'remotion';
-import { DATA_LABEL, SCENES, type Scene } from './scenes';
+import { DATA_LABEL, SCENES, type Box, type Scene, type Shot } from './scenes';
+import markers from '../public/capture/markers.json';
+import rulesFile from '../public/capture/rules.json';
 
 export const FPS = 30;
 const f = (s: number) => Math.round(s * FPS);
 export const TOTAL = SCENES.reduce((n, s) => n + f(s.dur), 0);
+const W = 1920, H = 1080;
 
-const INK = '#ecebe8', INK2 = '#a4a5a2', INK3 = '#6e7075', BG = '#0f1011';
+const INK = '#ecebe8', INK2 = '#a4a5a2', INK3 = '#6e7075', BG = '#0f1011', WARN = '#e5a13a', BAD = '#ec5b56';
 const SANS = 'Inter, system-ui, sans-serif';
 const MONO = 'ui-monospace, "DejaVu Sans Mono", monospace';
+const M = markers as Record<string, Record<string, any>>;
+
+export type DemoProps = { voice: boolean; alertCapture: boolean; repairCapture: boolean };
 
 const Logo: React.FC<{ size: number }> = ({ size }) => {
   const on = [[1, 0], [2, 0], [3, 0], [0, 1], [0, 2], [3, 2], [0, 3], [4, 3], [1, 4], [2, 4], [3, 4]];
@@ -21,95 +27,160 @@ const Logo: React.FC<{ size: number }> = ({ size }) => {
   return <svg viewBox="0 0 24 24" width={size} height={size}>{cells}</svg>;
 };
 
-const Clip: React.FC<{ s: Scene }> = ({ s }) => {
-  const frame = useCurrentFrame();
-  let scale = 1, ox = 0.5, oy = 0.5;
-  if (s.zoom) {
-    const z = s.zoom;
-    scale = interpolate(frame, [f(z.at), f(z.at + (z.over ?? 2))], [1, z.to], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic) });
-    ox = z.x; oy = z.y;
-  }
-  return (
-    <AbsoluteFill style={{ transform: `scale(${scale})`, transformOrigin: `${ox * 100}% ${oy * 100}%` }}>
-      <OffthreadVideo src={staticFile(`capture/${s.clip}.webm`)} startFrom={f(s.from ?? 0)} muted />
-    </AbsoluteFill>
-  );
-};
+/** "whatif+4" -> seconds into the clip. */
+function at(clip: string, spec: string): number {
+  const [name, off] = spec.split('+');
+  const base = M[clip]?.[name];
+  if (typeof base !== 'number') throw new Error(`no marker ${clip}.${name}: run capture.cjs first`);
+  return base + Number(off ?? 0);
+}
 
-const Caption: React.FC<{ text: string }> = ({ text }) => {
-  const frame = useCurrentFrame();
-  const o = interpolate(frame, [4, 12], [0, 1], { extrapolateRight: 'clamp' });
-  const y = interpolate(frame, [4, 12], [10, 0], { extrapolateRight: 'clamp' });
-  return (
-    <div style={{ position: 'absolute', left: 96, bottom: 84, opacity: o, transform: `translateY(${y}px)`, maxWidth: 1100,
-      background: 'rgba(15,16,17,.92)', border: '1px solid #34363b', borderRadius: 14, padding: '20px 28px',
-      fontFamily: SANS, fontSize: 40, fontWeight: 620, letterSpacing: '-0.02em', color: INK, lineHeight: 1.2, boxShadow: '0 20px 60px rgba(0,0,0,.5)' }}>
-      {text}
-    </div>
-  );
-};
+/** A camera that keeps `box` centred at zoom `z`, never showing past the frame's edge. */
+function camera(box: Box, zWanted: number) {
+  // Never zoom past the point where the whole element still fits (with a margin); wide shots keep their drift.
+  const fit = Math.max(1.04, Math.min(0.92 / box.w, 0.86 / box.h));
+  const z = box.w >= 0.95 ? zWanted : Math.min(zWanted, fit);
+  const cx = (box.x + box.w / 2) * W, cy = (box.y + box.h / 2) * H;
+  let tx = W / 2 - cx * z, ty = H / 2 - cy * z;
+  tx = Math.min(0, Math.max(W - W * z, tx)); ty = Math.min(0, Math.max(H - H * z, ty));
+  return `translate(${tx}px, ${ty}px) scale(${z})`;
+}
 
-const DataChip: React.FC<{ kind: keyof typeof DATA_LABEL }> = ({ kind }) => (
-  <div style={{ position: 'absolute', right: 40, top: 104, fontFamily: MONO, fontSize: 19, letterSpacing: '0.04em', color: kind === 'live' ? INK2 : '#e5a13a',
-    background: 'rgba(15,16,17,.92)', border: `1px ${kind === 'live' ? 'solid #34363b' : 'dashed #e5a13a'}`, borderRadius: 999, padding: '8px 18px' }}>
-    {DATA_LABEL[kind]}
-  </div>
-);
-
-const Timer: React.FC<{ start: number; stop: number }> = ({ start, stop }) => {
+const ShotView: React.FC<{ clip: string; start: number; shot: Shot }> = ({ clip, start, shot }) => {
   const frame = useCurrentFrame();
-  if (frame < f(start)) return null;
-  const t = Math.min(frame, f(stop)) - f(start);
-  const done = frame >= f(stop);
+  const box: Box = typeof shot.box === 'string' ? (M[clip]?.boxes?.[shot.box] ?? { x: 0, y: 0, w: 1, h: 1 }) : (shot.box ?? { x: 0, y: 0, w: 1, h: 1 });
+  const z = interpolate(frame, [0, f(shot.dur)], shot.zoom, { extrapolateRight: 'clamp', easing: Easing.inOut(Easing.sin) });
   return (
-    <div style={{ position: 'absolute', right: 96, bottom: 96, fontFamily: MONO, fontSize: 64, fontWeight: 600, color: done ? INK : INK2, background: 'rgba(15,16,17,.92)', border: '1px solid #34363b', borderRadius: 14, padding: '12px 26px' }}>
-      {(t / FPS).toFixed(1)} s{done ? <span style={{ fontSize: 26, color: INK3, marginLeft: 14 }}>real time</span> : null}
-    </div>
-  );
-};
-
-const Hook: React.FC = () => {
-  const frame = useCurrentFrame();
-  const a = interpolate(frame, [6, 18], [0, 1], { extrapolateRight: 'clamp' });
-  const b = interpolate(frame, [52, 64], [0, 1], { extrapolateRight: 'clamp' });
-  return (
-    <AbsoluteFill style={{ background: BG }}>
-      <AbsoluteFill style={{ opacity: 0.16, filter: 'blur(3px)' }}><OffthreadVideo src={staticFile('capture/check.webm')} startFrom={f(5.2)} muted /></AbsoluteFill>
-      <AbsoluteFill style={{ justifyContent: 'center', padding: '0 180px', fontFamily: SANS, color: INK, letterSpacing: '-0.035em', fontWeight: 680 }}>
-        <div style={{ fontSize: 80, lineHeight: 1.1, opacity: a, whiteSpace: 'nowrap' }}>This file could be gone in 30 days,</div>
-        <div style={{ fontSize: 80, lineHeight: 1.1, opacity: b, color: INK2, whiteSpace: 'nowrap' }}>and nothing would tell you.</div>
+    <AbsoluteFill style={{ overflow: 'hidden', background: BG }}>
+      <AbsoluteFill style={{ transformOrigin: '0 0', transform: camera(box, z) }}>
+        <OffthreadVideo src={staticFile(`capture/${clip}.webm`)} startFrom={f(start)} muted />
       </AbsoluteFill>
     </AbsoluteFill>
   );
 };
 
+const ClipScene: React.FC<{ s: Scene }> = ({ s }) => {
+  let t = typeof s.from === 'string' ? at(s.clip!, s.from) : (s.from ?? 0);
+  let frameAt = 0;
+  const parts = (s.shots ?? []).map((shot, i) => {
+    const start = shot.at ? at(s.clip!, shot.at) : t;
+    t = start + shot.dur;
+    const el = <Sequence key={i} from={frameAt} durationInFrames={f(shot.dur)}><ShotView clip={s.clip!} start={start} shot={shot} /></Sequence>;
+    frameAt += f(shot.dur);
+    return el;
+  });
+  return <AbsoluteFill>{parts}</AbsoluteFill>;
+};
+
+const Caption: React.FC<{ text: string }> = ({ text }) => {
+  const frame = useCurrentFrame();
+  const o = interpolate(frame, [6, 14], [0, 1], { extrapolateRight: 'clamp' });
+  return (
+    <div style={{ position: 'absolute', left: 96, bottom: 84, opacity: o, maxWidth: 1180, background: 'rgba(15,16,17,.92)', border: '1px solid #34363b', borderRadius: 14, padding: '20px 28px',
+      fontFamily: SANS, fontSize: 40, fontWeight: 620, letterSpacing: '-0.02em', color: INK, lineHeight: 1.2, boxShadow: '0 20px 60px rgba(0,0,0,.5)' }}>{text}</div>
+  );
+};
+
+const DataChip: React.FC<{ kind: keyof typeof DATA_LABEL }> = ({ kind }) => (
+  <div style={{ position: 'absolute', right: 40, top: 40, fontFamily: MONO, fontSize: 19, letterSpacing: '0.04em', color: kind === 'live' ? INK2 : WARN,
+    background: 'rgba(15,16,17,.92)', border: `1px ${kind === 'live' ? 'solid #34363b' : 'dashed ' + WARN}`, borderRadius: 999, padding: '8px 18px' }}>{DATA_LABEL[kind]}</div>
+);
+
+const Timer: React.FC<{ clip: string; from: number; start: string; stop: string; shots: Shot[] }> = ({ clip, from, start, stop, shots }) => {
+  const frame = useCurrentFrame();
+  // Map the scene's frame back to clip time (the shots may cut); the counter only shows real elapsed clip time.
+  let acc = 0, t = from, clipT = from;
+  for (const s of shots) {
+    const st = s.at ? at(clip, s.at) : t;
+    if (frame < acc + f(s.dur)) { clipT = st + (frame - acc) / FPS; break; }
+    acc += f(s.dur); t = st + s.dur; clipT = t;
+  }
+  const a = at(clip, start), b = at(clip, stop);
+  if (clipT < a) return null;
+  const done = clipT >= b;
+  return (
+    <div style={{ position: 'absolute', right: 96, bottom: 96, fontFamily: MONO, fontSize: 64, fontWeight: 600, color: done ? INK : INK2, background: 'rgba(15,16,17,.92)', border: '1px solid #34363b', borderRadius: 14, padding: '12px 26px' }}>
+      {(Math.min(clipT, b) - a).toFixed(1)} s{done ? <span style={{ fontSize: 26, color: INK3, marginLeft: 14 }}>real time</span> : null}
+    </div>
+  );
+};
+
+/** The opening: the nodes' own deletion rules (GET /v1/info, read live), line by line, then the 30-day line takes the frame. */
+const Rules: React.FC<{ dur: number }> = ({ dur }) => {
+  const frame = useCurrentFrame();
+  const r = (rulesFile as any).rules ?? {};
+  const two = r['relay2.taperelay.com'] ?? {}, one = r['relay1.taperelay.com'] ?? {};
+  const lines: Array<{ k: string; v: string; hot?: boolean }> = [
+    { k: 'afterNotOkDays', v: `${two.afterNotOkDays}` },
+    { k: 'afterOverQuotaDays', v: `${two.afterOverQuotaDays}` },
+    { k: 'uploadDays', v: `${two.uploadDays}` },
+    { k: 'inboxDays (relay1)', v: `${one.inboxDays}` },
+    { k: 'afterLastReferenceDays', v: `${two.afterLastReferenceDays}`, hot: true },
+  ];
+  const punch = f(8.5);
+  const z = interpolate(frame, [0, punch, punch + f(1.4), f(dur)], [1, 1.05, 1.55, 1.65], { extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic) });
+  const big = interpolate(frame, [punch + f(1.6), punch + f(2.3)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  return (
+    <AbsoluteFill style={{ background: BG, fontFamily: MONO, color: INK }}>
+      <AbsoluteFill style={{ transform: `scale(${z})`, transformOrigin: '22% 72%', padding: '150px 220px' }}>
+        <div style={{ fontSize: 26, color: INK3, marginBottom: 34 }}>GET https://relay2.taperelay.com/v1/info · retention · read {String((rulesFile as any).readAt ?? '').slice(0, 10)}</div>
+        {lines.map((l, i) => {
+          const o = interpolate(frame, [f(0.6 + i * 1.5), f(1.0 + i * 1.5)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+          const dim = l.hot ? 1 : interpolate(frame, [punch, punch + f(0.8)], [1, 0.18], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+          return <div key={l.k} style={{ fontSize: 50, lineHeight: 1.6, opacity: o * dim, color: l.hot ? INK : INK2 }}>"{l.k}": <span style={{ color: l.hot ? BAD : INK }}>{l.v}</span>,</div>;
+        })}
+      </AbsoluteFill>
+      <AbsoluteFill style={{ justifyContent: 'flex-end', padding: '0 0 110px 140px', opacity: big }}>
+        <div style={{ fontFamily: SANS, fontSize: 84, fontWeight: 700, letterSpacing: '-0.035em', color: INK, background: 'rgba(15,16,17,.9)', alignSelf: 'flex-start', padding: '10px 24px', borderRadius: 12 }}>30 days. Then the copy is gone.</div>
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
+/** Until the mainnet capture is in: one labelled card per beat the capture must show, each moving, about 3.7 s. */
+const Placeholder: React.FC<{ s: Scene }> = ({ s }) => {
+  const frame = useCurrentFrame();
+  const beats = s.beats ?? [];
+  const per = f(s.dur) / beats.length;
+  const i = Math.min(beats.length - 1, Math.floor(frame / per));
+  const local = frame - i * per;
+  const z = interpolate(local, [0, per], [1, 1.06]);
+  return (
+    <AbsoluteFill style={{ background: '#141517', justifyContent: 'center', alignItems: 'center' }}>
+      <div style={{ transform: `scale(${z})`, border: `3px dashed ${WARN}`, borderRadius: 24, padding: '60px 80px', width: 1400, fontFamily: SANS, color: INK }}>
+        <div style={{ fontFamily: MONO, fontSize: 26, color: WARN, marginBottom: 24 }}>{s.id} · beat {i + 1} of {beats.length}</div>
+        <div style={{ fontSize: 62, fontWeight: 650, letterSpacing: '-0.025em', lineHeight: 1.15 }}>{beats[i]}</div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const Capture: React.FC<{ file: string }> = ({ file }) => {
+  const frame = useCurrentFrame();
+  const z = interpolate(frame, [0, f(4)], [1, 1.04], { extrapolateRight: 'extend' });
+  return <AbsoluteFill style={{ transform: `scale(${1 + ((z - 1) % 0.08)})` }}><OffthreadVideo src={staticFile(`capture/${file}`)} muted /></AbsoluteFill>;
+};
+
 const End: React.FC = () => (
   <AbsoluteFill style={{ background: BG, justifyContent: 'center', padding: '0 180px', fontFamily: SANS, color: INK }}>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}>
-      <Logo size={150} />
-      <div style={{ fontSize: 150, fontWeight: 720, letterSpacing: '-0.055em' }}>Gris.</div>
-    </div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}><Logo size={150} /><div style={{ fontSize: 150, fontWeight: 720, letterSpacing: '-0.055em' }}>Gris.</div></div>
     <div style={{ fontSize: 64, fontWeight: 620, letterSpacing: '-0.03em', color: INK2, marginTop: 26 }}>The availability layer for decentralized storage.</div>
   </AbsoluteFill>
 );
 
-export const Demo: React.FC<{ voice: boolean }> = ({ voice }) => {
-  let at = 0;
+export const Demo: React.FC<DemoProps> = ({ voice, alertCapture, repairCapture }) => {
+  let start = 0;
   return (
     <AbsoluteFill style={{ background: BG }}>
       {SCENES.map((s) => {
-        const start = at;
-        at += f(s.dur);
+        const from = start; start += f(s.dur);
+        const real = (s.id === '02-alert' && alertCapture) || (s.id === '03-repair' && repairCapture);
         return (
-          <Sequence key={s.id} from={start} durationInFrames={f(s.dur)} name={s.id}>
-            {s.id === '01-hook' ? <Hook /> : s.id === '08-end' ? <End /> : (
-              <AbsoluteFill>
-                <Clip s={s} />
-                {s.data ? <DataChip kind={s.data} /> : null}
-                {s.caption ? <Caption text={s.caption} /> : null}
-                {s.timer ? <Timer {...s.timer} /> : null}
-              </AbsoluteFill>
-            )}
+          <Sequence key={s.id} from={from} durationInFrames={f(s.dur)} name={s.id}>
+            {s.kind === 'rules' ? <Rules dur={s.dur} /> : s.kind === 'end' ? <End /> : s.kind === 'placeholder' ? (real ? <Capture file={s.id === '02-alert' ? 'alert.mp4' : 'repair.mp4'} /> : <Placeholder s={s} />) : <ClipScene s={s} />}
+            {s.data ? <DataChip kind={real ? 'live' : s.data} /> : null}
+            {s.caption ? <Caption text={s.caption} /> : null}
+            {s.timer ? <Timer clip={s.clip!} from={typeof s.from === 'string' ? at(s.clip!, s.from) : (s.from ?? 0)} start={s.timer.start} stop={s.timer.stop} shots={s.shots ?? []} /> : null}
             {voice ? <Audio src={staticFile(`vo/${s.id}.mp3`)} /> : null}
           </Sequence>
         );

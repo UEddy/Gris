@@ -12,7 +12,8 @@ import { publicKeyOf } from '@taperelay/client/src/sealedbox.mjs';
 import type { FileReport } from '../engine/types.ts';
 import type { Rpc } from '../engine/chain.ts';
 import { assertHolder, startOwnerSession, SCOPES, type OwnerSession } from '../signed/session.ts';
-import { ownerListing, repairFile, describeRepair } from '../signed/owner.ts';
+import { ownerListing, ownerRecordSource, repairFile, describeRepair } from '../signed/owner.ts';
+import { checkFile } from '../engine/checks.ts';
 import { subscribe } from '../signed/messages.ts';
 import { circuitIdentity, recipientKeyOf } from '../signed/identity.ts';
 import { httpRpc } from '../engine/chain.ts';
@@ -39,14 +40,36 @@ async function withSession<T>(report: FileReport, rpc: Rpc, scopes: readonly str
 
 const objectsOf = (r: FileReport) => [...new Set(r.file.objects.map((o) => o.hash))];
 
+/**
+ * One signature: list what each node records for this file, and check it again with those records, so the coverage
+ * map shows any block that is still served but no longer recorded. Returns plain lines and the new report.
+ */
+export async function recordsFromCheck(report: FileReport, rpc: Rpc, short: (server: string) => string): Promise<{ lines: string[]; report: FileReport }> {
+  return withSession(report, rpc, SCOPES.listing, async (s) => {
+    const client = createStoreClient();
+    const objects = objectsOf(report);
+    const listing = await ownerListing(client, s.auth(), report.file.servers, objects);
+    const lines = Object.entries(listing).map(([server, r]) => {
+      const node = short(server);
+      if (!Array.isArray(r.missing)) return `${node}: could not list (${r.code ?? 'error'}).`;
+      if (!r.missing.length) return `${node}: all ${objects.length} blocks recorded.`;
+      return `${node}: ${r.missing.length} of ${objects.length} blocks no longer recorded. That copy will be deleted about 30 days after the release unless it is repaired.`;
+    });
+    const next = await checkFile(report.file, { sampleSize: 4, records: ownerRecordSource(client, s.auth()) });
+    return { lines, report: next };
+  });
+}
+
 /** One signature: list what each node records for this file, repair the gaps, list again. Returns plain lines. */
-export async function repairFromCheck(report: FileReport, rpc: Rpc, short: (server: string) => string): Promise<string[]> {
+export async function repairFromCheck(report: FileReport, rpc: Rpc, short: (server: string) => string): Promise<{ lines: string[]; report: FileReport }> {
   return withSession(report, rpc, SCOPES.repair, async (s) => {
     const client = createStoreClient();   // the TapeStore client: createClient() has no list(), which the signed listing needs
     const objects = objectsOf(report);
     const listing = await ownerListing(client, s.auth(), report.file.servers, objects);
     const result = await repairFile(client, s.auth(), listing, objects);
-    return describeRepair(result, short);
+    // Checked again with the records, in the same session: the coverage map shows the result, not a hope.
+    const next = await checkFile(report.file, { sampleSize: 4, records: ownerRecordSource(client, s.auth()) });
+    return { lines: describeRepair(result, short), report: next };
   });
 }
 
@@ -79,13 +102,20 @@ export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: str
 }
 
 /** The button handler. Writes plain lines under the button that was pressed. */
-export async function signedAction(a: 'repair' | 'subscribe', c: { report: FileReport | null; rpc: Rpc; rpcUrls: string[]; gris?: string | null; short: (h: string) => string; esc: (s: unknown) => string }) {
+export async function signedAction(a: 'repair' | 'subscribe' | 'records', c: { report: FileReport | null; rpc: Rpc; rpcUrls: string[]; gris?: string | null; short: (h: string) => string; esc: (s: unknown) => string; setReport?: (r: FileReport) => void }) {
   const out = document.querySelector(`[data-out="${a}"]`) as HTMLElement | null;
   const say = (lines: string[]) => { if (out) out.innerHTML = lines.map((l) => `<p>${c.esc(l)}</p>`).join(''); };
   if (!c.report) { say(['Check a share link first.']); return; }
   try {
     say(['Waiting for your wallet...']);
-    if (a === 'repair') say(await repairFromCheck(c.report, c.rpc, (s) => c.short(s.split(':')[0])));
+    if (a === 'records') {
+      const { lines, report } = await recordsFromCheck(c.report, c.rpc, (s) => c.short(s.split(':')[0]));
+      c.setReport?.(report);   // the coverage map now shows unrecorded blocks
+      const o = document.querySelector('[data-out="records"]') as HTMLElement | null;
+      if (o) o.innerHTML = lines.map((l) => `<p>${c.esc(l)}</p>`).join('');
+      return;
+    }
+    if (a === 'repair') { const r = await repairFromCheck(c.report, c.rpc, (s) => c.short(s.split(':')[0])); c.setReport?.(r.report); const o = document.querySelector('[data-out="repair"]') as HTMLElement | null; if (o) o.innerHTML = r.lines.map((l) => `<p>${c.esc(l)}</p>`).join(''); return; }
     else if (c.gris) say([await subscribeFromCheck(c.report, c.rpc, c.gris, c.rpcUrls, (l) => say([l]))]);
   } catch (e) { say([`Stopped: ${(e as Error).message}`]); }
 }

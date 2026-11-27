@@ -265,6 +265,148 @@ The real alert and repair for the video come from there (`docs/acceptance.md`, s
 
 Optional, for a message in a real app inbox: an app I hold that has an encryption key set in the console can subscribe the same way. Its TapeRelay inbox then shows the test message.
 
+## Video: dropped record and repair, on mainnet (about 2 hours, across two epochs)
+
+This puts a real dropped record on screen for the video's alert and repair scenes. It touches **gris-test.txt only**, on **one node only** (relay2), and `spikes/src/release-one.ts` refuses anything else.
+
+A released record is not lost at once: the node keeps the bytes for 30 days. Repair (step 6) claims it back within the hour. If anything goes wrong, the same repair works any time in those 30 days.
+
+### 0. Once, before the day (about 30 min)
+
+Local (WSL Ubuntu), from the repo root:
+
+```bash
+git pull && npm ci --ignore-scripts && npm test && npm run build:web
+git archive --format=tar.gz -o /tmp/gris.tgz HEAD
+scp /tmp/gris.tgz root@<droplet ip>:/tmp/gris.tgz
+```
+
+Droplet (Ubuntu, over SSH as root):
+
+```bash
+rm -rf /opt/gris/app.new && mkdir /opt/gris/app.new && tar -xzf /tmp/gris.tgz -C /opt/gris/app.new && rm /tmp/gris.tgz
+cd /opt/gris/app.new && npm ci --ignore-scripts --omit=dev
+cd /opt/gris && rm -rf app.old && mv app app.old && mv app.new app
+```
+
+**Key R: lets the watcher list Gris's own records.** In the TapeRelay console, as the Gris deployer, make a developer key for `1.2.449` with only **"store and read files"**, expiring in 30 days.
+
+Droplet (Ubuntu, over SSH as root):
+
+```bash
+read -rs -p "Records key (store and read files only): " K && printf 'GRIS_RECORDS_KEY=%s\n' "$K" >> /etc/gris/watcher.env; unset K; echo
+systemctl restart gris-watcher && journalctl -u gris-watcher -n 20 --no-pager | grep -E "telegram|record checks|preflight"
+```
+
+It must print `record checks of my own files are on (key for 1.2.449.tape, objects only, expires ...)`.
+
+**Republish the dashboard.** It adds the "Records" section and fixes the listing client: `app.js`, 9 transactions, gas only.
+
+Local (WSL Ubuntu), from `contracts/`:
+
+```bash
+STAGE=site CIRCUITS=0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb CIRCUIT_ID=1 forge script script/DeWeb.s.sol --rpc-url https://rpc.xlayer.tech --sender 0x44B50416759638987f91aCC8269cbDe3aC579DB8
+STAGE=site CIRCUITS=0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb CIRCUIT_ID=1 forge script script/DeWeb.s.sol --rpc-url https://rpc.xlayer.tech --broadcast --slow --account gris-deployer --sender 0x44B50416759638987f91aCC8269cbDe3aC579DB8
+./script/check.sh deweb 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1
+```
+
+**Key D: release only.** In the console, make a developer key for `1.2.449` with only **"delete files"**, expiring in **1 day**. I keep it in my password manager until step 2. It is never saved anywhere else.
+
+I also have ready:
+- gris-test.txt's share link;
+- a screen recorder on the desktop and on the phone, with Telegram open on the phone.
+
+### 1. The healthy shot (just after an epoch, minute 01 to 04)
+
+Droplet (Ubuntu, over SSH as root):
+
+```bash
+journalctl -u gris-watcher -n 8 --no-pager | grep -E "epoch|subscribed|ALERT"
+```
+
+It must show this hour's `write mainnet success` and `1 subscribed owner(s)`, and no `ALERT record`.
+
+Desktop, recording, on https://1-2-449.tapekit.org/#/check with the wallet on the **Gris deployer** account:
+1. Paste gris-test.txt's link: **"Alive"**.
+2. Click **Check records with my signature** and sign the 15-minute session. The Records section must say `relay1: all N blocks recorded.`, and the same for `relay2` and `relay5`.
+
+### 2. Release on relay2 (minute 05 to 40)
+
+Local (WSL Ubuntu), from `spikes/`:
+
+```bash
+npx tsx src/release-one.ts --link '<gris-test.txt share link>' --node relay2.taperelay.com
+```
+
+What it prints, in order:
+- `guard ok: minute NN, inside the quiet window (05 to 40)`;
+- `guard ok: release of gris-test.txt touches N object(s), none of the 6 watched`;
+- `target: gris-test.txt (N objects) on relay2.taperelay.com:443 only. Its other nodes keep their records: ...`;
+- `Developer key with ONLY "delete files" (hidden):`: I paste key D. Nothing shows as I paste;
+- `key ok: 1.2.449.tape, scope release only, expires in 1.0 days (key not shown)`;
+- `before: HEAD on relay2.taperelay.com: 200 200 ...`;
+- `Type gris-test.txt to release its record on relay2.taperelay.com:`: I type `gris-test.txt`;
+- `released: N objects of gris-test.txt on relay2.taperelay.com:443`;
+- `after: HEAD on relay2.taperelay.com: 200 200 ...  (bytes are still served after a release; ...)`.
+
+### 3. The gap on screen (straight after step 2)
+
+Desktop, recording: click **Check records with my signature** again.
+- The Records section says `relay2: N of N blocks no longer recorded. That copy will be deleted about 30 days after the release unless it is repaired.`
+- relay2's cells in the coverage map turn amber ("there, but no longer recorded: it will be deleted").
+- The keyless "Alive" stays, because the bytes are still served. That is the point of the scene.
+
+### 4. The alert (the next epoch, at the top of the hour)
+
+Droplet (Ubuntu, over SSH as root), at about minute 01:
+
+```bash
+journalctl -u gris-watcher -n 15 --no-pager | grep -E "ALERT|circuit message|epoch"
+```
+
+It must show:
+- `ALERT record: gris-test.txt: relay2 no longer records N of its N blocks. That copy will be deleted about 30 days after the release unless it is repaired. Repair with one signature: https://1-2-449.tapekit.org/.`;
+- `circuit message sent to 1.2.449.tape`;
+- the epoch line, with all five relays healthy. Subscribed files never change the grade.
+
+Phone, recording: the same alert arrives on Telegram.
+
+The circuit message landed in Gris's own inbox. Gris is the owner here, so only the droplet holds the key that opens it.
+
+Droplet (Ubuntu, over SSH as root):
+
+```bash
+cd /opt/gris/app && ( set -a; . /etc/gris/watcher.env; set +a; node bin/gris-watcher.mjs --show-inbox )
+```
+
+The first line after the count is the record alert, opened.
+
+### 5. Revoke key D
+
+In the console, I revoke the release-only key now. It is not needed again.
+
+### 6. Repair (minute 05 to 40 of that hour)
+
+Desktop, recording: click **Repair with my signature** and sign once.
+- The Repair lines say `relay2: N claimed back.` and `Checked again: every node now has every block recorded.`
+- The coverage map turns green on all three nodes.
+
+### 7. The all-clear (the next epoch)
+
+Droplet (Ubuntu, over SSH as root):
+
+```bash
+journalctl -u gris-watcher -n 15 --no-pager | grep -E "ALERT|circuit message"
+```
+
+It must show `ALERT record: gris-test.txt: relay2 records all N blocks again. The deletion countdown on relay2 is gone.`, and the same on Telegram.
+
+### 8. Into the video
+
+- I save the desktop and phone recordings as `video/public/capture/alert.mp4` (steps 1 to 4) and `video/public/capture/repair.mp4` (step 6).
+- The alert scene is 26 seconds and the repair scene 16. I trim the recordings to those lengths, or change `dur` in `video/src/scenes.ts`.
+- Then I render with `--props='{"voice":true,"alertCapture":true,"repairCapture":true}'` (`video/voiceover.md`).
+
 ## Block 5. Ship (Dec 4 to 6)
 
 The full final checklist, with a pass or fail box per line, is `docs/acceptance.md`.
