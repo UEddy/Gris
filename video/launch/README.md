@@ -43,6 +43,7 @@ mkdir -p public/capture/nov27 && unzip -j ~/gris-capture.zip -d public/capture/n
 
 With audio:
 - the voice: one ElevenLabs v4 take of `launch/voiceover.v4.txt`, cut per scene with `./split-voice.sh launch/vo-cuts.json <take.mp3> public/launch/vo`;
+- the clock line, retaken so "Storage" is said properly: `GAIN_DB=0.4 ./split-voice.sh launch/vo-cuts-clock-retake.json <retake.m4a> public/launch/vo`, run after the first one;
 - music: `public/launch/music.mp3`, a bed I make in ElevenLabs Music, or a licensed track;
 - then `KEEP_DATA=1 VOICE=1 ./launch/render.sh`, adding `MUSIC=1` when there is music. `KEEP_DATA=1` keeps the record count in `public/launch/data.json` (58, read at 15:00 UTC on Nov 27) so the number on screen matches the voice. A new take with the current count can drop it.
 

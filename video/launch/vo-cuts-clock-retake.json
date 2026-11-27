@@ -1,0 +1,6 @@
+{
+  "note": "The clock line, retaken in ElevenLabs v4 on Nov 27 so 'Storage' is pronounced properly (5.4 s). It replaces 'clock' from the first take: run split-voice.sh with this file after launch/vo-cuts.json.",
+  "cuts": {
+    "clock": [0.22, 5.1]
+  }
+}

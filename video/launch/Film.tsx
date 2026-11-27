@@ -214,7 +214,7 @@ const Clock: React.FC = () => {
   const L = useLayout();
   const ticks = 30;
   const drained = interpolate(f, [s(1.6), s(4.4)], [0, ticks], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic) });
-  const back = interpolate(f, [s(3.4), s(3.9)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const back = interpolate(f, [s(3.75), s(4.25)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return (
     <Camera dur={7.4} from={1} to={1.04}>
       <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center' }}>
@@ -235,7 +235,7 @@ const Clock: React.FC = () => {
         </div>
       </AbsoluteFill>
       <AbsoluteFill style={{ padding: L.pad, justifyContent: 'center', alignItems: 'flex-start' }}>
-        <In at={3.5}><Headline size={150}>Nobody is told.</Headline></In>
+        <In at={3.85}><Headline size={150}>Nobody is told.</Headline></In>
       </AbsoluteFill>
     </Camera>
   );
