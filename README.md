@@ -138,6 +138,18 @@ No ad spend. Each line says what is live today and what is planned.
 | 6 | **Pricing.** Checking a link is free, always. The first watched file of each owner is free; each extra file is 2 USD₮0 per 30 days, paid through x402 on X Layer. | Live |
 | 7 | **What I measure.** Files watched, apps covered, dropped records caught, repairs completed. | Planned |
 
+## Beyond TapeRelay
+
+Planned. Gris starts with TapeRelay, and the same design can watch files elsewhere:
+
+| # | Step | Status |
+|---|---|---|
+| 1 | **Telegram-only watching for any share link.** Anyone holding a share link signs with any wallet and gets alerts on Telegram. No TapeOut circuit needed. | Planned |
+| 2 | **IPFS pinning services.** A connector that asks pinning services whether they still hold a file. | Planned |
+| 3 | **Filecoin, then Arweave.** One connector for each. | Planned |
+
+The checks, the grading circuit on X Layer, the alerts and the one-signature repair stay the same. Only the node connector is new for each network.
+
 ## For AI agents
 
 Gris has a read-only MCP server, so an AI agent can check TapeRelay storage the way the dashboard does. It has four tools:
