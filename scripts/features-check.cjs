@@ -44,10 +44,20 @@ const example = 'https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b693d5da1c3
   await p.screenshot({ path: `${out}/network-ba.png`, clip: await p.locator('.ba').boundingBox() });
   await p.goto(`${base}#/`, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
   const faqs = await p.locator('.faq details').count();
-  if (faqs !== 10) problems.push(`FAQ has ${faqs} questions, not 10`);
+  if (faqs !== 11) problems.push(`FAQ has ${faqs} questions, not 11`);
   await p.locator('.faq details').first().click();
   await p.screenshot({ path: `${out}/faq.png`, clip: await p.locator('.faq').boundingBox() });
   await ctx.close();
+  // The Telegram checkbox: its accessible name carries the bot's handle (the same constant as the deep link).
+  const bot = /BOT_USERNAME = '([A-Za-z0-9_]+)'/.exec(require('fs').readFileSync('src/signed/telegram-code.ts', 'utf8'))[1];
+  const ctxA = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const pa = await ctxA.newPage(); await pa.goto(`${base}#/alerts`, { waitUntil: 'networkidle' });
+  const cdp = await ctxA.newCDPSession(pa);
+  const ax = (await cdp.send('Accessibility.getFullAXTree')).nodes.find((x) => x.role?.value === 'checkbox')?.name?.value;
+  const wantAx = `Also alert me on Telegram (through @${bot}: one signature, then one tap)`;
+  if (ax !== wantAx) problems.push(`Telegram checkbox accessible name is ${JSON.stringify(ax)}, not ${JSON.stringify(wantAx)}`);
+  console.log(`telegram checkbox accessible name: ${JSON.stringify(ax)}`);
+  await ctxA.close();
   // 4. Phone widths: no horizontal overflow on the new parts.
   for (const w of [390, 360]) {
     const c2 = await b.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark', isMobile: true, hasTouch: true });

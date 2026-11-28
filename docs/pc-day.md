@@ -208,7 +208,7 @@ STAGE=site CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID forge script script/DeWeb.s
 - The simulation must say `wrote app.css, chunks: 1` and `wrote app.js, chunks: 8`, and "already on chain" for the other three.
 - That is **9 transactions**, gas only. I rehearsed this exact republish on a fork of mainnet on Nov 25: 9 transactions, all succeeded, and every file then matched.
 - `check.sh deweb` must say "ok" for the name and for all 6 files, including `.well-known/taperelay.json`.
-- Then open https://1-2-449.tapekit.org/ with a hard reload: the Nodes page shows "inbox 3 d" on relay1, and "Subscribe with my signature" is enabled.
+- Then open https://1-2-449.tapekit.org/ with a normal reload (F5, or close and reopen the tab; not a hard reload, which bypasses the DeWEB service worker): the Nodes page shows "inbox 3 d" on relay1, and "Subscribe with my signature" is enabled.
 
 ### 4.8 The alerts-only key, onto the droplet (10 min)
 
@@ -458,7 +458,7 @@ STAGE=site CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID forge script script/DeWeb.s
 
 The owner is Gris's own circuit `1.2.449`, which I hold, so it costs nothing.
 
-1. **Check the file.** On desktop, open https://1-2-449.tapekit.org/#/check (hard reload) and paste the share link of `gris-test.txt`. It says "Alive".
+1. **Check the file.** On desktop, open https://1-2-449.tapekit.org/#/check with a normal reload (F5, or close and reopen the tab; a hard reload breaks the DeWEB service worker) and paste the share link of `gris-test.txt`. It says "Alive".
 2. **Subscribe with Telegram.** Open Alerts and tick **Also alert me on Telegram**. Then **Subscribe with my signature**: OKX Wallet, Gris deployer account, one signature. The page says "Subscribed" and shows **Open in Telegram** with `@tryGrisbot`.
 3. **Link.** Within 30 minutes, tap Open in Telegram, then **Start**, on the Telegram account I want the alerts on. The bot answers: `Linked. You'll get Gris alerts for gris-test.txt here. Send /stop to unlink.`
    - If it says the link was not found, the watcher has not read the new subscription yet. It re-reads Gris's inbox when an unknown code arrives (at most every 20 seconds), so I wait a minute and tap Start again.

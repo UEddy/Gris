@@ -9,6 +9,7 @@ import { browserReaders, browserRpc, historyOf, nodeInfoBrowser, paidOf, scoreca
 import { networkMap } from '../engine/network.ts';
 import { SIGNED_FEATURES } from '../signed/flag.ts';
 import { listenForWallets } from './wallets.ts';
+import { BOT_USERNAME } from '../signed/telegram-code.ts';
 import { builtInNetlist, loadNetlist, newCircuitState, rerunLatest, viewCircuit } from './circuit.ts';
 
 type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null; canonical?: string | null; mirror?: string | null };
@@ -379,7 +380,7 @@ function viewAlerts() {
     <div class="msg2">Also sent to Telegram. Gas-free, encrypted to your app.</div></div></div>
   </div>
   <section class="section"><div class="head"><h2>Live right now</h2><span class="faint">TapeRelay registry, read without a key</span></div>${liveLine}
-    <label class="tgopt"><input type="checkbox" data-tg ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}> Also alert me on Telegram <span class="faint">(through <span class="mono">@tryGrisbot</span>: one signature, then one tap)</span></label>
+    <label class="tgopt"><input type="checkbox" data-tg ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}><span>Also alert me on Telegram <span class="faint">(through @${esc(BOT_USERNAME)}: one signature, then one tap)</span></span></label>
     <div class="actions"><button class="btn primary" data-act="subscribe" ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}>Subscribe with my signature</button>${SIGNED_FEATURES && !S.check.report ? `<span class="need" data-need="subscribe">Check a share link first: <a href="#/check">Check a link</a></span>` : ''}<span class="why" style="align-self:center">${SIGNED_FEATURES ? 'Check a link first, then subscribe: one signature, sent as a sealed message from your app.' : 'Alerts to your app and to Telegram turn on with signed checks.'}</span></div>
     <div class="signed-out" data-out="subscribe"></div></section>`;
 }
