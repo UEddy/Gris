@@ -250,7 +250,7 @@ Four compressed screenshots are in `docs/` (292 KB in total):
 ![Node scorecards](docs/nodes-desktop-light.png)
 ![Network on a phone](docs/network-phone-dark.png)
 
-The full set, desktop and phone (412, 390 and 360 px), dark and light, comes from `node scripts/screens.cjs` and is not kept in the repo. `node scripts/features-check.cjs` checks the circuit page (netlist from the tapeout transaction, the rerun matches), the deep link (the key never leaves the page), the before/after panel and the FAQ. `node scripts/score-fallback.cjs` forces the on-chain scorecard read to fail, then to be slow, and checks that the Nodes page never shows a grade that did not come from the scorecard.
+The full set, desktop and phone (412, 390 and 360 px), dark and light, comes from `node scripts/screens.cjs` and is not kept in the repo. `node scripts/wallet-check.cjs` injects fake OKX Wallet and Keplr into a real browser and checks that each signing flow asks the chosen wallet (EIP-6963 picker, then `window.okxwallet`, then `window.ethereum`). `node scripts/features-check.cjs` checks the circuit page (netlist from the tapeout transaction, the rerun matches), the deep link (the key never leaves the page), the before/after panel and the FAQ. `node scripts/score-fallback.cjs` forces the on-chain scorecard read to fail, then to be slow, and checks that the Nodes page never shows a grade that did not come from the scorecard.
 
 The dashboard reads discovery files with a lighter reader than the official `@taperelay/client` one, so the bundle stays small. I checked it against the official reader on all 25 TapeRelay circuits and they matched on every one (`spikes/3/readers-vs-kernel.ts`).
 

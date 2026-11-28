@@ -20,13 +20,37 @@ import { httpRpc } from '../engine/chain.ts';
 import { keyString } from '@taperelay/client/src/encrypted.mjs';
 import { BOT_USERNAME, deepLink, newLinkCode } from '../signed/telegram-code.ts';
 import { friendlyProvider, walletMessage } from './wallet-error.ts';
+import { discoverWallets, pickPlan, pickerHtml, rememberId, sessionMemory, type FoundWallet } from './wallets.ts';
 
-type Eth = { request(a: { method: string; params?: unknown[] }): Promise<any> };
+/** Where the current action writes its lines, so the wallet step can show the picker and "Waiting for ...". */
+const ui: { out: HTMLElement | null; esc: (s: unknown) => string; hint: ReturnType<typeof setTimeout> | null } = { out: null, esc: (s) => String(s), hint: null };
+const show = (html: string) => { if (ui.out) ui.out.innerHTML = html; };
+
+/** The wallet that will sign: EIP-6963 first (with a picker when several answer), then window.okxwallet, then window.ethereum. */
+async function chooseWallet(): Promise<FoundWallet> {
+  const found = await discoverWallets(window as unknown as Parameters<typeof discoverWallets>[0]);
+  const plan = pickPlan(found, sessionMemory.get());
+  if ('none' in plan) throw Object.assign(new Error('No wallet found in this browser. Open this page in a browser with OKX Wallet or another wallet.'), { code: 'no-wallet' });
+  if ('use' in plan) return plan.use;
+  show(pickerHtml(plan.ask, ui.esc));
+  const chosen = await new Promise<FoundWallet>((resolve) => {
+    ui.out?.querySelectorAll<HTMLButtonElement>('[data-wallet]').forEach((b) => b.addEventListener('click', () => resolve(plan.ask[Number(b.dataset.wallet)]), { once: true }));
+  });
+  sessionMemory.set(rememberId(chosen));
+  return chosen;
+}
+
+/** "Waiting for <wallet>…", and after 60 seconds a hint, in case the popup did not open on its own. */
+function waitingFor(name: string) {
+  if (ui.hint) clearTimeout(ui.hint);
+  show(`<p>Waiting for ${ui.esc(name)}…</p>`);
+  ui.hint = setTimeout(() => ui.out?.insertAdjacentHTML('beforeend', `<p class="faint">No popup? Open ${ui.esc(name)} from your browser toolbar.</p>`), 60_000);
+}
 
 async function wallet() {
-  const raw = (globalThis as { ethereum?: Eth }).ethereum;
-  if (!raw) throw Object.assign(new Error('No wallet found in this browser. Open this page in a browser with OKX Wallet or another wallet.'), { code: 'no-wallet' });
-  const eth = friendlyProvider(raw);   // a failed or timed-out request says so, and is not called a rejection
+  const chosen = await chooseWallet();
+  waitingFor(chosen.info.name);
+  const eth = friendlyProvider(chosen.provider);   // a failed or timed-out request says so, and is not called a rejection
   const [address] = await eth.request({ method: 'eth_requestAccounts' });
   await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0xc4' }] }).catch(() => {});   // X Layer, 196
   return eip1193Wallet(eth, address);
@@ -94,7 +118,7 @@ export async function liveGrisKey(rpcUrls: string[], gris: string): Promise<{ ke
 export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: string, rpcUrls: string[], show: (line: string) => void = () => {}, telegram = false): Promise<{ text: string; telegram: string | null }> {
   const live = await liveGrisKey(rpcUrls, gris);
   const recipientKey = live.key;
-  show(`Sealing to Gris's message key ${live.text}, read from X Layer just now (${live.agreed} RPC${live.agreed === 1 ? '' : 's'} agree). Waiting for your wallet...`);
+  show(`Sealing to Gris's message key ${live.text}, read from X Layer just now (${live.agreed} RPC${live.agreed === 1 ? '' : 's'} agree).`);
   const secretKey = crypto.getRandomValues(new Uint8Array(32));   // only so this page could reopen what it sent; never stored
   return withSession(report, rpc, SCOPES.subscribe, async (s) => {
     const files = [{ label: report.file.name ?? `file ${report.file.id.slice(0, 8)}`, root: report.file.id, objects: objectsOf(report) }];
@@ -109,10 +133,11 @@ export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: str
 /** The button handler. Writes plain lines under the button that was pressed. */
 export async function signedAction(a: 'repair' | 'subscribe' | 'records', c: { report: FileReport | null; rpc: Rpc; rpcUrls: string[]; gris?: string | null; short: (h: string) => string; esc: (s: unknown) => string; setReport?: (r: FileReport) => void }) {
   const out = document.querySelector(`[data-out="${a}"]`) as HTMLElement | null;
-  const say = (lines: string[]) => { if (out) out.innerHTML = lines.map((l) => `<p>${c.esc(l)}</p>`).join(''); };
+  const say = (lines: string[]) => { if (ui.hint) { clearTimeout(ui.hint); ui.hint = null; } if (out) out.innerHTML = lines.map((l) => `<p>${c.esc(l)}</p>`).join(''); };
   if (!c.report) { say(['Check a share link first.']); return; }
+  ui.out = out; ui.esc = c.esc;
   try {
-    say(['Waiting for your wallet...']);
+    say(['Finding your wallet…']);
     if (a === 'records') {
       const { lines, report } = await recordsFromCheck(c.report, c.rpc, (s) => c.short(s.split(':')[0]));
       c.setReport?.(report);   // the coverage map now shows unrecorded blocks
@@ -132,5 +157,5 @@ export async function signedAction(a: 'repair' | 'subscribe' | 'records', c: { r
     // A wallet error that escaped the provider wrapper (e.g. rethrown by a library) is worded the same way.
     const walletish = typeof code === 'number' || /denied|rejected|timed? ?out|cancel/i.test(String((e as Error)?.message ?? ''));
     say([`Stopped: ${typeof code === 'string' && code.startsWith('wallet-') ? (e as Error).message : walletish ? walletMessage(e) : (e as Error).message}`]);
-  }
+  } finally { if (ui.hint) { clearTimeout(ui.hint); ui.hint = null; } }
 }

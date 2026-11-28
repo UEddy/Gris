@@ -399,3 +399,13 @@ svg.netlist .out rect{stroke:var(--ink)}
 @media (max-width:640px){.br{grid-template-columns:1fr;gap:6px}.br.bh{display:none}}
 .tgopt{display:flex;gap:10px;align-items:center;margin:12px 0 2px;font-size:15px;cursor:pointer;flex-wrap:wrap}
 .tgopt input{width:18px;height:18px;accent-color:var(--ink)}
+/* Wallet picker and the inline "check a link first" note */
+.wpick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.wpick p{flex-basis:100%;margin:0 0 4px}
+.wpick .btn{display:inline-flex;align-items:center;gap:8px}
+.wpick img{width:20px;height:20px;border-radius:4px;object-fit:contain}
+.need{align-self:center;font-size:14px;color:var(--warn)}
+.need a{color:var(--warn);text-decoration:underline;text-underline-offset:3px}
+.need.flash{animation:needflash .9s ease-out}
+@keyframes needflash{0%{background:var(--warn-bg);box-shadow:0 0 0 6px var(--warn-bg)}100%{background:transparent;box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.need.flash{animation:none}}

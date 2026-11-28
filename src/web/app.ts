@@ -8,6 +8,7 @@ import type { CellState, FileReport } from '../engine/types.ts';
 import { browserReaders, browserRpc, historyOf, nodeInfoBrowser, paidOf, scorecardInfo, standingOf, type ScoreRecord, type Standing } from './readers.ts';
 import { networkMap } from '../engine/network.ts';
 import { SIGNED_FEATURES } from '../signed/flag.ts';
+import { listenForWallets } from './wallets.ts';
 import { builtInNetlist, loadNetlist, newCircuitState, rerunLatest, viewCircuit } from './circuit.ts';
 
 type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null; canonical?: string | null; mirror?: string | null };
@@ -379,7 +380,7 @@ function viewAlerts() {
   </div>
   <section class="section"><div class="head"><h2>Live right now</h2><span class="faint">TapeRelay registry, read without a key</span></div>${liveLine}
     <label class="tgopt"><input type="checkbox" data-tg ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}> Also alert me on Telegram <span class="faint">(through <span class="mono">@tryGrisbot</span>: one signature, then one tap)</span></label>
-    <div class="actions"><button class="btn primary" data-act="subscribe" ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}>Subscribe with my signature</button><span class="why" style="align-self:center">${SIGNED_FEATURES ? 'Check a link first, then subscribe: one signature, sent as a sealed message from your app.' : 'Alerts to your app and to Telegram turn on with signed checks.'}</span></div>
+    <div class="actions"><button class="btn primary" data-act="subscribe" ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}>Subscribe with my signature</button>${SIGNED_FEATURES && !S.check.report ? `<span class="need" data-need="subscribe">Check a share link first: <a href="#/check">Check a link</a></span>` : ''}<span class="why" style="align-self:center">${SIGNED_FEATURES ? 'Check a link first, then subscribe: one signature, sent as a sealed message from your app.' : 'Alerts to your app and to Telegram turn on with signed checks.'}</span></div>
     <div class="signed-out" data-out="subscribe"></div></section>`;
 }
 
@@ -548,6 +549,12 @@ document.addEventListener('click', (e) => {
   if (a === 'recount') void recount();
   if (a === 'rerun') void rerun();
   if (a === 'score-retry') void loadScore();
+  if (a === 'subscribe' && !S.check.report) {
+    // Said right next to the button, not only in the page text.
+    const n = document.querySelector('[data-need="subscribe"]') as HTMLElement | null;
+    if (n) { n.classList.remove('flash'); void n.offsetWidth; n.classList.add('flash'); }
+    return;
+  }
   if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe' || a === 'records')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, rpcUrls: S.cfg.rpc, gris: S.cfg.grisCircuit, short, esc, setReport: (rep: FileReport) => { S.check.report = rep; render(); } }));
 });
 document.addEventListener('submit', (e) => {
@@ -562,6 +569,8 @@ $('#theme').addEventListener('click', () => {
 });
 
 (async function boot() {
+  // EIP-6963: listen for wallet announcements from the start, for the life of the page.
+  if (SIGNED_FEATURES) listenForWallets(window as unknown as Parameters<typeof listenForWallets>[0]);
   try { const t = localStorage.getItem('gris-theme'); if (t) document.documentElement.dataset.theme = t; } catch { /* private mode */ }
   if (params.get('theme')) document.documentElement.dataset.theme = params.get('theme')!;
   S.cfg = await (await fetch('config.json')).json();
