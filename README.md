@@ -2,6 +2,22 @@
 
 **Gris: The availability layer for decentralized storage. Independent proof that storage nodes keep their promise.**
 
+**Built on TapeOut itself.** Every node's grade is computed on X Layer by a circuit I taped out on TapeOut (`1.2.449`, 25 NAND and 2 LATCH), the dashboard is served from chain on DeWEB, and alerts travel as sealed TapeRelay circuit messages. [Rerun the circuit yourself, no wallet](https://1-2-449.tapekit.org/#/circuit).
+
+**Why nothing else can catch it:** when a TapeRelay node drops a file's record, it keeps serving the bytes for 30 days and then deletes them, so every keyless check (HEAD, GET, uptime pings) says healthy until the file is gone; only the owner's signed listing sees the gap, and Gris turns it into an alert and a one-signature repair. [See it caught on mainnet](#a-keyless-check-vs-gris-mainnet-nov-27).
+
+### A keyless check vs Gris, mainnet, Nov 27
+
+Same file (`gris-test.txt`), same node (relay2), real release on mainnet. Times are Lagos time, UTC+1.
+
+| | Keyless check: HEAD on relay2 | Gris watcher, keyless grade | Gris, owner's signed check |
+|---|---|---|---|
+| Before the release | `200 200 200` | healthy | relay2: all 3 blocks recorded |
+| After the release, 14:24 | `200 200 200`, bytes still served | relay2 healthy (epoch 498830, 15:01) | relay2: 3 of 3 blocks no longer recorded. **Thin.** Alert sent at 15:01 |
+| After one signature, 15:05 | still served | healthy | 3 claimed back, every block recorded. **Alive.** All-clear at 16:01 |
+
+A keyless monitor would have reported this file healthy for 30 days, right up to the deletion. The HEAD results are the release script's own output (`spikes/src/release-one.ts`); the epoch line is from the watcher's log; the screenshots are below.
+
 ## For judges: 3 minutes
 
 1. **No wallet, 30 seconds.** Open https://1-2-449.tapekit.org/#/check (or the mirror, https://trygris.vercel.app/#/check), click "Try the TapeRelay whitepaper", and see **Alive** with the coverage map.
