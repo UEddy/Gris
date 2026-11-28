@@ -104,11 +104,16 @@ export async function repairFromCheck(report: FileReport, rpc: Rpc, short: (serv
  * Gris's live message key, read straight from its discovery file on chain (an eth_call to the SiteRegistry, not the
  * gateway, a cache or the service worker), through every configured RPC. If they disagree, nothing is sealed.
  */
+/** How long one RPC gets to return Gris's key before the page goes on with the others. */
+export const RPC_KEY_MS = 12_000;
+
 export async function liveGrisKey(rpcUrls: string[], gris: string): Promise<{ key: Uint8Array; text: string; agreed: number }> {
+  // All RPCs at once, each capped, so one RPC that hangs (seen live on Nov 28: an RPC that never answered from the
+  // owner's network) cannot hold the page for minutes. Any that answer in time are compared.
+  const capped = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error('rpc timeout')), ms))]);
+  const answers = await Promise.allSettled(rpcUrls.map((url) => capped(recipientKeyOf(httpRpc(url), gris), RPC_KEY_MS)));
   const seen: Array<{ key: Uint8Array; text: string }> = [];
-  for (const url of rpcUrls) {
-    try { const key = await recipientKeyOf(httpRpc(url), gris); seen.push({ key, text: keyString(key) }); } catch { /* this RPC did not answer: use the others */ }
-  }
+  for (const a of answers) if (a.status === 'fulfilled') seen.push({ key: a.value, text: keyString(a.value) });
   if (!seen.length) throw Object.assign(new Error(`Could not read Gris's message key from X Layer. Nothing was signed or sent; try again.`), { code: 'no-key' });
   if (new Set(seen.map((x) => x.text)).size > 1) throw Object.assign(new Error(`The RPCs disagree about Gris's message key (${[...new Set(seen.map((x) => x.text))].join(' vs ')}). Nothing was signed or sent; try again in a minute.`), { code: 'key-disagree' });
   return { ...seen[0], agreed: seen.length };
@@ -116,6 +121,7 @@ export async function liveGrisKey(rpcUrls: string[], gris: string): Promise<{ ke
 
 /** One signature: tell Gris (as a sealed circuit message) to watch this file and alert the owner's app. */
 export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: string, rpcUrls: string[], show: (line: string) => void = () => {}, telegram = false): Promise<{ text: string; telegram: string | null }> {
+  show("Reading Gris's message key from X Layer…");
   const live = await liveGrisKey(rpcUrls, gris);
   const recipientKey = live.key;
   show(`Sealing to Gris's message key ${live.text}, read from X Layer just now (${live.agreed} RPC${live.agreed === 1 ? '' : 's'} agree).`);
