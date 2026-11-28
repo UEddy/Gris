@@ -83,10 +83,21 @@ I reach them through:
 
 **Business model**
 
+| Plan | Price | What it covers |
+|---|---|---|
+| Check a link | Free, always | Any share link, any time. No wallet. |
+| Free | Free | 1 watched file per app (an app is one owner circuit). |
+| Personal | 2 USD₮0 per extra file per 30 days | One more file of the app. |
+| App | 20 USD₮0 per 30 days | Up to 100 watched files of the app. |
+| App Plus | 50 USD₮0 per 30 days | Up to 1,000 watched files of the app. |
+| Above 1,000 files | Ask @tryGris | No payment path on the site. |
+
+An upgrade from App to App Plus starts a new 30 days, not prorated. Renew by signing again; no automatic charges.
+
 | What | Who pays | Status |
 |---|---|---|
 | The share-link check (dashboard, CLI, MCP `check_link`) | Nobody. It stays free forever. | Live |
-| Watching a file: record checks, alerts and one-signature repair | Each owner's first watched file is free; each extra file is 2 USD₮0 per 30 days, one wallet signature (no gas), settled through OKX's x402 facilitator on X Layer and confirmed on chain before it counts | Live. A warning 3 days before a paid file lapses, then Gris stops watching it; nothing is deleted. |
+| Watching a file: record checks, alerts and one-signature repair | 1 file per app free, then Personal, App or App Plus as above; one wallet signature (no gas), settled through OKX's x402 facilitator on X Layer and confirmed on chain before it counts | Live. A warning 3 days before a paid file lapses, then Gris stops watching it; nothing is deleted. |
 | A public badge for node operators, from their on-chain scorecard | Free for operators: their record is public on X Layer either way | Planned. The scorecard it reads is live on mainnet. |
 
 Why owners pay and keep paying:
@@ -100,7 +111,7 @@ Why owners pay and keep paying:
 - **Where builders work.** The GitHub Action (live), the MCP server (live), and a link from TapeRelay's own tools if the TapeOut team agrees (planned).
 - **Operators (planned).** A public badge from each node's on-chain scorecard, which healthy operators share.
 - **Public proof.** The hourly on-chain record (live: 62 records, none missed, as of 19:00 UTC on Nov 27), and a weekly network-health post on X (planned).
-- **Pricing (live).** Checking a link is free, always. The first watched file is free; each extra file is 2 USD₮0 per 30 days, through x402 on X Layer.
+- **Pricing (live).** Checking a link is free, always. 1 file per app free; Personal 2 USD₮0 per extra file, App 20 USD₮0 (up to 100 files), App Plus 50 USD₮0 (up to 1,000), each per 30 days through x402 on X Layer; above 1,000, ask @tryGris.
 - **What I measure (planned).** Files watched, apps covered, dropped records caught, repairs completed.
 
 **TapeOut features used**

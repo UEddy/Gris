@@ -17,6 +17,25 @@ export const USDT0_DOMAIN_SEPARATOR = '0xd591d9baf744328d9400b923cb02c9474d367d5
 
 /** 2 USD₮0 for 30 days, per extra file. The first watched file of each owner is free. */
 export const PRICE_ATOMIC = 2n * 10n ** BigInt(USDT0_DECIMALS);
+
+/**
+ * Plans, by amount only. The watcher maps the amount it sees to a plan and ignores any plan the page names.
+ *  - personal: one extra file for 30 days (2 USD₮0);
+ *  - app: the whole owner circuit, up to 100 watched files, 30 days (20 USD₮0);
+ *  - plus: up to 1,000 watched files, 30 days (50 USD₮0).
+ * Above 1,000 files there is no payment path: the page says to ask @tryGris.
+ */
+export type PlanId = 'personal' | 'app' | 'plus';
+export const PLANS: Record<PlanId, { id: PlanId; name: string; amount: bigint; cap: number; usd: number }> = {
+  personal: { id: 'personal', name: 'Personal', amount: 2n * 10n ** 6n, cap: 1, usd: 2 },
+  app: { id: 'app', name: 'App', amount: 20n * 10n ** 6n, cap: 100, usd: 20 },
+  plus: { id: 'plus', name: 'App Plus', amount: 50n * 10n ** 6n, cap: 1000, usd: 50 },
+};
+export const planByAmount = (amount: string | bigint): (typeof PLANS)[PlanId] | null => {
+  let a: bigint; try { a = BigInt(amount); } catch { return null; }
+  return Object.values(PLANS).find((p) => p.amount === a) ?? null;
+};
+export const ASK_ABOVE = 1000;
 export const PERIOD_S = 30 * 86400;
 export const WARN_BEFORE_S = 3 * 86400;
 /** The authorization is valid from a minute ago (clock skew) to an hour from now. */
@@ -31,8 +50,8 @@ export type PaymentRequirements = { scheme: 'exact'; network: string; asset: str
 export type PaymentPayload = { x402Version: 2; resource: { url: string; description: string }; accepted: PaymentRequirements; payload: { signature: string; authorization: Authorization } };
 export const RESOURCE = { url: 'https://1-2-449.tapekit.org/#/alerts', description: 'Gris: watch one extra file for 30 days' };
 
-export function requirements(payTo: string): PaymentRequirements {
-  return { scheme: 'exact', network: NETWORK, asset: USDT0, amount: PRICE_ATOMIC.toString(), payTo, maxTimeoutSeconds: VALID_BEFORE_S, extra: { name: USDT0_DOMAIN.name, version: USDT0_DOMAIN.version } };
+export function requirements(payTo: string, amount: bigint = PRICE_ATOMIC): PaymentRequirements {
+  return { scheme: 'exact', network: NETWORK, asset: USDT0, amount: amount.toString(), payTo, maxTimeoutSeconds: VALID_BEFORE_S, extra: { name: USDT0_DOMAIN.name, version: USDT0_DOMAIN.version } };
 }
 
 export const TRANSFER_TYPES = {
@@ -52,12 +71,16 @@ export function typedData(a: Authorization) {
   };
 }
 
-export function newAuthorization(from: string, payTo: string, now: number, random: (b: Uint8Array<ArrayBuffer>) => Uint8Array = (b) => { crypto.getRandomValues(b); return b; }): Authorization {
+export function newAuthorization(from: string, payTo: string, now: number, random: (b: Uint8Array<ArrayBuffer>) => Uint8Array = (b) => { crypto.getRandomValues(b); return b; }, amount: bigint = PRICE_ATOMIC): Authorization {
   const nonce = '0x' + Array.from(random(new Uint8Array(new ArrayBuffer(32))), (x) => x.toString(16).padStart(2, '0')).join('');
-  return { from, to: payTo, value: PRICE_ATOMIC.toString(), validAfter: String(now - VALID_AFTER_SKEW_S), validBefore: String(now + VALID_BEFORE_S), nonce };
+  return { from, to: payTo, value: amount.toString(), validAfter: String(now - VALID_AFTER_SKEW_S), validBefore: String(now + VALID_BEFORE_S), nonce };
 }
 
-export const paymentPayload = (payTo: string, a: Authorization, signature: string): PaymentPayload => ({ x402Version: 2, resource: RESOURCE, accepted: requirements(payTo), payload: { signature, authorization: a } });
+export const paymentPayload = (payTo: string, a: Authorization, signature: string): PaymentPayload => ({ x402Version: 2, resource: RESOURCE, accepted: requirements(payTo, BigInt(a.value)), payload: { signature, authorization: a } });
 
 /** In plain words, before the wallet opens. */
-export const explainPayment = (payTo: string) => `This authorizes a payment of 2 USD₮0 (USDT0 on X Layer) to Gris at ${payTo}, for 30 days of watching this file. It is one signature in your wallet; you pay no gas, and nothing moves unless Gris settles it within the hour.`;
+export const explainPayment = (payTo: string, plan: PlanId = 'personal') => {
+  const p = PLANS[plan];
+  const what = plan === 'personal' ? 'for 30 days of watching this file' : `for 30 days of watching up to ${p.cap.toLocaleString('en')} files of this app`;
+  return `This authorizes a payment of ${p.usd} USD₮0 (USDT0 on X Layer) to Gris at ${payTo}, ${what}. It is one signature in your wallet; you pay no gas, and nothing moves unless Gris settles it within the hour. Renew by signing again every 30 days; there are no automatic charges.`;
+};

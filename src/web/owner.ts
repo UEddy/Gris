@@ -19,7 +19,7 @@ import { circuitIdentity, recipientKeyOf } from '../signed/identity.ts';
 import { httpRpc } from '../engine/chain.ts';
 import { keyString } from '@taperelay/client/src/encrypted.mjs';
 import { BOT_USERNAME, deepLink, newLinkCode } from '../signed/telegram-code.ts';
-import { newAuthorization, paymentPayload, typedData, type PaymentPayload } from '../signed/payment.ts';
+import { newAuthorization, paymentPayload, typedData, PLANS, type PaymentPayload, type PlanId } from '../signed/payment.ts';
 import { friendlyProvider, walletMessage } from './wallet-error.ts';
 import { discoverWallets, pickPlan, pickerHtml, rememberId, sessionMemory, type FoundWallet } from './wallets.ts';
 
@@ -64,9 +64,9 @@ let lastWallet: { eth: ReturnType<typeof friendlyProvider>; address: string; nam
  * One EIP-712 signature (TransferWithAuthorization) for 2 USD₮0 to GRIS_PAY_TO. Nothing moves and no gas is paid
  * here: Gris's watcher settles it through OKX's facilitator once the sealed subscription reaches it.
  */
-async function signPayment(payTo: string): Promise<PaymentPayload> {
+async function signPayment(payTo: string, plan: PlanId): Promise<PaymentPayload> {
   if (!lastWallet) throw new Error('No wallet is connected.');
-  const a = newAuthorization(lastWallet.address, payTo, Math.floor(Date.now() / 1000));
+  const a = newAuthorization(lastWallet.address, payTo, Math.floor(Date.now() / 1000), undefined, PLANS[plan].amount);
   waitingFor(lastWallet.name);
   const signature = await lastWallet.eth.request({ method: 'eth_signTypedData_v4', params: [lastWallet.address, JSON.stringify(typedData(a))] });
   if (typeof signature !== 'string' || !/^0x[0-9a-fA-F]{130}$/.test(signature)) throw new Error('The wallet did not return a payment signature.');
@@ -137,7 +137,7 @@ export async function liveGrisKey(rpcUrls: string[], gris: string): Promise<{ ke
 }
 
 /** One signature: tell Gris (as a sealed circuit message) to watch this file and alert the owner's app. */
-export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: string, rpcUrls: string[], show: (line: string) => void = () => {}, telegram = false, payTo: string | null = null): Promise<{ text: string; telegram: string | null }> {
+export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: string, rpcUrls: string[], show: (line: string) => void = () => {}, telegram = false, payTo: string | null = null, plan: PlanId = 'personal'): Promise<{ text: string; telegram: string | null }> {
   show("Reading Gris's message key from X Layer…");
   const live = await liveGrisKey(rpcUrls, gris);
   const recipientKey = live.key;
@@ -148,10 +148,10 @@ export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: str
     // The Telegram code goes inside the sealed, signed body. Only Gris can read it, and it links a chat only once.
     const tg = telegram ? newLinkCode() : undefined;
     // An extra file: one payment signature, carried inside the same sealed, signed subscription.
-    const pay = payTo ? await signPayment(payTo) : undefined;
+    const pay = payTo ? await signPayment(payTo, plan) : undefined;
     await subscribe({ client: createClient(), servers: report.file.servers, auth: s.auth(), owner: s.account, gris, files, seal: { recipientKey, ownKey: { secretKey, publicKey: publicKeyOf(secretKey) } }, now: Math.floor(Date.now() / 1000), tg, pay });
     secretKey.fill(0);
-    rememberWatched(s.account, report.file.id);
+    rememberWatched(s.account, report.file.id, pay && plan !== 'personal' ? plan : null);
     const base = `Subscribed, sealed to Gris's key ${live.text}. Gris will message ${s.account.replace(/\.tape$/, '')} when ${files[0].label} loses a copy or a node it uses is in trouble.`;
     return { text: pay ? `${base} The payment goes through when Gris reads the subscription (within the hour); Gris then sends the transaction hash to your TapeRelay inbox${tg ? ' and Telegram' : ''}.` : base, telegram: tg ? deepLink(tg) : null };
   });
@@ -161,8 +161,11 @@ export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: str
 /** Which files this browser subscribed, per owner circuit: only to suggest "extra file" next time. Gris decides. */
 const WATCHED_KEY = 'gris-watched';
 export function watchedHere(): Record<string, string[]> { try { return JSON.parse(localStorage.getItem(WATCHED_KEY) ?? '{}'); } catch { return {}; } }
-function rememberWatched(owner: string, root: string) {
-  try { const m = watchedHere(); m[owner] = [...new Set([...(m[owner] ?? []), root])]; localStorage.setItem(WATCHED_KEY, JSON.stringify(m)); } catch { /* private mode */ }
+function rememberWatched(owner: string, root: string, plan: PlanId | null) {
+  try {
+    const m = watchedHere(); m[owner] = [...new Set([...(m[owner] ?? []), root])]; localStorage.setItem(WATCHED_KEY, JSON.stringify(m));
+    if (plan) { const p = JSON.parse(localStorage.getItem('gris-plan') ?? '{}'); p[owner] = plan; localStorage.setItem('gris-plan', JSON.stringify(p)); }
+  } catch { /* private mode */ }
 }
 
 export async function signedAction(a: 'repair' | 'subscribe' | 'records', c: { report: FileReport | null; rpc: Rpc; rpcUrls: string[]; gris?: string | null; short: (h: string) => string; esc: (s: unknown) => string; setReport?: (r: FileReport) => void; payTo?: string | null }) {
@@ -182,9 +185,10 @@ export async function signedAction(a: 'repair' | 'subscribe' | 'records', c: { r
     if (a === 'repair') { const r = await repairFromCheck(c.report, c.rpc, (s) => c.short(s.split(':')[0])); c.setReport?.(r.report); const o = document.querySelector('[data-out="repair"]') as HTMLElement | null; if (o) o.innerHTML = r.lines.map((l) => `<p>${c.esc(l)}</p>`).join(''); return; }
     else if (c.gris) {
       const wantTg = !!(document.querySelector('[data-tg]') as HTMLInputElement | null)?.checked;
-      const wantPay = !!(document.querySelector('[data-pay]') as HTMLInputElement | null)?.checked;
+      const picked = ((document.querySelector('input[name=gris-plan]:checked') as HTMLInputElement | null)?.value ?? 'free') as PlanId | 'free';
+      const wantPay = picked !== 'free';
       if (wantPay && !c.payTo) { say(['Payments are not set up on this site yet. Your free file still works.']); return; }
-      const r = await subscribeFromCheck(c.report, c.rpc, c.gris, c.rpcUrls, (l) => say([l]), wantTg, wantPay ? c.payTo! : null);
+      const r = await subscribeFromCheck(c.report, c.rpc, c.gris, c.rpcUrls, (l) => say([l]), wantTg, wantPay ? c.payTo! : null, wantPay ? picked as PlanId : 'personal');
       say([r.text]);
       if (r.telegram && out) out.insertAdjacentHTML('beforeend', `<p>Now link Telegram: open <b class="mono">@${BOT_USERNAME}</b> and tap Start. The link works once, for 30 minutes.</p><p><a class="btn primary" href="${c.esc(r.telegram)}" target="_blank" rel="noopener">Open in Telegram</a></p><p class="faint" style="font-size:13px">Send /status to the bot to see what the chat gets, /stop to unlink.</p>`);
     }

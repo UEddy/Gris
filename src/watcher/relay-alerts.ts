@@ -148,7 +148,24 @@ export function relaySinkFromEnv(env: NodeJS.ProcessEnv, rpc: Rpc, log: (line: s
  * for alerts only, never for the on-chain grade: otherwise anyone could pull a node's grade down by subscribing a
  * file that is deliberately missing from it.
  */
-export const MAX_SUBSCRIBED_OBJECTS = 2000;
+/** Objects checked per epoch for subscribed files (GRIS_MAX_OBJECTS overrides). Sized by scripts/bench-epoch.mjs. */
+export const MAX_SUBSCRIBED_OBJECTS = 6000;
+/** Subscribed files checked at the same time (each file's own requests run 8 at a time inside checkFile). */
+export const FILE_CONCURRENCY = 6;
+
+/** Runs `check` over the files with at most `concurrency` at once; one failure never stops the rest. */
+export async function checkSubscribed<T>(refs: FileRef[], check: (r: FileRef) => Promise<T>, concurrency = FILE_CONCURRENCY): Promise<Array<{ ref: FileRef; ok: true; value: T } | { ref: FileRef; ok: false; error: string }>> {
+  const out: Array<{ ref: FileRef; ok: true; value: T } | { ref: FileRef; ok: false; error: string }> = new Array(refs.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(concurrency, refs.length) }, async () => {
+    while (next < refs.length) {
+      const i = next++;
+      try { out[i] = { ref: refs[i], ok: true, value: await check(refs[i]) }; }
+      catch (e) { out[i] = { ref: refs[i], ok: false, error: String((e as Error)?.message ?? e).slice(0, 200) }; }
+    }
+  }));
+  return out;
+}
 export async function subscribedRefs(subs: Subscription[], nodesOfCircuit: (c: string) => Promise<string[]>, budget = MAX_SUBSCRIBED_OBJECTS) {
   const refs: FileRef[] = [];
   const skipped: string[] = [];

@@ -409,3 +409,8 @@ svg.netlist .out rect{stroke:var(--ink)}
 .need.flash{animation:needflash .9s ease-out}
 @keyframes needflash{0%{background:var(--warn-bg);box-shadow:0 0 0 6px var(--warn-bg)}100%{background:transparent;box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.need.flash{animation:none}}
+/* Plan picker */
+.plans{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px 12px;margin:12px 0 0}
+.plans legend{padding:0 6px;font-size:13px;color:var(--ink-3);letter-spacing:.04em}
+.plans .tgopt{margin:6px 0 0}
+.plans a{color:var(--ink)}

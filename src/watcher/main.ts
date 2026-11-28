@@ -13,7 +13,7 @@ import { parseInput } from '../engine/inputs.ts';
 import { fromManifest, fromShareLink, nodesOf } from '../engine/node-deps.ts';
 import { nodeInfo } from '../engine/http.ts';
 import { httpRpc, XLAYER_RPC } from '../engine/chain.ts';
-import { relaySinkFromEnv, subscribedRefs } from './relay-alerts.ts';
+import { relaySinkFromEnv, subscribedRefs, checkSubscribed, MAX_SUBSCRIBED_OBJECTS } from './relay-alerts.ts';
 import { ownRecordSource, recordAlerts } from './records.ts';
 import { normalizeCircuitInput } from '@taperelay/client/src/core.mjs';
 import { LOW_BALANCE_OKB, localParts, lowBalance, okb, summaryDue, summaryText, writeOk } from './selfcheck.ts';
@@ -23,7 +23,7 @@ import { buildBatch, epochOf, evidenceOf, gapsBetween, type NodeObservation } fr
 import { pollCutoffs, cutoffMessage } from './cutoff.ts';
 import { diffAlerts, telegramSink, telegramStatus, type Alert, clip } from './alerts.ts';
 import { telegramLinks, ownersFor, BOT_USERNAME, type TelegramLinks } from './telegram-links.ts';
-import { watchLedger, type WatchLedger, type LedgerDeps } from './ledger.ts';
+import { watchLedger, DEFAULT_MAX_FILES, type WatchLedger, type LedgerDeps } from './ledger.ts';
 import { paymentsFromEnv, tokenCheck } from './payments.ts';
 import { appendLog, chainStateOf, mainnetPreflight, saveEvidence, writeToFork, writeToMainnet, type WriteResult } from './writer.ts';
 
@@ -106,7 +106,8 @@ export class Watcher {
     // What Gris watches and for how long (free first file, paid extra files). Payments need the four env keys.
     const pay = paymentsFromEnv(env, cfg.mainnetRpc);
     this.payState = pay.on ? 'on' : `off (${pay.why})`;
-    this.ledgerDeps = { dataDir: cfg.dataDir, now: () => Math.floor(Date.now() / 1000), pay: pay.on ? pay.deps : null, payOff: pay.on ? undefined : 'not set up on this watcher', notify: (owner, text, file) => this.alert('billing', text, file, undefined, owner), log: (line) => log(line) };
+    const maxFiles = Number(env.GRIS_MAX_FILES ?? DEFAULT_MAX_FILES);
+    this.ledgerDeps = { dataDir: cfg.dataDir, now: () => Math.floor(Date.now() / 1000), pay: pay.on ? pay.deps : null, payOff: pay.on ? undefined : 'not set up on this watcher', maxFiles: Number.isFinite(maxFiles) && maxFiles > 0 ? maxFiles : DEFAULT_MAX_FILES, notify: (owner, text, file) => this.alert('billing', text, file, undefined, owner), log: (line) => log(line) };
     this.ledger = this.relay ? watchLedger(this.ledgerDeps) : null;
     if (this.ledger) this.relay!.useLedger(this.ledger);
     this.gris = env.GRIS_CIRCUIT ? normalizeCircuitInput(env.GRIS_CIRCUIT) : null;
@@ -167,18 +168,6 @@ export class Watcher {
         fileErrors.push({ label: t.label, error: String((e as Error)?.message ?? e).slice(0, 200) });
       }
     }
-    // Files owners subscribed with their signature: checked the same way, for their alerts only (not for the grade).
-    const subReports: FileReport[] = [];
-    if (this.relay) {
-      const { refs, skipped } = await subscribedRefs(this.relay.subscribers(), (c) => nodesOf(c));
-      for (const ref of refs) {
-        // Gris's own files: with GRIS_RECORDS_KEY, list their records too, so a dropped record shows (records.ts).
-        const records = ref.circuit === this.gris && this.ownRecords.source ? this.ownRecords.source : undefined;
-        try { subReports.push(await checkFile(ref, { epoch, sampleSize: this.cfg.sampleSize, records })); labels[ref.id] = ref.name ?? ref.id; }
-        catch (e) { fileErrors.push({ label: `${ref.name} (subscribed)`, error: String((e as Error)?.message ?? e).slice(0, 200) }); }
-      }
-      if (skipped.length) log(`subscribed files not checked this epoch: ${skipped.join('; ')}`);
-    }
     // Batch, graded locally with the netlist (the contract grades it again on chain with the taped-out circuit).
     const rows = buildBatch(nodes, reports, this.state.nodeState);
     const doc = {
@@ -199,6 +188,24 @@ export class Watcher {
     if (this.cfg.scorecard && write.mode !== 'log-only') {
       if (!writeOk(write.status)) await this.writeFailed(epoch, `the write was not accepted (${write.status})${write.tx ? `, tx ${write.tx}` : ''}`);
       else if (this.state.firstEpoch === null) { this.state.firstEpoch = epoch; this.state.firstWriteAt = new Date().toISOString(); }
+    }
+    // Files owners subscribed with their signature: checked the same way, for their alerts only (not for the grade).
+    // They run after the write, so however many there are, they never delay the hourly record on chain, and a few
+    // files at a time (scripts/bench-epoch.mjs: 1,000 files in about 9 minutes, 2,000 in about 18).
+    const subReports: FileReport[] = [];
+    if (this.relay) {
+      const budget = Number(this.env.GRIS_MAX_OBJECTS ?? MAX_SUBSCRIBED_OBJECTS);
+      const { refs, skipped } = await subscribedRefs(this.relay.subscribers(), (c) => nodesOf(c), budget);
+      const done = await checkSubscribed(refs, (ref) => {
+        // Gris's own files: with GRIS_RECORDS_KEY, list their records too, so a dropped record shows (records.ts).
+        const records = ref.circuit === this.gris && this.ownRecords.source ? this.ownRecords.source : undefined;
+        return checkFile(ref, { epoch, sampleSize: this.cfg.sampleSize, records });
+      });
+      for (const d of done) {
+        if (d.ok) { subReports.push(d.value); labels[d.ref.id] = d.ref.name ?? d.ref.id; }
+        else fileErrors.push({ label: `${d.ref.name} (subscribed)`, error: d.error });
+      }
+      if (skipped.length) log(`subscribed files not checked this epoch: ${skipped.length} (${skipped.slice(0, 5).join('; ')}${skipped.length > 5 ? '; …' : ''})`);
     }
     // Compare the chain's verdicts with mine.
     const chainCheck: Array<{ host: string; local: string; chain: number | null }> = [];
@@ -319,11 +326,14 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
   }
   if (argv.includes('--show-payments')) {
     // Read only: every credited payment, from the watcher's ledger. No signature is ever stored, so none is shown.
-    const { readFileSync: rf } = await import('node:fs');
-    let pays: Array<{ root: string; label: string; owner: string; payer: string; amount: string; tx: string; paidUntil: number; at: number }> = [];
-    try { pays = JSON.parse(rf(join(cfg.dataDir, 'watching.json'), 'utf8')).payments ?? []; } catch { /* no ledger yet */ }
-    log(`${pays.length} payment(s); payments: ${w.payState}`);
-    for (const p of pays) log(`  ${p.root}  ${p.label} (${p.owner})  payer ${p.payer}  ${Number(BigInt(p.amount)) / 1e6} USD₮0  tx ${p.tx}  paid until ${new Date(p.paidUntil * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`);
+    const l = w.ledger ?? watchLedger({ ...(w.ledgerDeps as LedgerDeps), notify: async () => {} });
+    const when = (t: number | null) => (t ? new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '-');
+    const cap = l.capacity();
+    log(`payments: ${w.payState}; capacity: ${cap.committed} of ${cap.max} watched files committed (GRIS_MAX_FILES)`);
+    log(`plans (${l.plans().length} circuit(s)):`);
+    for (const p of l.plans()) log(`  ${p.owner}  ${p.plan}  cap ${p.cap ?? 1}  files in use ${p.inUse}  plan-until ${when(p.until)}`);
+    log(`payments (${l.payments().length}):`);
+    for (const p of l.payments()) log(`  ${p.root || '(plan)'}  ${p.label || p.owner} (${p.owner})  ${p.plan ?? 'personal'}  payer ${p.payer}  ${Number(BigInt(p.amount)) / 1e6} USD₮0  tx ${p.tx}  paid until ${when(p.paidUntil)}`);
     return w;
   }
   if (argv.includes('--show-subscriptions')) {

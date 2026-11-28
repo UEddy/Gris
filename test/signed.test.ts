@@ -313,7 +313,7 @@ test('subscribed files: copy alerts go only to the owner of that exact file, and
   assert.deepEqual(routeAlert({ at: '', kind: 'copies', text: 'file.pdf lost a copy', file: 'a'.repeat(64) }, [a, b]), [a], 'same name, different file: only the right owner');
   assert.deepEqual(routeAlert({ at: '', kind: 'copies', text: 'file.pdf lost a copy' }, [a, b]), [], 'no file id: nobody');
   assert.deepEqual(routeAlert({ at: '', kind: 'verdict', text: 'relay2 is degraded' }, [a, b]), [a, b]);
-  const { refs, skipped } = await subscribedRefs([a, b], async (c) => (c === OWNER ? S : ['relay3.taperelay.com:443']));
+  const { refs, skipped } = await subscribedRefs([a, b], async (c) => (c === OWNER ? S : ['relay3.taperelay.com:443']), 2000);
   assert.deepEqual(refs.map((r) => r.id), ['a'.repeat(64)]);
   assert.equal(refs[0].servers, S);
   assert.match(skipped[0], /over the 2000-object budget/);

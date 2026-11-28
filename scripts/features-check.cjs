@@ -58,18 +58,30 @@ const example = 'https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b693d5da1c3
   if (ax !== wantAx) problems.push(`Telegram checkbox accessible name is ${JSON.stringify(ax)}, not ${JSON.stringify(wantAx)}`);
   console.log(`telegram checkbox accessible name: ${JSON.stringify(ax)}`);
   await ctxA.close();
-  // Paid watching: with a payTo in config.json the extra-file option says amount, token and recipient before any
-  // wallet opens; without one it is disabled and says so.
+  // Plans: with a payTo in config.json each paid plan says amount, token, recipient, cap and renewal before any
+  // wallet opens; without one the paid plans are disabled and say so. Above 1,000 files: ask @tryGris.
   for (const payTo of ['0x000000000000000000000000000000000000dEaD', null]) {
     const cx = await b.newContext({ viewport: { width: 1280, height: 900 } });
     await cx.route('**/config.json', async (route) => { const r = await route.fetch(); const c = await r.json(); c.payTo = payTo; await route.fulfill({ response: r, json: c }); });
     const pp = await cx.newPage(); await pp.goto(`${base}#/alerts`, { waitUntil: 'networkidle' });
-    const box = pp.locator('[data-pay]');
-    const enabled = await box.isEnabled();
-    const line = await box.locator('xpath=ancestor::label/following-sibling::p[1]').innerText();
-    const ok = payTo ? enabled && line.includes('2 USD₮0 (USDT0 on X Layer) to Gris at ' + payTo) && /no gas/.test(line) : !enabled && /not set up on this site yet/.test(line);
-    if (!ok) problems.push(`paid option with payTo ${payTo}: enabled ${enabled}, text ${JSON.stringify(line)}`);
-    console.log(`paid option (payTo ${payTo ? 'set' : 'unset'}): ${enabled ? 'enabled' : 'disabled'}: ${line}`);
+    const radios = await pp.locator('input[name=gris-plan]').evaluateAll((xs) => xs.map((x) => `${x.value}:${x.disabled ? 'off' : 'on'}`));
+    const ask = await pp.locator('.plans a[href="https://x.com/tryGris"]').count();
+    if (payTo) {
+      await pp.check('input[name=gris-plan][value=app]');
+      const app = await pp.locator('[data-explain]').innerText();
+      await pp.check('input[name=gris-plan][value=plus]');
+      const plus = await pp.locator('[data-explain]').innerText();
+      const ok = radios.join() === 'free:on,personal:on,app:on,plus:on' && ask === 1
+        && app.includes(`20 USD₮0 (USDT0 on X Layer) to Gris at ${payTo}`) && app.includes('up to 100 files') && app.includes('Renew by signing again every 30 days; there are no automatic charges')
+        && plus.includes('50 USD₮0') && plus.includes('up to 1,000 files') && plus.includes('not prorated');
+      if (!ok) problems.push(`plans with payTo: ${radios.join()} ask=${ask} app=${JSON.stringify(app)} plus=${JSON.stringify(plus)}`);
+      console.log(`plans (payTo set): ${radios.join(', ')}; App: ${app}`);
+    } else {
+      const text = await pp.locator('[data-explain]').innerText();
+      const ok = radios.join() === 'free:on,personal:off,app:off,plus:off' && /not set up on this site yet/.test(text);
+      if (!ok) problems.push(`plans without payTo: ${radios.join()} ${JSON.stringify(text)}`);
+      console.log(`plans (payTo unset): ${radios.join(', ')}; ${text}`);
+    }
     await cx.close();
   }
   // 4. Phone widths: no horizontal overflow on the new parts.

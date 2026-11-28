@@ -10,7 +10,7 @@ import { networkMap } from '../engine/network.ts';
 import { SIGNED_FEATURES } from '../signed/flag.ts';
 import { listenForWallets } from './wallets.ts';
 import { BOT_USERNAME } from '../signed/telegram-code.ts';
-import { explainPayment, priceText } from '../signed/payment.ts';
+import { explainPayment, priceText, PLANS, ASK_ABOVE, type PlanId } from '../signed/payment.ts';
 import { builtInNetlist, loadNetlist, newCircuitState, rerunLatest, viewCircuit } from './circuit.ts';
 
 type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null; canonical?: string | null; mirror?: string | null; payTo?: string | null };
@@ -115,7 +115,7 @@ const FAQ: Array<[string, string]> = [
   ['Why can\'t a normal check see a dropped record?', 'A node keeps serving bytes for 30 days after it stops recording them, so a download still works. Only the owner\'s signed listing shows the missing record. I verified this on mainnet.'],
   ['Who grades the nodes, and can I verify it?', 'Every hour the watcher sends five yes-or-no checks per node to the scorecard contract on X Layer. The contract asks the TapeOut circuit 1.2.449 for the grade. You can rerun the circuit on the <a href="#/circuit">Circuit page</a>, with no wallet.'],
   ['Is my file key sent anywhere?', 'No. The key after #k= in a share link stays in your browser: browsers never send the part after # to a server, and this page only uses it to open the file index locally. The nodes are asked for blocks by their hashes.'],
-  ['What does it cost?', 'Checking a link is free, always. Watching: each owner\'s first watched file is free, and each extra file is 2 USD₮0 per 30 days, paid with one signature in your wallet (x402 through OKX\'s facilitator on X Layer; you pay no gas). Three days before a paid file runs out Gris warns you, then stops watching it. Nothing is ever deleted.'],
+  ['What does it cost?', 'Checking a link is free, always. Watching: 1 file per app is free; then Personal is 2 USD₮0 per extra file per 30 days, App is 20 USD₮0 per 30 days for up to 100 files, and App Plus is 50 USD₮0 per 30 days for up to 1,000 files (above that, ask @tryGris). You pay with one signature in your wallet (x402 through OKX\'s facilitator on X Layer; no gas), and renew by signing again: there are no automatic charges. Three days before a plan or a paid file runs out Gris warns you; then it keeps your free file and any file paid on its own, and stops the rest. Nothing is ever deleted.'],
   ['Can I get alerts on Telegram?', 'Yes. When you subscribe, tick "Also alert me on Telegram", sign once, then tap Open in Telegram and Start in @tryGrisbot. The link works once, for 30 minutes, and only for a subscription your own circuit signed. Send /status to see what the chat gets and /stop to unlink. Gris stores the chat id and your file hashes, never a share-link key.'],
   ['Do I need a wallet?', 'Not to check a link, see the network or read the grades. Only the owner\'s own actions (the signed record check, repair and alerts) ask the owner\'s wallet to sign, and Gris never holds a key.'],
   ['What can agents do?', 'Ask questions through a read-only MCP server with four tools: check_link, node_scorecards, network_coverage and cutoff_status. An agent cannot sign, repair, subscribe or hold a key through it.'],
@@ -395,12 +395,30 @@ function viewAlerts() {
 function payOption() {
   if (!SIGNED_FEATURES) return '';
   const owner = S.check.report?.file.circuit ?? null, root = S.check.report?.file.id ?? null;
-  let seen: string[] = [];
-  try { seen = owner ? (JSON.parse(localStorage.getItem('gris-watched') ?? '{}')[owner] ?? []) : []; } catch { /* private mode */ }
-  const extra = !!root && seen.some((r) => r !== root);
+  let seen: string[] = [], plan: string | null = null;
+  try {
+    seen = owner ? (JSON.parse(localStorage.getItem('gris-watched') ?? '{}')[owner] ?? []) : [];
+    plan = owner ? (JSON.parse(localStorage.getItem('gris-plan') ?? '{}')[owner] ?? null) : null;
+  } catch { /* private mode */ }
   const payTo = S.cfg.payTo ?? null;
-  return `<label class="tgopt"><input type="checkbox" data-pay ${extra && payTo ? 'checked' : ''} ${payTo ? '' : 'disabled'}><span>This is an extra file: pay ${priceText} <span class="faint">(your first watched file is free)</span></span></label>
-    <p class="faint" style="margin:4px 0 0;font-size:13px">${payTo ? esc(explainPayment(payTo)) : 'Paid watching is not set up on this site yet. Your free file still works.'}</p>`;
+  // What this browser knows: a plan it bought for this app before (to renew), or another watched file (extra file).
+  const pre: string = !payTo ? 'free' : plan === 'app' || plan === 'plus' ? plan : !!root && seen.some((r) => r !== root) ? 'personal' : 'free';
+  const opt = (id: string, title: string, sub: string) => `<label class="tgopt plan"><input type="radio" name="gris-plan" value="${id}" data-plan ${pre === id ? 'checked' : ''} ${id !== 'free' && !payTo ? 'disabled' : ''}><span>${title} <span class="faint">${sub}</span></span></label>`;
+  return `<fieldset class="plans"><legend>Plan for this app</legend>
+    ${opt('free', 'Free', '(your first watched file)')}
+    ${opt('personal', `Personal: ${PLANS.personal.usd} USD₮0`, '(this extra file, 30 days)')}
+    ${opt('app', `App: ${PLANS.app.usd} USD₮0`, `(up to ${PLANS.app.cap} files of this app, 30 days)`)}
+    ${opt('plus', `App Plus: ${PLANS.plus.usd} USD₮0`, `(up to ${PLANS.plus.cap.toLocaleString('en')} files of this app, 30 days)`)}
+    <p class="faint" style="margin:6px 0 0;font-size:13px">More than ${ASK_ABOVE.toLocaleString('en')} files? <a href="https://x.com/tryGris" target="_blank" rel="noopener">Ask @tryGris</a>; there is no payment for that here.</p>
+  </fieldset>
+  <p class="faint" data-explain style="margin:4px 0 0;font-size:13px">${planExplain(pre, payTo)}</p>`;
+}
+/** Amount, token, recipient, cap and renewal, in plain words, for the plan picked. Gris decides from the amount paid. */
+function planExplain(plan: string, payTo: string | null) {
+  if (!payTo) return 'Paid watching is not set up on this site yet. Your free file still works.';
+  if (plan === 'free') return 'No payment: Gris watches your first file for free. If this app already has its free file, Gris will say so and nothing is charged.';
+  const base = esc(explainPayment(payTo, plan as PlanId));
+  return plan === 'plus' ? base + ' Upgrading from App to App Plus starts a new 30 days at the higher cap; it is not prorated.' : base;
 }
 
 // ---------- states gallery ----------
@@ -558,6 +576,10 @@ async function recount() {
   render();
 }
 
+document.addEventListener('change', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t?.dataset && 'plan' in t.dataset) { const p = document.querySelector('[data-explain]'); if (p) p.innerHTML = planExplain(t.value, S.cfg.payTo ?? null); }
+});
 document.addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
   const w = t.closest('[data-whatif]') as HTMLElement | null;

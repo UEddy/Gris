@@ -539,11 +539,13 @@ journalctl -u gris-watcher -n 30 --no-pager | grep -E "payments:|preflight"
 
 If it says `payments: off (...)`, the reason names what is missing or that the USD₮0 check on chain failed. It never shows a value.
 
+Capacity is optional: `GRIS_MAX_FILES` (default 2000) caps watched files across all owners, and a plan counts as its full cap. It is not a secret, so a plain line is fine: `echo 'GRIS_MAX_FILES=2000' >> /etc/gris/watcher.env`. `--show-payments` prints how much of it is committed.
+
 On its first read after this update, the watcher builds its ledger (`/opt/gris/data/watching.json`) from the subscriptions in Gris's inbox, oldest first. Each owner's earliest file becomes their free file.
 
 ### 4c.5 Republish the dashboard (10 min)
 
-Same as 4b.4: the DeWEB site stage (simulation, then broadcast with the `gris-deployer` keystore), `check.sh deweb`, the Vercel deploy and `check.sh mirror`. The simulation must write `app.js` (10 chunks) and `config.json` (1): **11 transactions**, gas only.
+Same as 4b.4: the DeWEB site stage (simulation, then broadcast with the `gris-deployer` keystore), `check.sh deweb`, the Vercel deploy and `check.sh mirror`. The simulation must write `app.css` (2 chunks), `app.js` (10) and `config.json` (1): **13 transactions**, gas only. That covers paid watching and the App plans together.
 
 ### 4c.6 End to end: a paid extra file (15 min)
 

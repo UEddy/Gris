@@ -8,7 +8,7 @@
 // Facilitator: POST https://web3.okx.com/api/v6/pay/x402/verify and /settle (x402 v2), through OKXFacilitatorClient
 // from @okxweb3/x402-core 0.1.0. The API key, secret key and passphrase are read from the env and never logged.
 import { recoverTypedDataAddress, keccak256, toHex } from 'viem';
-import { CHAIN_ID, NETWORK, PRICE_ATOMIC, TRANSFER_TYPES, USDT0, USDT0_DOMAIN, USDT0_DECIMALS, USDT0_DOMAIN_SEPARATOR, VALID_BEFORE_S, requirements, type PaymentPayload, type PaymentRequirements } from '../signed/payment.ts';
+import { CHAIN_ID, NETWORK, TRANSFER_TYPES, USDT0, USDT0_DOMAIN, USDT0_DECIMALS, USDT0_DOMAIN_SEPARATOR, VALID_BEFORE_S, planByAmount, requirements, type PaymentPayload, type PaymentRequirements, type PLANS, type PlanId } from '../signed/payment.ts';
 
 export type VerifyResult = { isValid?: boolean; invalidReason?: string; invalidMessage?: string; payer?: string; msg?: string; code?: string };
 export type SettleResult = { success?: boolean; status?: string; errorReason?: string; errorMessage?: string; transaction?: string; payer?: string; msg?: string; code?: string };
@@ -57,16 +57,27 @@ export function checkTransfer(rc: Receipt, want: { payer: string; payTo: string;
   return hit ? null : 'no USD₮0 Transfer of the exact amount from the payer to Gris in that transaction';
 }
 
-export type PayOutcome = { ok: true; tx: string; payer: string; nonce: string } | { ok: false; reason: string };
+export type Plan = (typeof PLANS)[PlanId];
+export type PayOutcome = { ok: true; tx: string; payer: string; nonce: string; plan: Plan } | { ok: false; reason: string; charged?: false };
 
-/** Steps 1 to 4. `used` holds every nonce and tx hash seen before; they are added here on success. */
-export async function settlePayment(pay: PaymentPayload, d: PayDeps, used: { nonces: Set<string>; txs: Set<string> }): Promise<PayOutcome> {
-  const req = requirements(d.payTo);
+/** The plan a payment is for, from its amount alone: exactly 2, 20 or 50 USD₮0. */
+export function planOf(pay: PaymentPayload): Plan | null { return planByAmount(pay?.payload?.authorization?.value ?? ''); }
+
+/**
+ * Steps 1 to 4. `used` holds every nonce and tx hash seen before; they are added here on success. `guard` runs after
+ * the local checks and before /verify and /settle: anything it refuses is refused with nothing charged.
+ */
+export async function settlePayment(pay: PaymentPayload, d: PayDeps, used: { nonces: Set<string>; txs: Set<string> }, guard?: (plan: Plan) => string | null): Promise<PayOutcome> {
+  const plan = planOf(pay);
+  if (!plan) return { ok: false, reason: 'the amount is not a Gris plan (2, 20 or 50 USD₮0)' };
+  const req = requirements(d.payTo, plan.amount);
   const why = checkAgainstRequirements(pay, req, d.now());
   if (why) return { ok: false, reason: why };
   if (!(await signerMatches(pay))) return { ok: false, reason: 'the payment signature does not match its payer' };
   const nonce = lc(pay.payload.authorization.nonce), payer = lc(pay.payload.authorization.from);
   if (used.nonces.has(nonce)) return { ok: false, reason: 'this payment was already used (same nonce)' };
+  const refused = guard?.(plan);
+  if (refused) return { ok: false, reason: refused, charged: false };
   // Gris's own requirements go to the facilitator, never the page's copy.
   const sent = { ...pay, accepted: req };
   let v: VerifyResult;
@@ -77,10 +88,10 @@ export async function settlePayment(pay: PaymentPayload, d: PayDeps, used: { non
   if (st?.success !== true || (st.status && st.status !== 'success') || !/^0x[0-9a-fA-F]{64}$/.test(String(st.transaction))) return { ok: false, reason: `settle refused: ${st?.errorReason ?? st?.status ?? st?.msg ?? 'not settled'}` };
   const tx = lc(st.transaction);
   if (used.txs.has(tx)) return { ok: false, reason: 'that settle transaction was already credited' };
-  const bad = checkTransfer(await d.receipt(tx).catch(() => null), { payer, payTo: d.payTo, amount: PRICE_ATOMIC });
+  const bad = checkTransfer(await d.receipt(tx).catch(() => null), { payer, payTo: d.payTo, amount: plan.amount });
   if (bad) return { ok: false, reason: `${bad} (tx ${tx})` };
   used.nonces.add(nonce); used.txs.add(tx);
-  return { ok: true, tx, payer, nonce };
+  return { ok: true, tx, payer, nonce, plan };
 }
 
 /**
