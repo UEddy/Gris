@@ -12,7 +12,7 @@ export const LOW_BALANCE_OKB = 0.002;
 export const WINDOW_DAYS = 7;
 
 /** True for a write that reached the chain: "ok" on the fork, "success" on mainnet. */
-export const writeOk = (status: string) => status === 'ok' || status === 'success';
+export const writeOk = (status: string) => status === 'ok' || status === 'success' || status === 'already recorded';
 
 /** A local "YYYY-MM-DD" and "HH:MM" for a time zone. */
 export function localParts(now: Date, timeZone = LAGOS): { day: string; time: string } {

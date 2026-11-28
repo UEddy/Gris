@@ -22,7 +22,7 @@ test('low balance alerts once per dip below the floor, and again after a top-up 
 });
 
 test('a write counts only when the chain accepted it', () => {
-  assert.ok(writeOk('ok') && writeOk('success'));
+  assert.ok(writeOk('ok') && writeOk('success') && writeOk('already recorded'));
   assert.ok(!writeOk('reverted') && !writeOk('refused: x') && !writeOk('no receipt'));
 });
 

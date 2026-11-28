@@ -86,7 +86,13 @@ export async function writeToMainnet(rpcUrl: string, scorecard: Hex, w: EpochWri
     const pub = createPublicClient({ chain, transport: http(url) });
     let gas: bigint;
     try { gas = withHeadroom(await pub.estimateGas({ account, to: scorecard, data })); }
-    catch (e) { failures.push(`${new URL(url).host}: ${revertReason(e)}`); continue; }
+    catch (e) {
+      const why = revertReason(e);
+      // The chain already holds this epoch (for example, the watcher restarted after its write landed): that is a
+      // record, not a failure, and nothing needs to be sent.
+      if (why === `EpochNotAfterLast(${w.epoch}, ${w.epoch})`) return { mode: 'mainnet', tx: null, gasUsed: null, status: 'already recorded' };
+      failures.push(`${new URL(url).host}: ${why}`); continue;
+    }
     const wallet = createWalletClient({ account, chain, transport: http(url) });
     const hash = await wallet.sendTransaction({ to: scorecard, data, gas });
     const rc = await pub.waitForTransactionReceipt({ hash });

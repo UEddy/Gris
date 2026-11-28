@@ -378,7 +378,16 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
     log(`health at http://127.0.0.1:${cfg.healthPort}/health`);
   }
   let lastRefresh = Date.now();
+  // One tick at a time. An epoch can take longer than the 60 s interval (subscribed files are checked after the
+  // write), and lastEpoch is only set when it ends, so without this guard a second tick would start the same
+  // epoch again and try to write it twice.
+  let busy = false;
   const tick = async () => {
+    if (busy) return;
+    busy = true;
+    try { await tickOnce(); } finally { busy = false; }
+  };
+  const tickOnce = async () => {
     const epoch = epochOf(Math.floor(Date.now() / 1000), cfg.epochSeconds);
     if (w.state.lastEpoch === null || epoch > w.state.lastEpoch) {
       try { await w.runEpoch(epoch); } catch (e) {
