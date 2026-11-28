@@ -77,9 +77,10 @@ function viewHome() {
     : sole.length ? `Live finding: <b>${sole.length} of ${m.taperelay.length} apps</b> keep every copy of their files on one node, ${esc(node)}. A second node would let their files survive an outage. <a href="#/network">See which</a>`
     : `Live finding: every one of the <b>${m.taperelay.length} apps</b> keeps its files on at least two nodes.`;
   return `<section class="hero"><div>
-    <p class="kicker">Live on X Layer · watching TapeRelay</p>
+    <p class="kicker">Built on TapeOut · graded on X Layer by circuit 1.2.449</p>
     <h1>Gris.<br><span>The availability layer for decentralized storage.</span></h1>
     <p class="lede">Independent proof that storage nodes keep their promise.</p>
+    <p class="claim"><b>Why nothing else can catch it.</b> When a node drops a file's record, it keeps serving the bytes for 30 days, then deletes them. Every keyless check says healthy until the file is gone. Only the owner's signed listing sees the gap, and Gris turns it into an alert and a one-signature repair. <a href="#/" data-act="bench">See it caught on mainnet</a></p>
     <p class="finding"><span class="dot" style="margin-top:7px"></span><span>${finding}</span></p>
     <div class="actions"><a class="btn primary" href="#/check">Check a link</a><a class="btn" href="#/network">See the network</a></div>
   </div>
@@ -89,6 +90,18 @@ function viewHome() {
     <div><span class="n">01</span><b>Check</b><p>Paste a share link. Gris lists every block of the file and asks each node for it, without a wallet or a key.</p></div>
     <div><span class="n">02</span><b>Grade</b><p>Each round, every node is graded by a TapeOut circuit on X Layer. Anyone can rerun the same rule and get the same grade. <a href="#/circuit">See the circuit and rerun it</a></p></div>
     <div><span class="n">03</span><b>Warn</b><p>When a copy goes missing, Gris tells the owner while the 30-day deletion clock still has time on it, and repair takes one signature.</p></div>
+  </section>
+  <section class="bench" id="bench" aria-labelledby="bench-h">
+    <p class="kicker">Mainnet, Nov 27 · same file, same node</p>
+    <h2 id="bench-h">A keyless check vs Gris.</h2>
+    <p class="muted">relay2 really released its record of <span class="mono">gris-test.txt</span>. Times are Lagos time, UTC+1.</p>
+    <div class="bt" role="table" aria-label="A keyless check compared with Gris on Nov 27">
+      <div class="br bh" role="row"><span role="columnheader"></span><span role="columnheader">Keyless check, HEAD on relay2</span><span role="columnheader">Gris, owner's signed check</span></div>
+      <div class="br" role="row"><span role="rowheader">Before</span><span class="mono" role="cell">200 200 200</span><span role="cell">all 3 blocks recorded</span></div>
+      <div class="br hit" role="row"><span role="rowheader">After the release, 14:24</span><span role="cell"><span class="mono">200 200 200</span><br><small>looks healthy</small></span><span role="cell"><b class="warn-t">Thin.</b> 3 of 3 blocks no longer recorded<br><small>alert sent at 15:01</small></span></div>
+      <div class="br" role="row"><span role="rowheader">After one signature</span><span role="cell">still served</span><span role="cell"><b>Alive.</b> 3 claimed back<br><small>all-clear at 16:01</small></span></div>
+    </div>
+    <p class="foot">A keyless monitor would have called this file healthy for 30 days, right up to the deletion. The hourly watcher graded relay2 healthy too, because it checks without the owner's key; that is why the signed check exists.</p>
   </section>
   ${faq()}`;
 }
@@ -328,7 +341,7 @@ function viewNodes() {
   <p class="muted" style="margin:6px 0 0"><a href="#/circuit">How the grade is made: the circuit, and rerun it yourself</a></p>
   <section class="section" style="margin-top:32px"><div class="sc">
     <div class="sr2 th"><span>Node</span><span>Grade</span><span>${source === 'chain' ? 'Healthy rounds' : 'Latency, this browser'}</span><span class="hide-t">Latency</span><span>Objects</span><span>${source === 'chain' ? 'Epochs, oldest left' : ''}</span></div>
-    ${rows.map((r) => `<div class="sr2"><b>${short(r.host)}${shortInbox(r.host) ? `<small class="inbox" title="keeps unread inbox messages ${shortInbox(r.host)} days">inbox ${shortInbox(r.host)} d</small>` : ''}</b><span class="g ${r.verdict > 0 ? verdictTone(r.verdict) : ''}"><span class="dot ${r.verdict > 0 ? verdictTone(r.verdict) : r.verdict < 0 ? 'off' : ''}"></span>${r.verdict < 0 ? (source === 'chain' ? 'no record' : loading ? 'reading…' : 'from scorecard') : VERDICT[r.verdict]}</span><span class="d">${source !== 'chain' ? (r.latency === null ? '<span class="faint">–</span>' : `${r.latency}<small>ms</small>`) : r.avail === null ? '<span class="faint">–</span>' : `${r.avail}<small>%</small>`}</span><span class="d hide-m hide-t">${r.latency === null ? '–' : `${r.latency}<small>ms</small>`}</span><span class="d hide-m">${r.objects ?? '<span class="faint">–</span>'}</span><span class="strip" aria-label="${r.strip.length} epochs">${r.strip.map((x) => `<i class="${!x.epoch ? 'gap' : x.verdict ? 'd' + x.verdict : ''}" title="${x.epoch ? `epoch ${x.epoch}: ${VERDICT[x.verdict]}` : 'no record (gap)'}"></i>`).join('')}</span></div>`).join('')}
+    ${rows.map((r) => `<div class="sr2"><b>${short(r.host)}${shortInbox(r.host) ? `<small class="inbox" title="keeps unread inbox messages ${shortInbox(r.host)} days">inbox ${shortInbox(r.host)} d</small>` : ''}</b><span class="g ${r.verdict > 0 ? verdictTone(r.verdict) : ''}"><span class="dot ${r.verdict > 0 ? verdictTone(r.verdict) : r.verdict < 0 ? 'off' : ''}"></span>${r.verdict < 0 ? (source === 'chain' ? 'no record' : loading ? 'reading…' : 'from scorecard') : VERDICT[r.verdict]}</span><span class="d">${source !== 'chain' ? (r.latency === null ? '<span class="faint">·</span>' : `${r.latency}<small>ms</small>`) : r.avail === null ? '<span class="faint">·</span>' : `${r.avail}<small>%</small>`}</span><span class="d hide-m hide-t">${r.latency === null ? '·' : `${r.latency}<small>ms</small>`}</span><span class="d hide-m">${r.objects ?? '<span class="faint">·</span>'}</span><span class="strip" aria-label="${r.strip.length} epochs">${r.strip.map((x) => `<i class="${!x.epoch ? 'gap' : x.verdict ? 'd' + x.verdict : ''}" title="${x.epoch ? `epoch ${x.epoch}: ${VERDICT[x.verdict]}` : 'no record (gap)'}"></i>`).join('')}</span></div>`).join('')}
   </div>
   <p class="note">${inboxNote()}${untested.length ? `${untested.join(' and ')} ${untested.length === 1 ? 'holds' : 'hold'} none of the files Gris watches, so ${untested.length === 1 ? 'it is' : 'they are'} graded on reachability and speed only. ` : ''}Each round checks five things: reachable, recorded, right size, right bytes, fast enough. One failed round is degraded, three in a row is down, one good round resets it.${sc ? ` Read from scorecard <span class="mono">${esc(S.cfg.scorecard!.slice(0, 10))}…</span>, written by <span class="mono">${esc(sc.info.watcher.slice(0, 10))}…</span>.` : ''}</p></section>`;
 }
@@ -528,6 +541,7 @@ document.addEventListener('click', (e) => {
   const w = t.closest('[data-whatif]') as HTMLElement | null;
   if (w) { S.whatIf = w.dataset.whatif!; render(); return; }
   const a = (t.closest('[data-act]') as HTMLElement | null)?.dataset.act;
+  if (a === 'bench') { e.preventDefault(); document.getElementById('bench')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (a === 'example') { location.hash = '#/check'; void runCheck(S.cfg.example); }
   if (a === 'recount') void recount();
   if (a === 'rerun') void rerun();
