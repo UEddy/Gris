@@ -20,6 +20,7 @@ import { nodesOf } from '../engine/node-deps.ts';
 import type { Alert, AlertSink } from './alerts.ts';
 import type { FileRef } from '../engine/types.ts';
 import { ownersFor, type Offer } from './telegram-links.ts';
+import type { WatchLedger } from './ledger.ts';
 
 /**
  * Which subscribers an alert concerns. File alerts go to the owners of that file; node alerts to owners whose app
@@ -41,18 +42,20 @@ export type RelayDeps = {
 };
 
 /** The sink itself, with everything injected so it is tested against the mock nodes. */
-export type RelaySink = AlertSink & { refresh(): Promise<number>; subscribers(): Subscription[]; offers(): Offer[]; ownerNodes(): Map<string, string[]>; sendTest(): Promise<number>; inboxAlerts(): Promise<Array<{ from: string; at: number; text: string }>>; inspect(): Promise<InboxItem[]> };
+export type RelaySink = AlertSink & { refresh(): Promise<number>; subscribers(): Subscription[]; offers(): Offer[]; ownerNodes(): Map<string, string[]>; useLedger(l: WatchLedger): void; sendTest(): Promise<number>; inboxAlerts(): Promise<Array<{ from: string; at: number; text: string }>>; inspect(): Promise<InboxItem[]> };
 
 export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): RelaySink {
   const enabled = opts.enabled ?? SIGNED_FEATURES;
   let subs: Subscription[] = [];
   let offers: Offer[] = [];
+  let ledger: WatchLedger | null = null;
   const ownerNodes = new Map<string, string[]>();
   let ordered = false;
   const loggedRejects = new Set<string>();
   const sink = (async (a: Alert) => {
     if (!enabled) return;
-    for (const s of routeAlert(a, subs, ownerNodes)) {
+    const targets = a.kind === 'billing' ? (a.owner ? [{ type: 'gris/subscribe/v1' as const, owner: a.owner, files: [] }] : []) : routeAlert(a, subs, ownerNodes);
+    for (const s of targets) {
       try {
         const recipientKey = await d.recipientKeyOf(s.owner);
         const file = s.files.find((f) => f.root === a.file)?.label ?? '';
@@ -62,6 +65,7 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
     }
   }) as RelaySink;
   sink.subscribers = () => subs;
+  sink.useLedger = (l) => { ledger = l; };
   sink.offers = () => offers;
   sink.ownerNodes = () => ownerNodes;
   /** Read only: the whole inbox, one line per item, with what Gris did with it. */
@@ -95,8 +99,10 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
     if (!ordered && d.inboxDays) { try { d.servers = preferLongInbox(d.servers, await d.inboxDays()); } catch { /* keep the key's order */ } ordered = true; }
     // The whole inbox every round (it holds at most 30 days), so an unsubscribe or a late part always counts.
     const r = await readSubscriptions({ client: d.client, servers: d.servers, auth: d.auth, self: d.gris, keyPair: d.keyPair, holderOf: d.holderOf, enabled });
-    subs = r.subscribers;
     offers = r.offers;
+    // With the ledger (the live watcher), every verified subscription adds files to it, and what Gris checks comes
+    // from it; without one (tests of the old flow), the latest subscription per owner is the list.
+    if (ledger) { await ledger.ingest(r.requests, r.unsubscribes); subs = ledger.subscribers(); } else subs = r.subscribers;
     if (d.nodesOf) for (const s of subs) { try { ownerNodes.set(s.owner, (await d.nodesOf(s.owner)).map((h) => h.replace(/:\d+$/, ''))); } catch { ownerNodes.delete(s.owner); } }
     // Each rejected item once per watcher run: id, sender and reason only (never a body or a key).
     // --show-subscriptions lists them all again whenever I ask.

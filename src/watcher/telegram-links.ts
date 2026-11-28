@@ -208,7 +208,7 @@ export function telegramLinks(d: TelegramDeps) {
       const chats = new Set<number>();
       for (const l of store.links) {
         if (!who.has(l.owner)) continue;
-        if (a.file && !l.files.some((f) => f.root === a.file)) continue;
+        if (a.file && a.kind !== 'billing' && !l.files.some((f) => f.root === a.file)) continue;
         chats.add(l.chat);
       }
       for (const chat of chats) await send(chat, `Gris: ${a.text}`);
@@ -229,6 +229,7 @@ export type TelegramLinks = ReturnType<typeof telegramLinks>;
 
 /** Owners an alert concerns, from the subscriptions and (for node alerts) the nodes each owner's app uses. */
 export function ownersFor(a: Alert, subs: Array<{ owner: string; files: Array<{ root: string }> }>, ownerNodes: Map<string, string[]>): string[] {
+  if (a.kind === 'billing') return a.owner ? [a.owner] : [];   // payment receipts, refusals and lapse warnings: that owner only
   if (a.kind === 'copies' || a.kind === 'record') return a.file ? subs.filter((s) => s.files.some((f) => f.root === a.file)).map((s) => s.owner) : [];
   if (a.kind === 'verdict' || a.kind.startsWith('cutoff')) {
     if (!a.node) return subs.map((s) => s.owner);

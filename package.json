@@ -28,6 +28,7 @@
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
     "@noble/hashes": "2.4.0",
+    "@okxweb3/x402-core": "0.1.0",
     "@taperelay/client": "0.1.0-test.132",
     "@tapestore/client": "0.1.0-test.132",
     "tsx": "4.23.15",

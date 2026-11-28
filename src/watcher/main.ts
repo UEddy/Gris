@@ -23,6 +23,8 @@ import { buildBatch, epochOf, evidenceOf, gapsBetween, type NodeObservation } fr
 import { pollCutoffs, cutoffMessage } from './cutoff.ts';
 import { diffAlerts, telegramSink, telegramStatus, type Alert, clip } from './alerts.ts';
 import { telegramLinks, ownersFor, BOT_USERNAME, type TelegramLinks } from './telegram-links.ts';
+import { watchLedger, type WatchLedger, type LedgerDeps } from './ledger.ts';
+import { paymentsFromEnv, tokenCheck } from './payments.ts';
 import { appendLog, chainStateOf, mainnetPreflight, saveEvidence, writeToFork, writeToMainnet, type WriteResult } from './writer.ts';
 
 export const OFFICIAL_NODES = [1, 2, 3, 4, 5].map((i) => `relay${i}.taperelay.com`);
@@ -101,6 +103,12 @@ export class Watcher {
       : null;
     const linkSink = this.links ? this.links.sink((a) => ownersFor(a, this.relay!.subscribers(), this.relay!.ownerNodes())) : null;
     this.sinks = [async (a) => appendLog(join(cfg.dataDir, 'alerts.jsonl'), a), ...(tg ? [tg] : []), ...(this.relay ? [this.relay] : []), ...(linkSink ? [linkSink] : [])];
+    // What Gris watches and for how long (free first file, paid extra files). Payments need the four env keys.
+    const pay = paymentsFromEnv(env, cfg.mainnetRpc);
+    this.payState = pay.on ? 'on' : `off (${pay.why})`;
+    this.ledgerDeps = { dataDir: cfg.dataDir, now: () => Math.floor(Date.now() / 1000), pay: pay.on ? pay.deps : null, payOff: pay.on ? undefined : 'not set up on this watcher', notify: (owner, text, file) => this.alert('billing', text, file, undefined, owner), log: (line) => log(line) };
+    this.ledger = this.relay ? watchLedger(this.ledgerDeps) : null;
+    if (this.ledger) this.relay!.useLedger(this.ledger);
     this.gris = env.GRIS_CIRCUIT ? normalizeCircuitInput(env.GRIS_CIRCUIT) : null;
     this.ownRecords = ownRecordSource(env, this.gris);
   }
@@ -108,9 +116,12 @@ export class Watcher {
   ownRecords: ReturnType<typeof ownRecordSource>;
   relay: ReturnType<typeof relaySinkFromEnv>;
   links: TelegramLinks | null = null;
+  ledger: WatchLedger | null = null;
+  ledgerDeps: LedgerDeps | null = null;
+  payState = 'off';
   save() { writeFileSync(this.statePath, JSON.stringify(this.state, null, 2) + '\n'); }
-  async alert(kind: string, text: string, file?: string, node?: string) {
-    const a = { at: new Date().toISOString(), kind, text, ...(file ? { file } : {}), ...(node ? { node } : {}) };
+  async alert(kind: string, text: string, file?: string, node?: string, owner?: string) {
+    const a = { at: new Date().toISOString(), kind, text, ...(file ? { file } : {}), ...(node ? { node } : {}), ...(owner ? { owner } : {}) };
     log(`ALERT ${kind}: ${text}`);
     for (const s of this.sinks) await s(a);
   }
@@ -286,7 +297,7 @@ export class Watcher {
   health() {
     const age = this.state.lastRunAt ? (Date.now() - Date.parse(this.state.lastRunAt)) / 1000 : null;
     const ok = age !== null && age < this.cfg.epochSeconds * 2 + 600;
-    return { ok, mode: this.cfg.mode, telegram: telegramStatus(this.env).on ? 'on' : 'off', circuitMessages: this.relay ? 'on' : 'off', telegramLinks: this.links ? this.links.links().length : 'off', lastEpoch: this.state.lastEpoch, lastRunAt: this.state.lastRunAt, secondsSinceLastRun: age, lastError: this.state.lastError };
+    return { ok, mode: this.cfg.mode, telegram: telegramStatus(this.env).on ? 'on' : 'off', circuitMessages: this.relay ? 'on' : 'off', telegramLinks: this.links ? this.links.links().length : 'off', payments: this.payState.split(' ')[0], lastEpoch: this.state.lastEpoch, lastRunAt: this.state.lastRunAt, secondsSinceLastRun: age, lastError: this.state.lastError };
   }
 }
 
@@ -304,6 +315,15 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
     // One labelled test message to every chat linked through @tryGrisbot, then exit (pc-day end-to-end test).
     if (!w.links) throw new Error('per-owner Telegram alerts are off: they need the circuit-message setup and TELEGRAM_BOT_TOKEN');
     log(`${w.links.links().length} linked chat(s); ${await w.links.sendTest()} test message(s) sent`);
+    return w;
+  }
+  if (argv.includes('--show-payments')) {
+    // Read only: every credited payment, from the watcher's ledger. No signature is ever stored, so none is shown.
+    const { readFileSync: rf } = await import('node:fs');
+    let pays: Array<{ root: string; label: string; owner: string; payer: string; amount: string; tx: string; paidUntil: number; at: number }> = [];
+    try { pays = JSON.parse(rf(join(cfg.dataDir, 'watching.json'), 'utf8')).payments ?? []; } catch { /* no ledger yet */ }
+    log(`${pays.length} payment(s); payments: ${w.payState}`);
+    for (const p of pays) log(`  ${p.root}  ${p.label} (${p.owner})  payer ${p.payer}  ${Number(BigInt(p.amount)) / 1e6} USD₮0  tx ${p.tx}  paid until ${new Date(p.paidUntil * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`);
     return w;
   }
   if (argv.includes('--show-subscriptions')) {
@@ -327,11 +347,17 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
   if (!tg.on) log(`WARNING: Telegram alerts are OFF: ${tg.missing.join(' and ')} ${tg.missing.length === 1 ? 'is' : 'are'} missing or empty in the env file. No failed-epoch, low-gas or daily-summary message will reach me.`);
   else log('telegram: on');
   log(w.ownRecords.why);
+  // Payments: the USD₮0 contract must still be what the page signs against (decimals and EIP-712 domain).
+  if (w.ledgerDeps?.pay) {
+    const bad = await tokenCheck(async (to, data) => rpcCall(cfg.mainnetRpc, 'eth_call', [{ to, data }, 'latest']));
+    if (bad) { w.ledgerDeps.pay = null; w.ledgerDeps.payOff = 'the token check failed'; w.payState = `off (${bad})`; }
+  }
+  log(`payments: ${w.payState}`);
   if (cfg.mode === 'mainnet' && (env.GRIS_TEST_UNREACHABLE || env.GRIS_TELEGRAM_API)) throw new Error('GRIS_TEST_UNREACHABLE and GRIS_TELEGRAM_API are for the fork test only; remove them from the env file');
   if (cfg.mode === 'mainnet' && env.GRIS_I_UNDERSTAND_THIS_SPENDS_OKB !== 'yes') throw new Error('refusing to start in mainnet mode without GRIS_I_UNDERSTAND_THIS_SPENDS_OKB=yes');
   if (cfg.mode === 'mainnet') {
     const p = await mainnetPreflight(cfg.mainnetRpc, cfg.scorecard, env);
-    log(`mainnet preflight ok: writing to scorecard ${cfg.scorecard} as watcher ${p.address}, balance ${p.balanceOkb} OKB, telegram: ${telegramStatus(env).on ? 'on' : 'off'}, circuit messages: ${w.relay ? 'on' : 'off'}`);
+    log(`mainnet preflight ok: writing to scorecard ${cfg.scorecard} as watcher ${p.address}, balance ${p.balanceOkb} OKB, telegram: ${telegramStatus(env).on ? 'on' : 'off'}, circuit messages: ${w.relay ? 'on' : 'off'}, payments: ${w.payState.split(' ')[0]}`);
   }
   if (cfg.healthPort && !cfg.once) {
     createServer((req, res) => {
@@ -341,6 +367,7 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
     }).listen(cfg.healthPort, '127.0.0.1');
     log(`health at http://127.0.0.1:${cfg.healthPort}/health`);
   }
+  let lastRefresh = Date.now();
   const tick = async () => {
     const epoch = epochOf(Math.floor(Date.now() / 1000), cfg.epochSeconds);
     if (w.state.lastEpoch === null || epoch > w.state.lastEpoch) {
@@ -349,6 +376,10 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
         await w.writeFailed(epoch, clip(String((e as { shortMessage?: string })?.shortMessage ?? (e as Error)?.message ?? e), 400));
       }
     }
+    // Between epochs, re-read subscriptions every 5 minutes, so a signed payment (valid one hour) is settled well
+    // before it expires, and a new subscription starts being watched soon after it is sent.
+    if (w.relay && Date.now() - lastRefresh >= 5 * 60_000) { lastRefresh = Date.now(); try { await w.relay.refresh(); } catch (e) { log(`reading subscriptions failed: ${(e as { code?: string }).code ?? 'error'}`); } }
+    if (w.ledger) { try { await w.ledger.lapse(); } catch (e) { log(`lapse check failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`); } }
     try { await w.dailySummary(); } catch (e) { log(`daily summary failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`); }
     try { await w.pollCutoffs(); } catch (e) { log(`cutoff poll failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`); }
   };

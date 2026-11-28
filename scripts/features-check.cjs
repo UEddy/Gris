@@ -58,6 +58,20 @@ const example = 'https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b693d5da1c3
   if (ax !== wantAx) problems.push(`Telegram checkbox accessible name is ${JSON.stringify(ax)}, not ${JSON.stringify(wantAx)}`);
   console.log(`telegram checkbox accessible name: ${JSON.stringify(ax)}`);
   await ctxA.close();
+  // Paid watching: with a payTo in config.json the extra-file option says amount, token and recipient before any
+  // wallet opens; without one it is disabled and says so.
+  for (const payTo of ['0x000000000000000000000000000000000000dEaD', null]) {
+    const cx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await cx.route('**/config.json', async (route) => { const r = await route.fetch(); const c = await r.json(); c.payTo = payTo; await route.fulfill({ response: r, json: c }); });
+    const pp = await cx.newPage(); await pp.goto(`${base}#/alerts`, { waitUntil: 'networkidle' });
+    const box = pp.locator('[data-pay]');
+    const enabled = await box.isEnabled();
+    const line = await box.locator('xpath=ancestor::label/following-sibling::p[1]').innerText();
+    const ok = payTo ? enabled && line.includes('2 USD₮0 (USDT0 on X Layer) to Gris at ' + payTo) && /no gas/.test(line) : !enabled && /not set up on this site yet/.test(line);
+    if (!ok) problems.push(`paid option with payTo ${payTo}: enabled ${enabled}, text ${JSON.stringify(line)}`);
+    console.log(`paid option (payTo ${payTo ? 'set' : 'unset'}): ${enabled ? 'enabled' : 'disabled'}: ${line}`);
+    await cx.close();
+  }
   // 4. Phone widths: no horizontal overflow on the new parts.
   for (const w of [390, 360]) {
     const c2 = await b.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark', isMobile: true, hasTouch: true });

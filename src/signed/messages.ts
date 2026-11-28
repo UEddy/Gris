@@ -12,6 +12,7 @@ import { makeNotice, sealNoticeBody, signNotice, submitNotice, pullInbox, verify
 import { delegationSigner, normalizeCircuitInput } from '@taperelay/client/src/core.mjs';
 import { keyString } from '@taperelay/client/src/encrypted.mjs';
 import { requireSigned } from './flag.ts';
+import type { PaymentPayload } from './payment.ts';
 import type { Auth, BoxKeyPair, RelayClient } from './types.ts';
 
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -21,7 +22,7 @@ export const ALERT = 'gris/alert/v1';
 
 /** A file the owner asks Gris to watch: its envelope (encrypted) or manifest (public) hash and its object list. */
 export type WatchedFile = { label: string; root: string; objects: string[] };
-export type Subscription = { type: typeof SUBSCRIBE; owner: string; files: WatchedFile[]; part?: [number, number]; tg?: string };
+export type Subscription = { type: typeof SUBSCRIBE; owner: string; files: WatchedFile[]; part?: [number, number]; tg?: string; pay?: PaymentPayload };
 /** The Telegram link code: 32 random bytes in base64url (43 characters), inside Telegram's start-parameter rules. */
 export { TG_CODE_RE as TG_CODE } from './telegram-code.ts';
 import { TG_CODE_RE as TG_CODE } from './telegram-code.ts';
@@ -34,6 +35,8 @@ export const MAX_BODY_BYTES = 2000;
 export const bodyBytes = (payload: object) => new TextEncoder().encode(JSON.stringify(payload)).length;
 const MAX_PARTS = 64;
 export type Unsubscription = { type: typeof UNSUBSCRIBE; owner: string };
+/** One complete, verified subscription message (all its parts), as the watcher's ledger sees it. */
+export type SubscriptionRequest = { id: string; owner: string; createdAt: number; files: WatchedFile[]; pay?: PaymentPayload };
 export type AlertBody = { type: typeof ALERT; text: string; file: string; node: string; deleteFrom: string | null; link: string };
 
 /** Rejects anything that could carry a file key: only these fields, labels without "#k=", and hashes only. */
@@ -42,7 +45,9 @@ export function checkSubscription(s: unknown): Subscription {
   if (!s || typeof s !== 'object') bad('not an object');
   const o = s as Record<string, unknown>;
   const keys = Object.keys(o).sort().join();
-  if (!['files,owner,type', 'files,owner,part,type', 'files,owner,tg,type', 'files,owner,part,tg,type'].includes(keys)) bad('unexpected fields');
+  const base = keys.split(',').filter((k) => k !== 'part' && k !== 'tg' && k !== 'pay').join();
+  if (base !== 'files,owner,type') bad('unexpected fields');
+  if (o.pay !== undefined) checkPayShape(o.pay, bad);
   if (o.tg !== undefined && (typeof o.tg !== 'string' || !TG_CODE.test(o.tg))) bad('tg must be a 43-character base64url code');
   if (o.part !== undefined) {
     const p = o.part as unknown[];
@@ -60,6 +65,16 @@ export function checkSubscription(s: unknown): Subscription {
   return o as Subscription;
 }
 
+/** Only the x402 v2 shape, with nothing extra. The watcher checks the values against its own requirements later. */
+function checkPayShape(p: unknown, bad: (why: string) => never) {
+  const o = p as any, hex = (s: unknown, n: number) => typeof s === 'string' && new RegExp(`^0x[0-9a-fA-F]{${n}}$`).test(s), num = (s: unknown) => typeof s === 'string' && /^[0-9]{1,30}$/.test(s);
+  if (!o || typeof o !== 'object' || Object.keys(o).sort().join() !== 'accepted,payload,resource,x402Version' || o.x402Version !== 2) bad('pay must be an x402 v2 payment payload');
+  const a = o.payload?.authorization;
+  if (!o.payload || Object.keys(o.payload).sort().join() !== 'authorization,signature' || !hex(o.payload.signature, 130)) bad('pay.payload must hold a 65-byte signature and an authorization');
+  if (!a || Object.keys(a).sort().join() !== 'from,nonce,to,validAfter,validBefore,value' || !hex(a.from, 40) || !hex(a.to, 40) || !hex(a.nonce, 64) || !num(a.value) || !num(a.validAfter) || !num(a.validBefore)) bad('pay.payload.authorization is not an EIP-3009 authorization');
+  if (!o.accepted || typeof o.accepted !== 'object' || !o.resource || typeof o.resource.url !== 'string') bad('pay.accepted and pay.resource are required');
+}
+
 type Sealing = { recipientKey: Uint8Array; ownKey: Uint8Array | BoxKeyPair };
 
 async function sendSealed(client: RelayClient, servers: string[], auth: Auth, from: string, to: string, payload: object, seal: Sealing, now: number) {
@@ -75,11 +90,12 @@ async function sendSealed(client: RelayClient, servers: string[], auth: Auth, fr
  * parts (same label and root, a share of the objects each). Every part says [i, n]; the watcher only uses a
  * subscription once all n parts with the same timestamp have arrived.
  */
-export function packSubscription(owner: string, files: WatchedFile[], tg?: string): Subscription[] {
-  checkSubscription({ type: SUBSCRIBE, owner, files, ...(tg ? { tg } : {}) });   // the whole request must be valid before it is split
+export function packSubscription(owner: string, files: WatchedFile[], tg?: string, pay?: PaymentPayload): Subscription[] {
+  checkSubscription({ type: SUBSCRIBE, owner, files, ...(tg ? { tg } : {}), ...(pay ? { pay } : {}) });   // the whole request must be valid before it is split
   const parts: WatchedFile[][] = [];
   let cur: WatchedFile[] = [];
-  const size = (fs: WatchedFile[]) => bodyBytes({ type: SUBSCRIBE, owner, files: fs, part: [MAX_PARTS, MAX_PARTS], ...(tg ? { tg } : {}) });
+  // The payment rides in part 1 only, so it counts against every part's budget (the worst case).
+  const size = (fs: WatchedFile[]) => bodyBytes({ type: SUBSCRIBE, owner, files: fs, part: [MAX_PARTS, MAX_PARTS], ...(tg ? { tg } : {}), ...(pay ? { pay } : {}) });
   for (const f of files) {
     let entry: WatchedFile = { label: f.label, root: f.root, objects: [] };
     cur.push(entry);
@@ -97,14 +113,14 @@ export function packSubscription(owner: string, files: WatchedFile[], tg?: strin
   if (cur.length) parts.push(cur);
   if (parts.length > MAX_PARTS) throw Object.assign(new Error(`Too many blocks to watch in one subscription (${parts.length} parts, at most ${MAX_PARTS}).`), { code: 'too-large' });
   // The Telegram code rides in every part, so it counts only once the whole subscription has arrived and verified.
-  return parts.map((fs, i) => ({ type: SUBSCRIBE, owner, files: fs, part: [i + 1, parts.length] as [number, number], ...(tg ? { tg } : {}) }));
+  return parts.map((fs, i) => ({ type: SUBSCRIBE, owner, files: fs, part: [i + 1, parts.length] as [number, number], ...(tg ? { tg } : {}), ...(pay && i === 0 ? { pay } : {}) }));
 }
 
 /** Owner -> Gris: "watch these files and tell me in my TapeRelay inbox". Signed in the owner's browser, in as many parts as needed. */
-export async function subscribe(o: { client: RelayClient; servers: string[]; auth: Auth; owner: string; gris: string; files: WatchedFile[]; seal: Sealing; now: number; enabled?: boolean; tg?: string }) {
+export async function subscribe(o: { client: RelayClient; servers: string[]; auth: Auth; owner: string; gris: string; files: WatchedFile[]; seal: Sealing; now: number; enabled?: boolean; tg?: string; pay?: PaymentPayload }) {
   requireSigned('Subscribe with my signature', o.enabled);
   const sent = [];
-  for (const payload of packSubscription(o.owner, o.files, o.tg)) sent.push(await sendSealed(o.client, o.servers, o.auth, o.owner, o.gris, payload, o.seal, o.now));
+  for (const payload of packSubscription(o.owner, o.files, o.tg, o.pay)) sent.push(await sendSealed(o.client, o.servers, o.auth, o.owner, o.gris, payload, o.seal, o.now));
   return { id: sent[0].id, server: sent[0].server, parts: sent.length, ids: sent.map((x) => x.id) };
 }
 
@@ -201,6 +217,21 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
   const subscribers: Subscription[] = [];
   const offers: Array<{ code: string; owner: string; createdAt: number; files: Array<{ label: string; root: string }> }> = [];
   const waiting: string[] = [];
+  // Every complete, verified subscription, oldest first: the watcher's ledger adds files from each one (the first
+  // watched file of an owner is free; an extra file needs the payment carried in its part 1).
+  const requests: SubscriptionRequest[] = [];
+  for (const [owner, byTime] of groups) {
+    for (const [createdAt, g] of [...byTime.entries()].filter(([, g]) => g.parts.size === g.of).sort((a, b) => a[0] - b[0])) {
+      const fs = new Map<string, WatchedFile>();
+      for (let i = 1; i <= g.of; i++) for (const f of g.parts.get(i)!.files) {
+        const had = fs.get(f.root);
+        if (had) had.objects.push(...f.objects.filter((h) => !had.objects.includes(h)));
+        else fs.set(f.root, { label: f.label, root: f.root, objects: [...f.objects] });
+      }
+      requests.push({ id: `${owner}@${createdAt}`, owner, createdAt, files: [...fs.values()], ...(g.parts.get(1)!.pay ? { pay: g.parts.get(1)!.pay } : {}) });
+    }
+  }
+  requests.sort((a, b) => a.createdAt - b.createdAt);
   for (const [owner, byTime] of groups) {
     const complete = [...byTime.entries()].filter(([, g]) => g.parts.size === g.of).sort((a, b) => b[0] - a[0]);
     if ([...byTime.entries()].some(([t, g]) => g.parts.size < g.of && t > (complete[0]?.[0] ?? -1))) waiting.push(owner);
@@ -218,7 +249,7 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
     const code = [...codes][0];
     if (codes.size === 1 && code) offers.push({ code, owner, createdAt: latest[0], files: [...files.values()].map((f) => ({ label: f.label, root: f.root })) });
   }
-  return { subscribers, offers, rejected, waiting, items, cursors: pulled.cursors as Record<string, string | null>, errors: pulled.errors as unknown[] };
+  return { subscribers, offers, requests, unsubscribes: Object.fromEntries(unsub), rejected, waiting, items, cursors: pulled.cursors as Record<string, string | null>, errors: pulled.errors as unknown[] };
 }
 
 /** Owner side: open an alert from Gris in the owner's inbox (for the dashboard's own inbox view, if wanted). */

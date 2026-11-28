@@ -86,7 +86,7 @@ I reach them through:
 | What | Who pays | Status |
 |---|---|---|
 | The share-link check (dashboard, CLI, MCP `check_link`) | Nobody. It stays free forever. | Live |
-| Record checks, alerts and one-signature repair for watched files | Owners and agents, per watched file per month, settled in USD₮0 on X Layer through x402 | The features are live and free today. The payment is planned: OKX's x402 facilitator needs an OKX developer API key, which I have not set up yet. Payments will go to a new receive address, never the deployer or the watcher. |
+| Watching a file: record checks, alerts and one-signature repair | Each owner's first watched file is free; each extra file is 2 USD₮0 per 30 days, one wallet signature (no gas), settled through OKX's x402 facilitator on X Layer and confirmed on chain before it counts | Live. A warning 3 days before a paid file lapses, then Gris stops watching it; nothing is deleted. |
 | A public badge for node operators, from their on-chain scorecard | Free for operators: their record is public on X Layer either way | Planned. The scorecard it reads is live on mainnet. |
 
 Why owners pay and keep paying:
@@ -100,7 +100,7 @@ Why owners pay and keep paying:
 - **Where builders work.** The GitHub Action (live), the MCP server (live), and a link from TapeRelay's own tools if the TapeOut team agrees (planned).
 - **Operators (planned).** A public badge from each node's on-chain scorecard, which healthy operators share.
 - **Public proof.** The hourly on-chain record (live: 62 records, none missed, as of 19:00 UTC on Nov 27), and a weekly network-health post on X (planned).
-- **Pricing (planned).** Free during launch, then per file per month in USD₮0 through x402.
+- **Pricing (live).** Checking a link is free, always. The first watched file is free; each extra file is 2 USD₮0 per 30 days, through x402 on X Layer.
 - **What I measure (planned).** Files watched, apps covered, dropped records caught, repairs completed.
 
 **TapeOut features used**

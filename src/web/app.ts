@@ -10,9 +10,10 @@ import { networkMap } from '../engine/network.ts';
 import { SIGNED_FEATURES } from '../signed/flag.ts';
 import { listenForWallets } from './wallets.ts';
 import { BOT_USERNAME } from '../signed/telegram-code.ts';
+import { explainPayment, priceText } from '../signed/payment.ts';
 import { builtInNetlist, loadNetlist, newCircuitState, rerunLatest, viewCircuit } from './circuit.ts';
 
-type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null; canonical?: string | null; mirror?: string | null };
+type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null; canonical?: string | null; mirror?: string | null; payTo?: string | null };
 type MapData = { at: string; processors: number; circuits: number; taperelay: Array<{ circuit: string; nodes: string[]; title?: string | null }> };
 type NodeLive = { host: string; ok: boolean; ms: number; operatorId: string | null; standing: Standing | null; inboxDays: number | null };
 
@@ -114,7 +115,7 @@ const FAQ: Array<[string, string]> = [
   ['Why can\'t a normal check see a dropped record?', 'A node keeps serving bytes for 30 days after it stops recording them, so a download still works. Only the owner\'s signed listing shows the missing record. I verified this on mainnet.'],
   ['Who grades the nodes, and can I verify it?', 'Every hour the watcher sends five yes-or-no checks per node to the scorecard contract on X Layer. The contract asks the TapeOut circuit 1.2.449 for the grade. You can rerun the circuit on the <a href="#/circuit">Circuit page</a>, with no wallet.'],
   ['Is my file key sent anywhere?', 'No. The key after #k= in a share link stays in your browser: browsers never send the part after # to a server, and this page only uses it to open the file index locally. The nodes are asked for blocks by their hashes.'],
-  ['What does it cost?', 'Checking a link is free, and stays free. Watching a file (record checks, alerts and repair) is free during launch. Paid watching, per file per month in USD₮0 on X Layer through x402, is planned.'],
+  ['What does it cost?', 'Checking a link is free, always. Watching: each owner\'s first watched file is free, and each extra file is 2 USD₮0 per 30 days, paid with one signature in your wallet (x402 through OKX\'s facilitator on X Layer; you pay no gas). Three days before a paid file runs out Gris warns you, then stops watching it. Nothing is ever deleted.'],
   ['Can I get alerts on Telegram?', 'Yes. When you subscribe, tick "Also alert me on Telegram", sign once, then tap Open in Telegram and Start in @tryGrisbot. The link works once, for 30 minutes, and only for a subscription your own circuit signed. Send /status to see what the chat gets and /stop to unlink. Gris stores the chat id and your file hashes, never a share-link key.'],
   ['Do I need a wallet?', 'Not to check a link, see the network or read the grades. Only the owner\'s own actions (the signed record check, repair and alerts) ask the owner\'s wallet to sign, and Gris never holds a key.'],
   ['What can agents do?', 'Ask questions through a read-only MCP server with four tools: check_link, node_scorecards, network_coverage and cutoff_status. An agent cannot sign, repair, subscribe or hold a key through it.'],
@@ -381,8 +382,25 @@ function viewAlerts() {
   </div>
   <section class="section"><div class="head"><h2>Live right now</h2><span class="faint">TapeRelay registry, read without a key</span></div>${liveLine}
     <label class="tgopt"><input type="checkbox" data-tg ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}><span>Also alert me on Telegram <span class="faint">(through @${esc(BOT_USERNAME)}: one signature, then one tap)</span></span></label>
-    <div class="actions"><button class="btn primary" data-act="subscribe" ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}>Subscribe with my signature</button>${SIGNED_FEATURES && !S.check.report ? `<span class="need" data-need="subscribe">Check a share link first: <a href="#/check">Check a link</a></span>` : ''}<span class="why" style="align-self:center">${SIGNED_FEATURES ? 'Check a link first, then subscribe: one signature, sent as a sealed message from your app.' : 'Alerts to your app and to Telegram turn on with signed checks.'}</span></div>
+    ${payOption()}
+    <div class="actions"><button class="btn primary" data-act="subscribe" ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}>Subscribe with my signature</button>${SIGNED_FEATURES && !S.check.report ? `<span class="need" data-need="subscribe">Check a share link first: <a href="#/check">Check a link</a></span>` : ''}<span class="why" style="align-self:center">${SIGNED_FEATURES ? 'Check a link first, then subscribe: one signature, sent as a sealed message from your app. Your first watched file is free; each extra file is ' + priceText + '.' : 'Alerts to your app and to Telegram turn on with signed checks.'}</span></div>
     <div class="signed-out" data-out="subscribe"></div></section>`;
+}
+
+/**
+ * Paid watching: the first watched file of each owner is free; an extra file is 2 USD₮0 for 30 days. Gris decides
+ * which is which from its own records; this browser only suggests "extra" when it already subscribed another file
+ * of the same app. The amount, token and recipient are said here, before any wallet opens.
+ */
+function payOption() {
+  if (!SIGNED_FEATURES) return '';
+  const owner = S.check.report?.file.circuit ?? null, root = S.check.report?.file.id ?? null;
+  let seen: string[] = [];
+  try { seen = owner ? (JSON.parse(localStorage.getItem('gris-watched') ?? '{}')[owner] ?? []) : []; } catch { /* private mode */ }
+  const extra = !!root && seen.some((r) => r !== root);
+  const payTo = S.cfg.payTo ?? null;
+  return `<label class="tgopt"><input type="checkbox" data-pay ${extra && payTo ? 'checked' : ''} ${payTo ? '' : 'disabled'}><span>This is an extra file: pay ${priceText} <span class="faint">(your first watched file is free)</span></span></label>
+    <p class="faint" style="margin:4px 0 0;font-size:13px">${payTo ? esc(explainPayment(payTo)) : 'Paid watching is not set up on this site yet. Your free file still works.'}</p>`;
 }
 
 // ---------- states gallery ----------
@@ -556,7 +574,7 @@ document.addEventListener('click', (e) => {
     if (n) { n.classList.remove('flash'); void n.offsetWidth; n.classList.add('flash'); }
     return;
   }
-  if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe' || a === 'records')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, rpcUrls: S.cfg.rpc, gris: S.cfg.grisCircuit, short, esc, setReport: (rep: FileReport) => { S.check.report = rep; render(); } }));
+  if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe' || a === 'records')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, rpcUrls: S.cfg.rpc, gris: S.cfg.grisCircuit, payTo: S.cfg.payTo ?? null, short, esc, setReport: (rep: FileReport) => { S.check.report = rep; render(); } }));
 });
 document.addEventListener('submit', (e) => {
   const f = e.target as HTMLFormElement;

@@ -1,6 +1,6 @@
 // Alerts: always to the watcher's own log; to Telegram when TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set.
 // The token is read from the environment only. It never goes into a log line, a file or an error message.
-export type Alert = { at: string; kind: string; text: string; file?: string; node?: string };   // file: the root hash, for copy alerts; node: the host, for node alerts
+export type Alert = { at: string; kind: string; text: string; file?: string; node?: string; owner?: string };   // owner: for billing messages to one owner   // file: the root hash, for copy alerts; node: the host, for node alerts
 export type AlertSink = (a: Alert) => Promise<void>;
 
 /** Whether Telegram alerts can be sent, and if not, which variables are missing or empty. Never shows a value. */

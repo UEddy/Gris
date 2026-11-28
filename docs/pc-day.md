@@ -484,6 +484,88 @@ The owner is Gris's own circuit `1.2.449`, which I hold, so it costs nothing.
 - the code works once, within 30 minutes;
 - owner alerts reach the linked chat, and operator alerts stay on my own chat.
 
+## Block 4c. Paid watching through x402 (about 40 min, Nov 28)
+
+Pricing: checking a link is free, always. Each owner's first watched file is free; each extra file is 2 USD₮0 per 30 days. Three days before a paid file lapses the owner is warned, then Gris stops watching it. Nothing is ever deleted.
+
+The owner signs one EIP-3009 authorization (no gas) on the Alerts page. It travels inside the sealed, signed subscription. The watcher:
+1. checks it against its own requirements;
+2. calls OKX's facilitator (`/api/v6/pay/x402/verify`, then `/settle` with `syncSettle` true);
+3. confirms the USD₮0 Transfer to `GRIS_PAY_TO` on chain before crediting.
+
+The only transactions in this block are the dashboard republish (4c.5), which I sign. The settle transactions are sent and paid for by OKX's facilitator.
+
+### 4c.1 A new receive address (5 min)
+
+In OKX Wallet, I make a **new** account for receiving USD₮0 on X Layer: not the deployer, not the watcher. I copy its address. That address is `GRIS_PAY_TO`.
+
+### 4c.2 The OKX API key (5 min)
+
+OKX Developer Portal (https://web3.okx.com/onchainos/dev-portal): I create an API key. I keep the API key, secret key and passphrase in my password manager. They go only into the droplet's env file, in 4c.4.
+
+### 4c.3 Pull, test, set the receive address in the site, build (5 min)
+
+Local (WSL Ubuntu), from the repo root:
+
+```bash
+git pull && npm ci && npm test
+node -e 'const f="web/config.json";const c=JSON.parse(require("fs").readFileSync(f,"utf8"));c.payTo=process.argv[1];require("fs").writeFileSync(f,JSON.stringify(c,null,2)+"\n")' 0xMY_RECEIVE_ADDRESS
+grep '"payTo"' web/config.json          # the address from 4c.1
+npm run build:web                       # "signed features: ON"
+git commit -am "Site: payTo is my receive address" && git push origin HEAD:main HEAD:ccr-729695e7-w7jtq3
+```
+
+The site shows the recipient to the owner before they sign. The watcher only credits payments to `GRIS_PAY_TO`, so a mismatch is refused, never paid to the wrong place.
+
+### 4c.4 The four keys on the droplet, and the update (10 min)
+
+First the code update, the same as 4.2 (archive, copy, `npm ci --ignore-scripts --omit=dev`, restart). It brings `@okxweb3/x402-core` 0.1.0, pinned.
+
+Then the keys. Droplet (Ubuntu, over SSH as root). Each value is typed at a hidden prompt; nothing is echoed or kept in the shell history:
+
+```bash
+for k in OKX_API_KEY OKX_SECRET_KEY OKX_PASSPHRASE GRIS_PAY_TO; do
+  read -rs -p "$k: " v; echo
+  sed -i "/^$k=/d" /etc/gris/watcher.env
+  printf '%s=%s\n' "$k" "$v" >> /etc/gris/watcher.env
+  unset v
+done
+chmod 600 /etc/gris/watcher.env
+for k in OKX_API_KEY OKX_SECRET_KEY OKX_PASSPHRASE GRIS_PAY_TO; do printf '%s set: ' "$k"; grep -c "^$k=." /etc/gris/watcher.env; done   # each prints 1; no value is shown
+systemctl restart gris-watcher
+journalctl -u gris-watcher -n 30 --no-pager | grep -E "payments:|preflight"
+#   "payments: on", and the preflight line ends with "payments: on"
+```
+
+If it says `payments: off (...)`, the reason names what is missing or that the USD₮0 check on chain failed. It never shows a value.
+
+On its first read after this update, the watcher builds its ledger (`/opt/gris/data/watching.json`) from the subscriptions in Gris's inbox, oldest first. Each owner's earliest file becomes their free file.
+
+### 4c.5 Republish the dashboard (10 min)
+
+Same as 4b.4: the DeWEB site stage (simulation, then broadcast with the `gris-deployer` keystore), `check.sh deweb`, the Vercel deploy and `check.sh mirror`. The simulation must write `app.js` (10 chunks) and `config.json` (1): **11 transactions**, gas only.
+
+### 4c.6 End to end: a paid extra file (15 min)
+
+1. **A second file.** In the TapeRelay console (Gris deployer, app `1.2.449`), I upload a second small file and copy its share link. `gris-test.txt` stays the free file.
+2. **Funds for the test.** The wallet account that holds `1.2.449` (the Gris deployer) needs 2 USD₮0 on X Layer. It needs no OKB for this, because the payer pays no gas.
+3. **Subscribe and pay.** I open https://1-2-449.tapekit.org/#/check with a normal reload and check the second file. Then:
+   1. on Alerts, I tick "This is an extra file: pay 2 USD₮0 for 30 days" and read the line under it: 2 USD₮0, USDT0 on X Layer, to my receive address;
+   2. **Subscribe with my signature**: one signature for the session, then one EIP-712 signature for the payment;
+   3. the page says "Subscribed", and that the payment goes through when Gris reads it.
+4. **Within 5 minutes:**
+   - the TapeRelay inbox (and Telegram, if linked) gets `Paid: 2 USD₮0 for <file>. Gris watches it until <date>. Transaction on X Layer: 0x...`;
+   - the tx on OKLink shows a USD₮0 transfer from the deployer to my receive address.
+5. **Read back.** Droplet (Ubuntu, over SSH as root):
+
+   ```bash
+   cd /opt/gris/app
+   ( set -a; . /etc/gris/watcher.env; set +a; runuser -u gris -m -- node bin/gris-watcher.mjs --show-payments )
+   #   one line: file hash, label, payer, 2 USD₮0, tx hash, paid until
+   ```
+
+6. **A refusal, for comparison (optional).** I subscribe a third file without ticking the box. The inbox gets "... is an extra file: watching it costs 2 USD₮0 for 30 days. Your free file is gris-test.txt. ..." and nothing is charged.
+
 ## Block 5. Ship (Dec 4 to 6)
 
 The full final checklist, with a pass or fail box per line, is `docs/acceptance.md`.

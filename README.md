@@ -114,7 +114,7 @@ How I reach them:
 | What | Who pays | Status |
 |---|---|---|
 | The share-link check (dashboard, CLI, MCP `check_link`) | Nobody. It stays free forever. | Live |
-| Record checks, alerts and one-signature repair for watched files | Owners and agents, per watched file per month, settled in USD₮0 on X Layer through x402 | The features are live and free today. The payment is planned: OKX's x402 facilitator needs an OKX developer API key, which I have not set up yet. Payments will go to a new receive address, never the deployer or the watcher. |
+| Watching a file: record checks, alerts and one-signature repair | Each owner's first watched file is free. Each extra file is 2 USD₮0 per 30 days. The owner signs one EIP-3009 authorization in their wallet (no gas); it travels inside the sealed, signed subscription, and the watcher settles it through OKX's x402 facilitator on X Layer, then confirms the USD₮0 Transfer on chain before crediting. Payments go to my own receive address (`GRIS_PAY_TO`), never the deployer or the watcher. | Live. Three days before a paid file lapses the owner is warned (TapeRelay message and linked Telegram), then Gris stops watching it; nothing is deleted. |
 | A public badge for node operators, from their on-chain scorecard | Free for operators: their record is public on X Layer either way | Planned. The scorecard it reads is live on mainnet. |
 
 Why owners pay and keep paying:
@@ -135,7 +135,7 @@ No ad spend. Each line says what is live today and what is planned.
 | 4 | **Operators as distribution.** Each node gets its on-chain scorecard as a public badge to show its users. Healthy operators share it, and that brings their apps to Gris. | Planned |
 | 5 | **Public proof.** The hourly on-chain record: 62 hourly records, none missed, from the first record at 06:00 UTC on Nov 25 to 19:00 UTC on Nov 27. `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` reads the current number. | Live |
 | | A weekly network-health post on X (@tryGris), from the scorecard. | Planned |
-| 6 | **Pricing path.** Free during launch. Then per file per month, in USD₮0 on X Layer through x402, once payments are live. | Planned |
+| 6 | **Pricing.** Checking a link is free, always. The first watched file of each owner is free; each extra file is 2 USD₮0 per 30 days, paid through x402 on X Layer. | Live |
 | 7 | **What I measure.** Files watched, apps covered, dropped records caught, repairs completed. | Planned |
 
 ## For AI agents
@@ -342,7 +342,7 @@ All 44 deployer transactions (nonces 0 to 43) are listed above, and all succeede
 
 **Is my file key sent anywhere?** No. The key after `#k=` in a share link stays in the browser: browsers never send the part after `#` to a server, and the page only uses it to open the file index locally. The nodes are asked for blocks by their hashes.
 
-**What does it cost?** Checking a link is free, and stays free. Watching a file (record checks, alerts and repair) is free during launch. Paid watching, per file per month in USD₮0 on X Layer through x402, is planned.
+**What does it cost?** Checking a link is free, always. Watching: each owner's first watched file is free, and each extra file is 2 USD₮0 per 30 days, paid with one signature in your wallet (x402 through OKX's facilitator on X Layer; you pay no gas). Three days before a paid file runs out Gris warns you, then stops watching it. Nothing is ever deleted.
 
 **Can I get alerts on Telegram?** Yes. When you subscribe, tick "Also alert me on Telegram", sign once, then tap "Open in Telegram" and Start in [@tryGrisbot](https://t.me/tryGrisbot). The link works once, for 30 minutes, and only for a subscription your own circuit signed. Send `/status` to see what the chat gets and `/stop` to unlink. Gris stores the chat id and your file hashes, never a share-link key.
 
