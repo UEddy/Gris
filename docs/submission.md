@@ -2,7 +2,7 @@
 
 Everything I paste into the form, in the form's order. Deadline: Dec 7, 23:59 UTC (00:59 Dec 8 in Lagos). I plan to submit on Dec 6.
 
-The only placeholder left is the video link, marked `<...>`. The personal fields are mine to fill in by hand.
+No placeholder is left. The personal fields are mine to fill in by hand.
 
 ## Form fields
 
@@ -14,7 +14,7 @@ The only placeholder left is the video link, marked `<...>`. The personal fields
 | Team size | 1 |
 | Elevator pitch | Gris: The availability layer for decentralized storage. Independent proof that storage nodes keep their promise. |
 | GitHub repo | `https://github.com/UEddy/Gris` (switch it to public before submitting) |
-| Demo video | `<video link>`, under 2:30 (3:00 is the hard limit) |
+| Demo video | https://youtu.be/JOzDS6hDAq0 (2:18, under the 3:00 limit) |
 | Project website | https://1-2-449.tapekit.org/ (the canonical site, served from chain on DeWEB) |
 | Verdict processor | `0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb` |
 | Verdict circuit id | `1` |
@@ -29,7 +29,7 @@ The only placeholder left is the video link, marked `<...>`. The personal fields
 2. **On-chain grades.** The Nodes page reads the scorecard `0xD99BBb647770e78AD7139F005c6900afB5fbdc02` on X Layer. The grades come from the TapeOut circuit `1.2.449`: 62 hourly records, none missed, as of 19:00 UTC on Nov 27.
 3. **The full loop on mainnet, Nov 27.** relay2 dropped its records for `gris-test.txt`. The owner's signed check caught it (Thin, amber), the alert came on Telegram and in the TapeRelay inbox at 15:01, one signature repaired it (3 claimed back), and the all-clear came at 16:01 (Lagos time, UTC+1). The screenshots are in the README, under "For judges", from `docs/images/nov27/`.
 4. **Verify it yourself, read-only.** `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` prints the batches written and the last epoch. `check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 https://trygris.vercel.app/` prints "ok" for each of the five files.
-5. **Demo video:** `<video link>`. **For agents:** `node bin/gris-mcp.mjs`, a read-only MCP server with four tools.
+5. **Demo video:** https://youtu.be/JOzDS6hDAq0. **For agents:** `node bin/gris-mcp.mjs`, a read-only MCP server with four tools.
 
 
 Final text, ready to paste.
@@ -170,6 +170,6 @@ I attach the launch film to the post (`video/launch`, 46 s, made to work muted):
 - [ ] The watcher has written at least 7 days of records (`./script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02`).
 - [x] The dashboard is on DeWEB (live since Nov 25 at https://1-2-449.tapekit.org/), and the website field points at it.
 - [ ] The repo is public, and the README leads with the same one-line definition.
-- [ ] The final video has the voiceover and is under 2:30 (`video/NOTES.md`).
+- [x] The final video has the voiceover and is under 2:30 (`video/NOTES.md`): 2:18, at https://youtu.be/JOzDS6hDAq0.
 - [x] The Vercel mirror is deployed from the same `dist/web` as DeWEB (Nov 27: all five files ok), and `./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 <mirror url>` says ok for all five files (`docs/mirror.md`). If the mirror URL is not `https://trygris.vercel.app/`, update it here and in the README.
 - [ ] Recheck the voting page and GitHub for another TapeRelay availability monitor.

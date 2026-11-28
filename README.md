@@ -33,7 +33,7 @@ A keyless monitor would have reported this file healthy for 30 days, right up to
 4. **Verify it yourself, read-only, no key.** From `contracts/`, with Foundry's `cast`:
    - `./script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` prints `batches written: 62, last epoch: 498835 (2026-11-27 19:00 UTC)`, one line per node, then `ok    the watcher is writing`.
    - `./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 https://trygris.vercel.app/` prints `ok    <file> on the mirror matches the copy on chain (0x…)` for each of the five files.
-5. **Demo video:** `<video link>` (placeholder until it is rendered and uploaded). **For agents:** `node bin/gris-mcp.mjs` starts the read-only MCP server (four tools, stdio; setup in [For AI agents](#for-ai-agents)).
+5. **Demo video:** https://youtu.be/JOzDS6hDAq0 (2:18). **For agents:** `node bin/gris-mcp.mjs` starts the read-only MCP server (four tools, stdio; setup in [For AI agents](#for-ai-agents)).
 
 TapeRelay keeps an app's files on independent nodes, and its deletion rules run on a timer. Gris checks every block of a file on every node that holds it, warns the owner while there is still time to act, repairs with one signature, and grades every node on X Layer with a TapeOut circuit anyone can rerun.
 
