@@ -113,6 +113,7 @@ const FAQ: Array<[string, string]> = [
   ['Who grades the nodes, and can I verify it?', 'Every hour the watcher sends five yes-or-no checks per node to the scorecard contract on X Layer. The contract asks the TapeOut circuit 1.2.449 for the grade. You can rerun the circuit on the <a href="#/circuit">Circuit page</a>, with no wallet.'],
   ['Is my file key sent anywhere?', 'No. The key after #k= in a share link stays in your browser: browsers never send the part after # to a server, and this page only uses it to open the file index locally. The nodes are asked for blocks by their hashes.'],
   ['What does it cost?', 'Checking a link is free, and stays free. Watching a file (record checks, alerts and repair) is free during launch. Paid watching, per file per month in USD₮0 on X Layer through x402, is planned.'],
+  ['Can I get alerts on Telegram?', 'Yes. When you subscribe, tick "Also alert me on Telegram", sign once, then tap Open in Telegram and Start in @tryGrisbot. The link works once, for 30 minutes, and only for a subscription your own circuit signed. Send /status to see what the chat gets and /stop to unlink. Gris stores the chat id and your file hashes, never a share-link key.'],
   ['Do I need a wallet?', 'Not to check a link, see the network or read the grades. Only the owner\'s own actions (the signed record check, repair and alerts) ask the owner\'s wallet to sign, and Gris never holds a key.'],
   ['What can agents do?', 'Ask questions through a read-only MCP server with four tools: check_link, node_scorecards, network_coverage and cutoff_status. An agent cannot sign, repair, subscribe or hold a key through it.'],
   ['What happens if a node is down?', 'Its row turns red, and the check says how many healthy copies are left. On the scorecard, one failed round is degraded and three in a row is down. Nodes do not copy to each other, so an app whose files are only on that node cannot reach them until it is back.'],
@@ -377,6 +378,7 @@ function viewAlerts() {
     <div class="msg2">Also sent to Telegram. Gas-free, encrypted to your app.</div></div></div>
   </div>
   <section class="section"><div class="head"><h2>Live right now</h2><span class="faint">TapeRelay registry, read without a key</span></div>${liveLine}
+    <label class="tgopt"><input type="checkbox" data-tg ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}> Also alert me on Telegram <span class="faint">(through <span class="mono">@tryGrisbot</span>: one signature, then one tap)</span></label>
     <div class="actions"><button class="btn primary" data-act="subscribe" ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}>Subscribe with my signature</button><span class="why" style="align-self:center">${SIGNED_FEATURES ? 'Check a link first, then subscribe: one signature, sent as a sealed message from your app.' : 'Alerts to your app and to Telegram turn on with signed checks.'}</span></div>
     <div class="signed-out" data-out="subscribe"></div></section>`;
 }

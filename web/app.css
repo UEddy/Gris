@@ -397,3 +397,5 @@ svg.netlist .out rect{stroke:var(--ink)}
 .br small{color:var(--ink-3)}
 .br.hit{background:linear-gradient(90deg,var(--warn-bg),transparent 80%)}
 @media (max-width:640px){.br{grid-template-columns:1fr;gap:6px}.br.bh{display:none}}
+.tgopt{display:flex;gap:10px;align-items:center;margin:12px 0 2px;font-size:15px;cursor:pointer;flex-wrap:wrap}
+.tgopt input{width:18px;height:18px;accent-color:var(--ink)}

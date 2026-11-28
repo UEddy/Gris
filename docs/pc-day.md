@@ -409,6 +409,81 @@ Done on Nov 27 with screenshots instead of recordings (gris-capture.zip, seven s
 - I render with `--props='{"voice":true}'`.
 - A screen recording can still replace them: save it as `video/public/capture/alert.mp4` or `repair.mp4`, and render with `"alertCapture":true` or `"repairCapture":true`.
 
+## Block 4b. Per-owner Telegram alerts through @tryGrisbot (about 40 min, Nov 28)
+
+One signature and one tap link an owner's own Telegram chat to their subscription. Nothing here is a transaction except the dashboard republish in 4b.4 (12 transactions, gas only, signed by me).
+
+### 4b.1 Pull, test and build (5 min)
+
+Local (WSL Ubuntu), from the repo root:
+
+```bash
+git pull && npm ci && npm test && npm run build:web    # tests all pass; build says "signed features: ON"
+```
+
+### 4b.2 Update the watcher on the droplet (10 min)
+
+Same steps as 4.2 (archive, copy, install, restart). The env file is not touched: the bot token already in it is @tryGrisbot's, and the same bot does both jobs.
+
+Droplet (Ubuntu, over SSH as root), after the restart:
+
+```bash
+chown -R gris:gris /opt/gris/data
+( set -a; . /etc/gris/watcher.env; set +a; curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getWebhookInfo" | grep -o '"url":"[^"]*"' )
+#   must print "url":""  (no webhook: Telegram refuses getUpdates while one is set). The token is not printed.
+journalctl -u gris-watcher -n 20 --no-pager | grep -E "telegram links|subscribed owner"
+#   "telegram links: polling @tryGrisbot for /start, /stop and /status (long polling, no webhook), 0 chat link(s)"
+```
+
+If the first command shows a URL, the bot has a webhook from somewhere else. I remove it with `deleteWebhook` (same form, `.../deleteWebhook`), then restart the watcher.
+
+### 4b.3 The bot's texts (5 min)
+
+In Telegram, @BotFather, for @tryGrisbot: `/setdescription`, `/setabouttext` and `/setcommands`, with the texts in `docs/telegram-bot.md`.
+
+### 4b.4 Republish the dashboard (10 min)
+
+Local (WSL Ubuntu), from `contracts/`, with my step 0 settings from `docs/deweb-steps.md`:
+
+```bash
+STAGE=site CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID forge script script/DeWeb.s.sol --rpc-url $RPC --sender $ME
+STAGE=site CIRCUITS=$CIRCUITS CIRCUIT_ID=$CIRCUIT_ID forge script script/DeWeb.s.sol --rpc-url $RPC --broadcast --slow --account gris-deployer --sender $ME
+./script/check.sh deweb 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1
+```
+
+- The simulation must write `app.css` (2 chunks) and `app.js` (10 chunks), and say "already on chain" for the other files. That is **12 transactions**, gas only.
+- Then the mirror, from the repo root: `vercel deploy --cwd dist/web --prod --yes --project trygris`, and `./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 https://trygris.vercel.app/` from `contracts/` says ok for all five files.
+
+### 4b.5 End to end: my own chat, gris-test.txt, a test alert (10 min)
+
+The owner is Gris's own circuit `1.2.449`, which I hold, so it costs nothing.
+
+1. **Check the file.** On desktop, open https://1-2-449.tapekit.org/#/check (hard reload) and paste the share link of `gris-test.txt`. It says "Alive".
+2. **Subscribe with Telegram.** Open Alerts and tick **Also alert me on Telegram**. Then **Subscribe with my signature**: OKX Wallet, Gris deployer account, one signature. The page says "Subscribed" and shows **Open in Telegram** with `@tryGrisbot`.
+3. **Link.** Within 30 minutes, tap Open in Telegram, then **Start**, on the Telegram account I want the alerts on. The bot answers: `Linked. You'll get Gris alerts for gris-test.txt here. Send /stop to unlink.`
+   - If it says the link was not found, the watcher has not read the new subscription yet. It re-reads Gris's inbox when an unknown code arrives (at most every 20 seconds), so I wait a minute and tap Start again.
+   - The droplet log shows `telegram: a chat linked to 1.2.449.tape (1 file)`, with no chat id.
+4. **Status.** I send `/status`. It lists `gris-test.txt (1.2.449)`.
+5. **A test alert.**
+
+   Droplet (Ubuntu, over SSH as root):
+
+   ```bash
+   cd /opt/gris/app
+   ( set -a; . /etc/gris/watcher.env; set +a; runuser -u gris -m -- node bin/gris-watcher.mjs --send-test-telegram )
+   #   "1 linked chat(s); 1 test message(s) sent"
+   ```
+
+   It runs as the `gris` user so the link file stays the service's. My chat gets `Gris: test alert. This chat is linked for gris-test.txt. ...`. It only sends, and exits.
+6. **Optional: the real path.** The video steps above (a release on relay2, the next epoch) now also send the dropped-record alert and the all-clear to this chat, next to the TapeRelay inbox.
+7. **Unlink (optional).** `/stop` gives `Unlinked. ...`, and `/status` then says the chat is not linked. Tapping the same Open in Telegram link again says it was already used.
+
+**What 4b proves:**
+- the code travels only inside the sealed, signed subscription;
+- the watcher links a chat only for a subscription it verified;
+- the code works once, within 30 minutes;
+- owner alerts reach the linked chat, and operator alerts stay on my own chat.
+
 ## Block 5. Ship (Dec 4 to 6)
 
 The full final checklist, with a pass or fail box per line, is `docs/acceptance.md`.

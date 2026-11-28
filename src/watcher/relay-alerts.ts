@@ -16,34 +16,43 @@ import { holderReader, recipientKeyOf } from '../signed/identity.ts';
 import type { Auth, BoxKeyPair, RelayClient } from '../signed/types.ts';
 import type { Rpc } from '../engine/chain.ts';
 import { nodeInfo } from '../engine/http.ts';
+import { nodesOf } from '../engine/node-deps.ts';
 import type { Alert, AlertSink } from './alerts.ts';
 import type { FileRef } from '../engine/types.ts';
+import { ownersFor, type Offer } from './telegram-links.ts';
 
-/** Which subscribers an alert concerns. Copy alerts go to owners of that file; node and cutoff alerts to everyone. */
-export function routeAlert(a: Alert, subs: Subscription[]): Subscription[] {
-  if (a.kind === 'copies' || a.kind === 'record') return a.file ? subs.filter((s) => s.files.some((f) => f.root === a.file)) : [];
-  if (a.kind === 'verdict' || a.kind.startsWith('cutoff')) return subs;
-  return [];   // gap and mismatch alerts are about the watcher itself: they stay in my own log and Telegram
+/**
+ * Which subscribers an alert concerns. File alerts go to the owners of that file; node alerts to owners whose app
+ * uses that node (or whose nodes could not be read); cutoff alerts to every owner. Operator alerts (failed or missed
+ * epochs, low gas, the daily summary, mismatches) go to no owner: they stay in my own log and on TELEGRAM_CHAT_ID.
+ * The same routing feeds the TapeRelay inbox and the owner's linked Telegram chats.
+ */
+export function routeAlert(a: Alert, subs: Subscription[], ownerNodes: Map<string, string[]> = new Map()): Subscription[] {
+  const owners = new Set(ownersFor(a, subs, ownerNodes));
+  return subs.filter((s) => owners.has(s.owner));
 }
 
 export type RelayDeps = {
   client: RelayClient; servers: string[]; auth: Auth; gris: string; keyPair: BoxKeyPair;
   holderOf: (account: string) => Promise<string | null>; recipientKeyOf: (account: string) => Promise<Uint8Array>;
   link: string; now: () => number; log: (line: string) => void;
+  nodesOf?: (circuit: string) => Promise<string[]>;   // the hosts an owner's app uses, for routing node alerts
   inboxDays?: () => Promise<Record<string, number>>;   // host -> days unread messages are kept, from /v1/info
 };
 
 /** The sink itself, with everything injected so it is tested against the mock nodes. */
-export type RelaySink = AlertSink & { refresh(): Promise<number>; subscribers(): Subscription[]; sendTest(): Promise<number>; inboxAlerts(): Promise<Array<{ from: string; at: number; text: string }>>; inspect(): Promise<InboxItem[]> };
+export type RelaySink = AlertSink & { refresh(): Promise<number>; subscribers(): Subscription[]; offers(): Offer[]; ownerNodes(): Map<string, string[]>; sendTest(): Promise<number>; inboxAlerts(): Promise<Array<{ from: string; at: number; text: string }>>; inspect(): Promise<InboxItem[]> };
 
 export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): RelaySink {
   const enabled = opts.enabled ?? SIGNED_FEATURES;
   let subs: Subscription[] = [];
+  let offers: Offer[] = [];
+  const ownerNodes = new Map<string, string[]>();
   let ordered = false;
   const loggedRejects = new Set<string>();
   const sink = (async (a: Alert) => {
     if (!enabled) return;
-    for (const s of routeAlert(a, subs)) {
+    for (const s of routeAlert(a, subs, ownerNodes)) {
       try {
         const recipientKey = await d.recipientKeyOf(s.owner);
         const file = s.files.find((f) => f.root === a.file)?.label ?? '';
@@ -53,6 +62,8 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
     }
   }) as RelaySink;
   sink.subscribers = () => subs;
+  sink.offers = () => offers;
+  sink.ownerNodes = () => ownerNodes;
   /** Read only: the whole inbox, one line per item, with what Gris did with it. */
   sink.inspect = async () => (await readSubscriptions({ client: d.client, servers: d.servers, auth: d.auth, self: d.gris, keyPair: d.keyPair, holderOf: d.holderOf, enabled })).items;
   /** Alerts that landed in Gris's own inbox, opened with Gris's key: proof of delivery when Gris subscribes to its own file. */
@@ -85,6 +96,8 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
     // The whole inbox every round (it holds at most 30 days), so an unsubscribe or a late part always counts.
     const r = await readSubscriptions({ client: d.client, servers: d.servers, auth: d.auth, self: d.gris, keyPair: d.keyPair, holderOf: d.holderOf, enabled });
     subs = r.subscribers;
+    offers = r.offers;
+    if (d.nodesOf) for (const s of subs) { try { ownerNodes.set(s.owner, (await d.nodesOf(s.owner)).map((h) => h.replace(/:\d+$/, ''))); } catch { ownerNodes.delete(s.owner); } }
     // Each rejected item once per watcher run: id, sender and reason only (never a body or a key).
     // --show-subscriptions lists them all again whenever I ask.
     const fresh = r.items.filter((i) => !i.accepted && i.status !== 'a Gris alert, not a subscription' && !loggedRejects.has(i.id));
@@ -110,6 +123,7 @@ export function relaySinkFromEnv(env: NodeJS.ProcessEnv, rpc: Rpc, log: (line: s
     client: createClient(), servers: serversOfKey(env.TAPERELAY_KEY), auth: developerKeyAuth(env.TAPERELAY_KEY), gris,
     keyPair: { secretKey, publicKey: publicKeyOf(secretKey) }, holderOf: holderReader(rpc), recipientKeyOf: (a) => recipientKeyOf(rpc, a),
     link: env.GRIS_DASHBOARD_URL ?? '', now: () => Math.floor(Date.now() / 1000), log,
+    nodesOf: async (c) => (await nodesOf(c)).map(String),
     inboxDays: async () => {
       const out: Record<string, number> = {};
       for (const s of serversOfKey(env.TAPERELAY_KEY)) {

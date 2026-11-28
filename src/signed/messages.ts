@@ -21,7 +21,10 @@ export const ALERT = 'gris/alert/v1';
 
 /** A file the owner asks Gris to watch: its envelope (encrypted) or manifest (public) hash and its object list. */
 export type WatchedFile = { label: string; root: string; objects: string[] };
-export type Subscription = { type: typeof SUBSCRIBE; owner: string; files: WatchedFile[]; part?: [number, number] };
+export type Subscription = { type: typeof SUBSCRIBE; owner: string; files: WatchedFile[]; part?: [number, number]; tg?: string };
+/** The Telegram link code: 32 random bytes in base64url (43 characters), inside Telegram's start-parameter rules. */
+export { TG_CODE_RE as TG_CODE } from './telegram-code.ts';
+import { TG_CODE_RE as TG_CODE } from './telegram-code.ts';
 
 /**
  * Every message body stays at or under 2,000 bytes of JSON before sealing. Spike 8 (Nov 25, mainnet) found the nodes
@@ -39,7 +42,8 @@ export function checkSubscription(s: unknown): Subscription {
   if (!s || typeof s !== 'object') bad('not an object');
   const o = s as Record<string, unknown>;
   const keys = Object.keys(o).sort().join();
-  if (keys !== 'files,owner,type' && keys !== 'files,owner,part,type') bad('unexpected fields');
+  if (!['files,owner,type', 'files,owner,part,type', 'files,owner,tg,type', 'files,owner,part,tg,type'].includes(keys)) bad('unexpected fields');
+  if (o.tg !== undefined && (typeof o.tg !== 'string' || !TG_CODE.test(o.tg))) bad('tg must be a 43-character base64url code');
   if (o.part !== undefined) {
     const p = o.part as unknown[];
     if (!Array.isArray(p) || p.length !== 2 || !p.every((n) => Number.isInteger(n)) || (p[0] as number) < 1 || (p[0] as number) > (p[1] as number) || (p[1] as number) > MAX_PARTS) bad('part must be [i, n] with 1 <= i <= n <= 64');
@@ -71,11 +75,11 @@ async function sendSealed(client: RelayClient, servers: string[], auth: Auth, fr
  * parts (same label and root, a share of the objects each). Every part says [i, n]; the watcher only uses a
  * subscription once all n parts with the same timestamp have arrived.
  */
-export function packSubscription(owner: string, files: WatchedFile[]): Subscription[] {
-  checkSubscription({ type: SUBSCRIBE, owner, files });   // the whole request must be valid before it is split
+export function packSubscription(owner: string, files: WatchedFile[], tg?: string): Subscription[] {
+  checkSubscription({ type: SUBSCRIBE, owner, files, ...(tg ? { tg } : {}) });   // the whole request must be valid before it is split
   const parts: WatchedFile[][] = [];
   let cur: WatchedFile[] = [];
-  const size = (fs: WatchedFile[]) => bodyBytes({ type: SUBSCRIBE, owner, files: fs, part: [MAX_PARTS, MAX_PARTS] });
+  const size = (fs: WatchedFile[]) => bodyBytes({ type: SUBSCRIBE, owner, files: fs, part: [MAX_PARTS, MAX_PARTS], ...(tg ? { tg } : {}) });
   for (const f of files) {
     let entry: WatchedFile = { label: f.label, root: f.root, objects: [] };
     cur.push(entry);
@@ -92,14 +96,15 @@ export function packSubscription(owner: string, files: WatchedFile[]): Subscript
   }
   if (cur.length) parts.push(cur);
   if (parts.length > MAX_PARTS) throw Object.assign(new Error(`Too many blocks to watch in one subscription (${parts.length} parts, at most ${MAX_PARTS}).`), { code: 'too-large' });
-  return parts.map((fs, i) => ({ type: SUBSCRIBE, owner, files: fs, part: [i + 1, parts.length] as [number, number] }));
+  // The Telegram code rides in every part, so it counts only once the whole subscription has arrived and verified.
+  return parts.map((fs, i) => ({ type: SUBSCRIBE, owner, files: fs, part: [i + 1, parts.length] as [number, number], ...(tg ? { tg } : {}) }));
 }
 
 /** Owner -> Gris: "watch these files and tell me in my TapeRelay inbox". Signed in the owner's browser, in as many parts as needed. */
-export async function subscribe(o: { client: RelayClient; servers: string[]; auth: Auth; owner: string; gris: string; files: WatchedFile[]; seal: Sealing; now: number; enabled?: boolean }) {
+export async function subscribe(o: { client: RelayClient; servers: string[]; auth: Auth; owner: string; gris: string; files: WatchedFile[]; seal: Sealing; now: number; enabled?: boolean; tg?: string }) {
   requireSigned('Subscribe with my signature', o.enabled);
   const sent = [];
-  for (const payload of packSubscription(o.owner, o.files)) sent.push(await sendSealed(o.client, o.servers, o.auth, o.owner, o.gris, payload, o.seal, o.now));
+  for (const payload of packSubscription(o.owner, o.files, o.tg)) sent.push(await sendSealed(o.client, o.servers, o.auth, o.owner, o.gris, payload, o.seal, o.now));
   return { id: sent[0].id, server: sent[0].server, parts: sent.length, ids: sent.map((x) => x.id) };
 }
 
@@ -194,6 +199,7 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
     note(item, `subscription part ${i} of ${of}: ${sub.files.map((f) => f.label).join(', ')}`, true);
   }
   const subscribers: Subscription[] = [];
+  const offers: Array<{ code: string; owner: string; createdAt: number; files: Array<{ label: string; root: string }> }> = [];
   const waiting: string[] = [];
   for (const [owner, byTime] of groups) {
     const complete = [...byTime.entries()].filter(([, g]) => g.parts.size === g.of).sort((a, b) => b[0] - a[0]);
@@ -207,8 +213,12 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
       else files.set(f.root, { label: f.label, root: f.root, objects: [...f.objects] });
     }
     subscribers.push({ type: SUBSCRIBE, owner, files: [...files.values()] });
+    // A Telegram code counts only from the latest complete subscription, every part verified, all parts agreeing.
+    const codes = new Set([...latest[1].parts.values()].map((p) => p.tg ?? ''));
+    const code = [...codes][0];
+    if (codes.size === 1 && code) offers.push({ code, owner, createdAt: latest[0], files: [...files.values()].map((f) => ({ label: f.label, root: f.root })) });
   }
-  return { subscribers, rejected, waiting, items, cursors: pulled.cursors as Record<string, string | null>, errors: pulled.errors as unknown[] };
+  return { subscribers, offers, rejected, waiting, items, cursors: pulled.cursors as Record<string, string | null>, errors: pulled.errors as unknown[] };
 }
 
 /** Owner side: open an alert from Gris in the owner's inbox (for the dashboard's own inbox view, if wanted). */

@@ -417,3 +417,38 @@ test('regression (Nov 27): the signed listing and repair refuse a client without
   await assert.rejects(repairFile(createClient() as any, auth, { [S[0]]: { missing: [] } }, [], ON), { code: 'no-list' });
   assert.throws(() => ownerRecordSource(createClient() as any, auth, ON), { code: 'no-list' });
 });
+
+test('Telegram: the code rides inside the sealed subscription; a verified one offers it, a forged one never does and never links', async () => {
+  const { telegramLinks } = await import('../src/watcher/telegram-links.ts');
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const relay = new MockRelay();
+  const objects = fileOn(relay, S);
+  const grisBox = boxKeys();
+  const code = 'A'.repeat(20) + 'b_-'.repeat(7) + 'zz';          // 43 base64url characters
+  const forgedCode = 'Z'.repeat(43);
+  const owner = await startOwnerSession({ wallet: OWNER_WALLET, account: OWNER, servers: S, scopes: SCOPES.subscribe, now: NOW, ...ON });
+  await subscribe({ client: relay, servers: S, auth: owner.auth(), owner: OWNER, gris: GRIS, files: [{ label: 'gris-test.txt', root: objects[0], objects }], seal: { recipientKey: grisBox.publicKey, ownKey: boxKeys() }, now: NOW, tg: code, ...ON });
+  assert.ok(!relay.wire.join('').includes(code), 'the nodes never see the code: it is inside the sealed body');
+  // A forger signs for the same circuit without holding it, with a code of their own.
+  const forger = await startOwnerSession({ wallet: GRIS_WALLET, account: OWNER, servers: S, scopes: SCOPES.subscribe, now: NOW + 10, ...ON });
+  await subscribe({ client: relay, servers: S, auth: forger.auth(), owner: OWNER, gris: GRIS, files: [{ label: 'x', root: objects[0], objects }], seal: { recipientKey: grisBox.publicKey, ownKey: boxKeys() }, now: NOW + 10, tg: forgedCode, ...ON });
+  const grisSession = await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['inbox'], now: NOW, ...ON });
+  const read = await readSubscriptions({ client: relay, servers: S, auth: grisSession.auth(), self: GRIS, keyPair: grisBox, holderOf, ...ON });
+  assert.deepEqual(read.offers.map((o) => [o.code, o.owner, o.createdAt]), [[code, OWNER, NOW]]);
+  assert.equal(read.rejected.length, 1);
+
+  const sent: Array<{ chat: number; text: string }> = [];
+  const fakeTg = (async (url: string, init: any) => {
+    const body = JSON.parse(init.body);
+    if (url.endsWith('/sendMessage')) sent.push({ chat: body.chat_id, text: body.text });
+    return new Response(JSON.stringify({ ok: true, result: url.endsWith('/getUpdates') ? [] : {} }));
+  }) as typeof fetch;
+  const links = telegramLinks({ token: 'test-token', dataDir: mkdtempSync(join(tmpdir(), 'gris-tg-')), fetch: fakeTg, now: () => NOW + 60, offers: () => read.offers, log: () => {} });
+  const msg = (chat: number, text: string, id: number) => ({ update_id: id, message: { chat: { id: chat, type: 'private' }, text, date: NOW } });
+  assert.equal(await links.handle(msg(500, `/start ${forgedCode}`, 1)), 'This link was not found in a signed Gris subscription. If you just subscribed, wait a minute and tap the link again.');
+  assert.equal(links.links().length, 0, 'a code from a subscription that failed verification never links');
+  assert.match(String(await links.handle(msg(600, `/start ${code}`, 2))), /^Linked\. You'll get Gris alerts for gris-test\.txt here\. Send \/stop to unlink\.$/);
+  assert.deepEqual(links.links().map((l) => [l.chat, l.owner, l.files[0].root]), [[600, OWNER, objects[0]]]);
+});

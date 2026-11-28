@@ -1,6 +1,6 @@
 // Alerts: always to the watcher's own log; to Telegram when TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set.
 // The token is read from the environment only. It never goes into a log line, a file or an error message.
-export type Alert = { at: string; kind: string; text: string; file?: string };   // file: the root hash, for copy alerts
+export type Alert = { at: string; kind: string; text: string; file?: string; node?: string };   // file: the root hash, for copy alerts; node: the host, for node alerts
 export type AlertSink = (a: Alert) => Promise<void>;
 
 /** Whether Telegram alerts can be sent, and if not, which variables are missing or empty. Never shows a value. */
@@ -33,12 +33,12 @@ export function clip(text: string, max: number): string {
 }
 
 /** Changes worth telling the owner about, compared with the last epoch. */
-export function diffAlerts(prev: { verdicts: Record<string, string>; copies: Record<string, number> } | null, now: { verdicts: Record<string, string>; copies: Record<string, number>; labels: Record<string, string> }): Array<{ kind: string; text: string; file?: string }> {
-  const out: Array<{ kind: string; text: string; file?: string }> = [];
+export function diffAlerts(prev: { verdicts: Record<string, string>; copies: Record<string, number> } | null, now: { verdicts: Record<string, string>; copies: Record<string, number>; labels: Record<string, string> }): Array<{ kind: string; text: string; file?: string; node?: string }> {
+  const out: Array<{ kind: string; text: string; file?: string; node?: string }> = [];
   for (const [host, v] of Object.entries(now.verdicts)) {
     const before = prev?.verdicts[host];
-    if (before && before !== v) out.push({ kind: 'verdict', text: `${host} is now ${v} (was ${before}).` });
-    else if (!before && v !== 'healthy') out.push({ kind: 'verdict', text: `${host} is ${v}.` });
+    if (before && before !== v) out.push({ kind: 'verdict', node: host, text: `${host} is now ${v} (was ${before}).` });
+    else if (!before && v !== 'healthy') out.push({ kind: 'verdict', node: host, text: `${host} is ${v}.` });
   }
   for (const [file, c] of Object.entries(now.copies)) {
     const before = prev?.copies[file];

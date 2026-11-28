@@ -18,6 +18,7 @@ import { subscribe } from '../signed/messages.ts';
 import { circuitIdentity, recipientKeyOf } from '../signed/identity.ts';
 import { httpRpc } from '../engine/chain.ts';
 import { keyString } from '@taperelay/client/src/encrypted.mjs';
+import { BOT_USERNAME, deepLink, newLinkCode } from '../signed/telegram-code.ts';
 import { friendlyProvider, walletMessage } from './wallet-error.ts';
 
 type Eth = { request(a: { method: string; params?: unknown[] }): Promise<any> };
@@ -90,16 +91,18 @@ export async function liveGrisKey(rpcUrls: string[], gris: string): Promise<{ ke
 }
 
 /** One signature: tell Gris (as a sealed circuit message) to watch this file and alert the owner's app. */
-export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: string, rpcUrls: string[], show: (line: string) => void = () => {}): Promise<string> {
+export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: string, rpcUrls: string[], show: (line: string) => void = () => {}, telegram = false): Promise<{ text: string; telegram: string | null }> {
   const live = await liveGrisKey(rpcUrls, gris);
   const recipientKey = live.key;
   show(`Sealing to Gris's message key ${live.text}, read from X Layer just now (${live.agreed} RPC${live.agreed === 1 ? '' : 's'} agree). Waiting for your wallet...`);
   const secretKey = crypto.getRandomValues(new Uint8Array(32));   // only so this page could reopen what it sent; never stored
   return withSession(report, rpc, SCOPES.subscribe, async (s) => {
     const files = [{ label: report.file.name ?? `file ${report.file.id.slice(0, 8)}`, root: report.file.id, objects: objectsOf(report) }];
-    await subscribe({ client: createClient(), servers: report.file.servers, auth: s.auth(), owner: s.account, gris, files, seal: { recipientKey, ownKey: { secretKey, publicKey: publicKeyOf(secretKey) } }, now: Math.floor(Date.now() / 1000) });
+    // The Telegram code goes inside the sealed, signed body. Only Gris can read it, and it links a chat only once.
+    const tg = telegram ? newLinkCode() : undefined;
+    await subscribe({ client: createClient(), servers: report.file.servers, auth: s.auth(), owner: s.account, gris, files, seal: { recipientKey, ownKey: { secretKey, publicKey: publicKeyOf(secretKey) } }, now: Math.floor(Date.now() / 1000), tg });
     secretKey.fill(0);
-    return `Subscribed, sealed to Gris's key ${live.text}. Gris will message ${s.account.replace(/\.tape$/, '')} when ${files[0].label} loses a copy or a node it uses is in trouble.`;
+    return { text: `Subscribed, sealed to Gris's key ${live.text}. Gris will message ${s.account.replace(/\.tape$/, '')} when ${files[0].label} loses a copy or a node it uses is in trouble.`, telegram: tg ? deepLink(tg) : null };
   });
 }
 
@@ -118,7 +121,12 @@ export async function signedAction(a: 'repair' | 'subscribe' | 'records', c: { r
       return;
     }
     if (a === 'repair') { const r = await repairFromCheck(c.report, c.rpc, (s) => c.short(s.split(':')[0])); c.setReport?.(r.report); const o = document.querySelector('[data-out="repair"]') as HTMLElement | null; if (o) o.innerHTML = r.lines.map((l) => `<p>${c.esc(l)}</p>`).join(''); return; }
-    else if (c.gris) say([await subscribeFromCheck(c.report, c.rpc, c.gris, c.rpcUrls, (l) => say([l]))]);
+    else if (c.gris) {
+      const wantTg = !!(document.querySelector('[data-tg]') as HTMLInputElement | null)?.checked;
+      const r = await subscribeFromCheck(c.report, c.rpc, c.gris, c.rpcUrls, (l) => say([l]), wantTg);
+      say([r.text]);
+      if (r.telegram && out) out.insertAdjacentHTML('beforeend', `<p>Now link Telegram: open <b class="mono">@${BOT_USERNAME}</b> and tap Start. The link works once, for 30 minutes.</p><p><a class="btn primary" href="${c.esc(r.telegram)}" target="_blank" rel="noopener">Open in Telegram</a></p><p class="faint" style="font-size:13px">Send /status to the bot to see what the chat gets, /stop to unlink.</p>`);
+    }
   } catch (e) {
     const code = (e as { code?: unknown })?.code;
     // A wallet error that escaped the provider wrapper (e.g. rethrown by a library) is worded the same way.

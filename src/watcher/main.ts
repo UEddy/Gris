@@ -22,6 +22,7 @@ import type { FileReport } from '../engine/types.ts';
 import { buildBatch, epochOf, evidenceOf, gapsBetween, type NodeObservation } from './epoch.ts';
 import { pollCutoffs, cutoffMessage } from './cutoff.ts';
 import { diffAlerts, telegramSink, telegramStatus, type Alert, clip } from './alerts.ts';
+import { telegramLinks, ownersFor, BOT_USERNAME, type TelegramLinks } from './telegram-links.ts';
 import { appendLog, chainStateOf, mainnetPreflight, saveEvidence, writeToFork, writeToMainnet, type WriteResult } from './writer.ts';
 
 export const OFFICIAL_NODES = [1, 2, 3, 4, 5].map((i) => `relay${i}.taperelay.com`);
@@ -93,16 +94,23 @@ export class Watcher {
     const tg = telegramSink(env, fetch, api);
     // Circuit-message alerts to subscribed owners: only when SIGNED_FEATURES is on and Gris's keys are in the env file.
     this.relay = relaySinkFromEnv(env, httpRpc(cfg.mainnetRpc), (line) => log(line));
-    this.sinks = [async (a) => appendLog(join(cfg.dataDir, 'alerts.jsonl'), a), ...(tg ? [tg] : []), ...(this.relay ? [this.relay] : [])];
+    // Per-owner Telegram alerts (@tryGrisbot): chats linked by a code inside a verified subscription. Needs the
+    // circuit-message setup (that is where subscriptions are read) and the bot token. Operator alerts never go here.
+    this.links = this.relay && env.TELEGRAM_BOT_TOKEN?.trim()
+      ? telegramLinks({ token: env.TELEGRAM_BOT_TOKEN.trim(), dataDir: cfg.dataDir, fetch, api, now: () => Math.floor(Date.now() / 1000), offers: () => this.relay!.offers(), refreshOffers: () => this.relay!.refresh(), log: (line) => log(line) })
+      : null;
+    const linkSink = this.links ? this.links.sink((a) => ownersFor(a, this.relay!.subscribers(), this.relay!.ownerNodes())) : null;
+    this.sinks = [async (a) => appendLog(join(cfg.dataDir, 'alerts.jsonl'), a), ...(tg ? [tg] : []), ...(this.relay ? [this.relay] : []), ...(linkSink ? [linkSink] : [])];
     this.gris = env.GRIS_CIRCUIT ? normalizeCircuitInput(env.GRIS_CIRCUIT) : null;
     this.ownRecords = ownRecordSource(env, this.gris);
   }
   gris: string | null;
   ownRecords: ReturnType<typeof ownRecordSource>;
   relay: ReturnType<typeof relaySinkFromEnv>;
+  links: TelegramLinks | null = null;
   save() { writeFileSync(this.statePath, JSON.stringify(this.state, null, 2) + '\n'); }
-  async alert(kind: string, text: string, file?: string) {
-    const a = { at: new Date().toISOString(), kind, text, ...(file ? { file } : {}) };
+  async alert(kind: string, text: string, file?: string, node?: string) {
+    const a = { at: new Date().toISOString(), kind, text, ...(file ? { file } : {}), ...(node ? { node } : {}) };
     log(`ALERT ${kind}: ${text}`);
     for (const s of this.sinks) await s(a);
   }
@@ -199,7 +207,7 @@ export class Watcher {
     for (const a of rec.alerts) await this.alert(a.kind, a.text, a.file);
     const explained = new Set(rec.alerts.map((a) => a.file));
     this.state.unrecorded = rec.next;
-    for (const a of diffAlerts(this.state.lastEpoch === null ? null : this.state, now)) if (!(a.kind === 'copies' && a.file && explained.has(a.file))) await this.alert(a.kind, a.text, a.file);
+    for (const a of diffAlerts(this.state.lastEpoch === null ? null : this.state, now)) if (!(a.kind === 'copies' && a.file && explained.has(a.file))) await this.alert(a.kind, a.text, a.file, a.node);
     this.state.nodeState = Object.fromEntries(rows.map((r) => [r.host, r.localState]));
     this.state.verdicts = now.verdicts;
     this.state.copies = now.copies;
@@ -278,7 +286,7 @@ export class Watcher {
   health() {
     const age = this.state.lastRunAt ? (Date.now() - Date.parse(this.state.lastRunAt)) / 1000 : null;
     const ok = age !== null && age < this.cfg.epochSeconds * 2 + 600;
-    return { ok, mode: this.cfg.mode, telegram: telegramStatus(this.env).on ? 'on' : 'off', circuitMessages: this.relay ? 'on' : 'off', lastEpoch: this.state.lastEpoch, lastRunAt: this.state.lastRunAt, secondsSinceLastRun: age, lastError: this.state.lastError };
+    return { ok, mode: this.cfg.mode, telegram: telegramStatus(this.env).on ? 'on' : 'off', circuitMessages: this.relay ? 'on' : 'off', telegramLinks: this.links ? this.links.links().length : 'off', lastEpoch: this.state.lastEpoch, lastRunAt: this.state.lastRunAt, secondsSinceLastRun: age, lastError: this.state.lastError };
   }
 }
 
@@ -290,6 +298,12 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
     if (!w.relay) throw new Error('circuit-message alerts are off: SIGNED_FEATURES, TAPERELAY_KEY, GRIS_CIRCUIT and GRIS_BOX_SECRET are all needed');
     log(`${await w.relay.refresh()} subscribed owner(s)`);
     log(`${await w.relay.sendTest()} test message(s) sent`);
+    return w;
+  }
+  if (argv.includes('--send-test-telegram')) {
+    // One labelled test message to every chat linked through @tryGrisbot, then exit (pc-day end-to-end test).
+    if (!w.links) throw new Error('per-owner Telegram alerts are off: they need the circuit-message setup and TELEGRAM_BOT_TOKEN');
+    log(`${w.links.links().length} linked chat(s); ${await w.links.sendTest()} test message(s) sent`);
     return w;
   }
   if (argv.includes('--show-subscriptions')) {
@@ -340,6 +354,7 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env) 
   };
   await tick();
   if (cfg.once) return w;
+  if (w.links) { w.links.start(); log(`telegram links: polling @${BOT_USERNAME} for /start, /stop and /status (long polling, no webhook), ${w.links.links().length} chat link(s)`); }
   setInterval(() => { void tick(); }, 60_000);
   return w;
 }
