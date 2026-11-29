@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="196" height="20" role="img" aria-label="Graded on X Layer by Gris">
+  <title>Graded on X Layer by Gris</title>
+  <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
+  <clipPath id="r"><rect width="196" height="20" rx="3" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="118" height="20" fill="#26282c"/>
+    <rect x="118" width="78" height="20" fill="#ecebe8"/>
+    <rect width="196" height="20" fill="url(#s)"/>
+  </g>
+  <g text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+    <text x="590" y="140" transform="scale(.1)" fill="#ecebe8">Graded on X Layer</text>
+    <text x="1570" y="140" transform="scale(.1)" fill="#111214">by Gris</text>
+  </g>
+</svg>

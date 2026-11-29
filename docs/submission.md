@@ -36,7 +36,7 @@ Final text, ready to paste.
 
 **Gris: The availability layer for decentralized storage. Independent proof that storage nodes keep their promise.**
 
-Live: https://1-2-449.tapekit.org/ (served from chain on DeWEB; no wallet needed to look). Mirror: https://trygris.vercel.app/, the same files on Vercel, checked against the chain copy by sha256.
+Live: https://1-2-449.tapekit.org/ (served from chain on DeWEB; no wallet needed to look). In TapeTape: tape://1.2.449.tape/. Mirror: https://trygris.vercel.app/, the same files on Vercel, checked against the chain copy by sha256.
 
 TapeRelay keeps an app's files on independent nodes, and its deletion rules run on a timer:
 - a package expires;
@@ -98,7 +98,7 @@ An upgrade from App to App Plus starts a new 30 days, not prorated. Renew by sig
 |---|---|---|
 | The share-link check (dashboard, CLI, MCP `check_link`) | Nobody. It stays free forever. | Live |
 | Watching a file: record checks, alerts and one-signature repair | 1 file per app free, then Personal, App or App Plus as above; one wallet signature (no gas), settled through OKX's x402 facilitator on X Layer and confirmed on chain before it counts | Live. A warning 3 days before a paid file lapses, then Gris stops watching it; nothing is deleted. |
-| A public badge for node operators, from their on-chain scorecard | Free for operators: their record is public on X Layer either way | Planned. The scorecard it reads is live on mainnet. |
+| A public badge for node operators, linking to a live node page read from their on-chain scorecard | Free for operators | Live. The badge image is static; the node page behind it is live. |
 
 Why owners pay and keep paying:
 - losing files is permanent, and the deletion rules keep running whether anyone watches or not;
@@ -109,7 +109,7 @@ Why owners pay and keep paying:
 - **Free wedge (live).** The share-link check: no wallet, no sign-up, about 15 seconds, on DeWEB and at https://trygris.vercel.app/. It lists the owner-only rows that watching covers.
 - **First users (planned).** The 25 TapeRelay apps, starting with the 2 that keep every file on relay1. I onboard them myself, with free watching during launch.
 - **Where builders work.** The GitHub Action (live), the MCP server (live), and a link from TapeRelay's own tools if the TapeOut team agrees (planned).
-- **Operators (planned).** A public badge from each node's on-chain scorecard, which healthy operators share.
+- **Operators (live).** A live page per node from its on-chain scorecard (#/node/<host>), and a static badge that links to it.
 - **Public proof.** The hourly on-chain record (live: 62 records, none missed, as of 19:00 UTC on Nov 27), and a weekly network-health post on X (planned).
 - **Pricing (live).** Checking a link is free, always. 1 file per app free; Personal 2 USD₮0 per extra file, App 20 USD₮0 (up to 100 files), App Plus 50 USD₮0 (up to 1,000), each per 30 days through x402 on X Layer; above 1,000, ask @tryGris.
 - **What I measure (planned).** Files watched, apps covered, dropped records caught, repairs completed.

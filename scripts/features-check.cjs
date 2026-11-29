@@ -84,10 +84,41 @@ const example = 'https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b693d5da1c3
     }
     await cx.close();
   }
+  // Prove every case against mainnet, a node page, and the guide, with service workers blocked (as in a WebView
+  // without them, e.g. TapeTape) and checking the site never registers one itself.
+  {
+    const cx = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+    const pp = await cx.newPage();
+    pp.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+    await pp.goto(`${base}#/circuit?prove=1`, { waitUntil: 'domcontentloaded' });
+    await pp.waitForFunction(() => /\d+ of \d+\s*match on X Layer|Could not prove/.test(document.body.innerText), null, { timeout: 90000 });
+    const big = (await pp.locator('.proof-big').innerText().catch(() => '')).replace(/\s+/g, ' ');
+    const meta = await pp.locator('.proof-big + p').innerText().catch(() => '');
+    if (!/^128 of 128 match on X Layer/.test(big)) problems.push(`circuit proof: ${big || 'no result'}`);
+    console.log(`circuit proof: ${big}; ${meta.split('.')[0]}`);
+    const red = await pp.locator('.pg-cells i.miss').count();
+    if (red) problems.push(`${red} mismatched cases`);
+    const regs = await pp.evaluate(async () => ('serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0));
+    if (regs) problems.push(`the site registered ${regs} service worker(s)`);
+    await pp.goto(`${base}#/node/relay2.taperelay.com`, { waitUntil: 'domcontentloaded' });
+    await pp.waitForFunction(() => /Uptime, last 7 days|Could not read/i.test(document.body.innerText), null, { timeout: 90000 });
+    const node = (await pp.locator('h1').innerText()) + ' / ' + (await pp.locator('.nstats div').first().innerText()).replace(/\s+/g, ' ');
+    if (!/relay2 is (healthy|degraded|down)/.test(node)) problems.push(`node page: ${node}`);
+    console.log(`node page: ${node}`);
+    await pp.goto(`${base}#/nodes`, { waitUntil: 'domcontentloaded' }); await pp.waitForTimeout(2000);
+    const links = await pp.locator('a.nlink').evaluateAll((xs) => xs.map((x) => x.getAttribute('href')));
+    if (links.length !== 5) problems.push(`Nodes page links ${links.length} node pages, not 5`);
+    await pp.goto(`${base}#/guide`, { waitUntil: 'domcontentloaded' }); await pp.waitForTimeout(800);
+    const steps = await pp.locator('.steps5 li').count();
+    const hrefs = await pp.locator('.steps5 li a').evaluateAll((xs) => xs.map((x) => x.getAttribute('href')));
+    if (steps !== 5 || hrefs.some((h) => /#k=|k%3D/.test(h))) problems.push(`guide: ${steps} steps, ${hrefs.join(' ')}`);
+    console.log(`guide: ${steps} steps (${hrefs.join(', ')}); service workers registered by the site: ${regs}`);
+    await cx.close();
+  }
   // 4. Phone widths: no horizontal overflow on the new parts.
   for (const w of [390, 360]) {
     const c2 = await b.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark', isMobile: true, hasTouch: true });
-    for (const h of ['#/circuit', '#/network', '#/']) {
+    for (const h of ['#/circuit', '#/network', '#/', '#/guide', '#/node/relay2.taperelay.com']) {
       const q = await c2.newPage(); await q.goto(`${base}${h}`, { waitUntil: 'networkidle' }); await q.waitForTimeout(3000);
       const sw = await q.evaluate(() => document.documentElement.scrollWidth);
       if (sw > w + 1) problems.push(`${h} at ${w}: overflow ${sw}`);

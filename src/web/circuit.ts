@@ -8,6 +8,7 @@ import { decode, step as simulate, type El } from '../engine/netlist.ts';
 import { VERDICT_NETLIST_HEX } from '../engine/verdict.ts';
 import { enc, dec, type Rpc } from '../engine/chain.ts';
 import { ethCall, historyOf, scorecardInfo, type ScoreRecord } from './readers.ts';
+import { outLetter, type ProofResult } from './proof.ts';
 
 export const CIRCUITS = '0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb';
 export const CIRCUIT_ID = 1;
@@ -30,8 +31,9 @@ export type RerunRow = { host: string; epoch: number; bits: number; prevState: n
 export type CircuitState = {
   netlist: Netlist | null; netlistError: string;
   rerun: { state: 'idle' | 'running' | 'done' | 'error'; epoch: number; rows: RerunRow[]; error: string };
+  proof: { state: 'idle' | 'running' | 'done' | 'error'; result: ProofResult | null; error: string };
 };
-export const newCircuitState = (): CircuitState => ({ netlist: null, netlistError: '', rerun: { state: 'idle', epoch: 0, rows: [], error: '' } });
+export const newCircuitState = (): CircuitState => ({ netlist: null, netlistError: '', rerun: { state: 'idle', epoch: 0, rows: [], error: '' }, proof: { state: 'idle', result: null, error: '' } });
 
 const hexToBytes = (h: string | Uint8Array) => (h instanceof Uint8Array ? h : Uint8Array.from((h.replace(/^0x/, '').match(/../g) ?? []).map((x) => parseInt(x, 16))));
 const toHex = (b: Uint8Array) => '0x' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
@@ -156,6 +158,30 @@ export function netlistSvg(els: El[]): string {
   return `<svg class="netlist" viewBox="0 0 ${W} ${H}" role="img" aria-label="The verdict circuit: 5 inputs, 2 latches, 25 NAND gates, 3 outputs"><g class="w">${wires}</g>${boxes}</svg>`;
 }
 
+// ---------- prove every case ----------
+
+const OUT_WORD = ['', 'healthy', 'degraded', '', 'down'];
+function proofSection(c: CircuitState, esc: (s: unknown) => string): string {
+  const p = c.proof, r = p.result;
+  const n = r ? r.results.length : 128, ok = r ? r.results.filter((x) => x.match).length : 0;
+  const head = p.state === 'running' ? '<p class="muted" style="margin:0"><span class="skel">Running every case through step() on X Layer…</span></p>'
+    : p.state === 'error' ? `<p class="bad-t" style="margin:0">Could not prove just now: ${esc(p.error)}. Try again.</p>`
+    : !r ? '<p class="muted" style="margin:0">Runs every (state, input) case through the circuit\'s own <span class="mono">step()</span> on X Layer, read-only, and compares each answer with this page\'s simulator.</p>'
+    : `<div class="proof-big ${ok === n ? '' : 'bad'}"><b>${ok} of ${n}</b> match on X Layer</div>
+       <p class="faint" style="margin:6px 0 0;font-size:13px">Block ${r.block.toLocaleString('en')}, ${r.ms.toLocaleString('en')} ms, ${r.via === 'multicall3' ? 'one eth_call through Multicall3' : r.via}, from ${esc(r.rpc.replace(/^https:\/\//, ''))}. Pins read from circuitInfo(1): ${r.pins.nIn} inputs, ${r.pins.nOut} outputs, ${r.pins.nState} state bits.</p>`;
+  const grid = r ? `<div class="pgrid" role="table" aria-label="Every case: one row per state, one cell per input pattern">
+      <div class="pg-row pg-h" role="row"><span role="columnheader">state</span><span class="pg-cells">${Array.from({ length: 2 ** r.pins.nIn }, (_, i) => `<i role="columnheader" title="inputs ${i.toString(2).padStart(r.pins.nIn, '0').split('').reverse().join('')}">${i % 8 === 0 ? i : ''}</i>`).join('')}</span></div>
+      ${Array.from({ length: 2 ** r.pins.nState }, (_, st) => `<div class="pg-row" role="row"><span role="rowheader">${st}</span><span class="pg-cells">${r.results.filter((x) => x.state === st).map((x) => `<i class="o${x.chainOut} ${x.match ? '' : 'miss'}" title="state ${x.state}, inputs ${x.inputs.toString(2).padStart(r.pins.nIn, '0').split('').reverse().join('')} (reachable to fast enough): ${OUT_WORD[x.chainOut] || '?'}, next state ${x.chainNext}${x.match ? '' : ` (simulator: ${OUT_WORD[x.localOut] || '?'}, next ${x.localNext})`}">${outLetter(x.chainOut)}<small>${x.chainNext}</small></i>`).join('')}</span></div>`).join('')}
+    </div>
+    <p class="faint" style="margin:8px 0 0;font-size:12.5px">Each cell is one case: the letter is the circuit's output on chain (H healthy, D degraded, X down), the small number the next state. Column 31 is all five checks passing. A mismatch with the simulator would be red.</p>
+    <details class="key"><summary>All ${n} cases as a table</summary><div class="tbl ptable"><div class="tr th"><span>State</span><span>Inputs</span><span>Outputs (chain)</span><span>Next state</span><span></span></div>${r.results.map((x) => `<div class="tr ${x.match ? '' : 'miss'}"><span class="num">${x.state}</span><span class="mono">${Array.from({ length: r.pins.nIn }, (_, i) => (x.inputs >> i) & 1).join(' ')}</span><span class="mono">${Array.from({ length: r.pins.nOut }, (_, i) => (x.chainOut >> i) & 1).join(' ')} ${OUT_WORD[x.chainOut] || '?'}</span><span class="num">${x.chainNext}</span><span class="${x.match ? 'ok-t' : 'bad-t'}">${x.match ? 'matches' : `simulator says ${OUT_WORD[x.localOut] || '?'}, ${x.localNext}`}</span></div>`).join('')}</div></details>` : '';
+  return `<section class="section"><div class="head"><h2>Prove every case</h2><span class="faint">no wallet, no transaction</span></div>
+    ${head}
+    ${r ? '<p style="margin:12px 0 0">This proves the grading rule is fixed on chain: anyone can run every possible case through the same circuit and get the same answers.</p>' : ''}
+    ${grid}
+    <div class="actions"><button class="btn primary" data-act="prove" ${p.state === 'running' ? 'disabled' : ''}>${r ? 'Prove again' : 'Prove every case'}</button></div></section>`;
+}
+
 // ---------- the view ----------
 
 export function viewCircuit(c: CircuitState, h: { esc: (s: unknown) => string; scorecard: string | null; short: (s: string) => string }): string {
@@ -170,6 +196,7 @@ export function viewCircuit(c: CircuitState, h: { esc: (s: unknown) => string; s
       <p class="faint" style="margin:10px 0 0;font-size:13px">Epoch ${r.epoch} (${new Date(r.epoch * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC). Inputs in order: reachable, recorded, right size, right bytes, fast enough. ${r.rows.every((x) => x.matches) ? `All ${r.rows.length} match.` : 'A mismatch would mean the scorecard did not store what the circuit says.'}</p>`;
   return `<p class="kicker">Independent proof · live</p><h1>The grade comes from a circuit, not from Gris.</h1>
   <p class="lede">Gris only reports five yes-or-no checks per node. A TapeOut circuit on X Layer, <span class="mono">${CIRCUIT_NAME}</span>, turns them into the grade, inside the scorecard contract. Anyone can call the same circuit and get the same answer.</p>
+  ${proofSection(c, h.esc)}
   <section class="section"><div class="head"><h2>Rerun it yourself</h2><span class="faint">no wallet, no transaction</span></div>
     ${rerunBody}
     <div class="actions"><button class="btn primary" data-act="rerun" ${r.state === 'running' ? 'disabled' : ''}>${r.state === 'done' ? 'Rerun again' : 'Rerun the latest epoch'}</button></div></section>

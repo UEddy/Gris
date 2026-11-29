@@ -71,6 +71,8 @@ I built this alone for the X Layer TapeOut Accelerate hackathon. It covers:
 
 Live dashboard, served from chain on DeWEB: **https://1-2-449.tapekit.org/** (circuit `1.2.449`, container [`0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12`](https://www.oklink.com/x-layer/address/0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12)). No wallet needed to view it. Updates on X: [@tryGris](https://x.com/tryGris).
 
+In TapeTape (the TapeOut messenger's DeWEB browser), open **`tape://1.2.449.tape/`** (typing `1.2.449` also works). Per TAP-10 §3.1 and §3.2 the name is `<circuit id>.<area code>.<processor number>.tape`: circuit 1, area code 2 for X Layer, processor 449. The site follows TAP-10 §7.2 (its files are stored as `index.html`, `app.js` and so on, with no leading `/`) and needs no service worker: it registers none, its paths are relative and its routes are `#/` routes, so it runs the same in a WebView as on the web gateway.
+
 Mirror: a fast copy of the same files on Vercel, tryGris, at https://trygris.vercel.app/ ([`docs/mirror.md`](docs/mirror.md)). The DeWEB site is the canonical one. On Nov 27, all five files on the mirror matched the copy on chain. `contracts/script/check.sh mirror` checks that the mirror serves the on-chain files byte for byte.
 
 <!-- gris:mainnet:start -->
@@ -149,7 +151,7 @@ An upgrade from App to App Plus starts a new 30 days at the higher cap; it is no
 |---|---|---|
 | The share-link check (dashboard, CLI, MCP `check_link`) | Nobody. It stays free forever. | Live |
 | Watching a file: record checks, alerts and one-signature repair | Each owner's first watched file is free. Then Personal, App or App Plus, as in the table above. The owner signs one EIP-3009 authorization in their wallet (no gas); it travels inside the sealed, signed subscription, and the watcher settles it through OKX's x402 facilitator on X Layer, then confirms the USD₮0 Transfer on chain before crediting. Payments go to my own receive address (`GRIS_PAY_TO`), never the deployer or the watcher. | Live. Three days before a paid file lapses the owner is warned (TapeRelay message and linked Telegram), then Gris stops watching it; nothing is deleted. |
-| A public badge for node operators, from their on-chain scorecard | Free for operators: their record is public on X Layer either way | Planned. The scorecard it reads is live on mainnet. |
+| A public badge for node operators, linking to a live node page read from their on-chain scorecard | Free for operators: their record is public on X Layer either way | Live. The badge image is static; the node page behind it is live (see Badge for node operators). |
 
 Why owners pay and keep paying:
 - losing files is permanent, and the deletion rules keep running whether anyone watches or not;
@@ -166,11 +168,48 @@ No ad spend. Each line says what is live today and what is planned.
 | 3 | **Where builders already work.** The Gris GitHub Action in their CI. | Live |
 | | The MCP server for their agents. | Live |
 | | A link from TapeRelay's own tools, if the TapeOut team agrees. | Planned |
-| 4 | **Operators as distribution.** Each node gets its on-chain scorecard as a public badge to show its users. Healthy operators share it, and that brings their apps to Gris. | Planned |
+| 4 | **Operators as distribution.** Each node has a live page read from its on-chain scorecard, and a badge that links to it for its users. Healthy operators share it, and that brings their apps to Gris. | Live |
 | 5 | **Public proof.** The hourly on-chain record: 62 hourly records, none missed, from the first record at 06:00 UTC on Nov 25 to 19:00 UTC on Nov 27. `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` reads the current number. | Live |
 | | A weekly network-health post on X (@tryGris), from the scorecard. | Planned |
 | 6 | **Pricing.** Checking a link is free, always. 1 watched file per app is free; Personal 2 USD₮0 per extra file, App 20 USD₮0 (up to 100 files) and App Plus 50 USD₮0 (up to 1,000 files), each per 30 days through x402 on X Layer; above 1,000, ask @tryGris. | Live |
 | 7 | **What I measure.** Files watched, apps covered, dropped records caught, repairs completed. | Planned |
+
+## Badge for node operators
+
+![Graded on X Layer by Gris](docs/badge/graded-by-gris.svg)
+
+Each TapeRelay node has a live page on the Gris dashboard, read straight from the scorecard on X Layer:
+- its current grade, latency, and objects checked and ok;
+- the last 7 days, hour by hour, with uptime;
+- the transaction of its latest write, and a link to prove the circuit.
+
+Operators can put the badge on their own site. The badge image is static: it is a plain SVG in this repo and shows no grade. The page it links to is live. Copy the line for your node:
+
+- **relay1**
+
+  ```markdown
+  [![Graded on X Layer by Gris](https://raw.githubusercontent.com/UEddy/Gris/main/docs/badge/graded-by-gris.svg)](https://1-2-449.tapekit.org/#/node/relay1.taperelay.com)
+  ```
+- **relay2**
+
+  ```markdown
+  [![Graded on X Layer by Gris](https://raw.githubusercontent.com/UEddy/Gris/main/docs/badge/graded-by-gris.svg)](https://1-2-449.tapekit.org/#/node/relay2.taperelay.com)
+  ```
+- **relay3**
+
+  ```markdown
+  [![Graded on X Layer by Gris](https://raw.githubusercontent.com/UEddy/Gris/main/docs/badge/graded-by-gris.svg)](https://1-2-449.tapekit.org/#/node/relay3.taperelay.com)
+  ```
+- **relay4**
+
+  ```markdown
+  [![Graded on X Layer by Gris](https://raw.githubusercontent.com/UEddy/Gris/main/docs/badge/graded-by-gris.svg)](https://1-2-449.tapekit.org/#/node/relay4.taperelay.com)
+  ```
+- **relay5**
+
+  ```markdown
+  [![Graded on X Layer by Gris](https://raw.githubusercontent.com/UEddy/Gris/main/docs/badge/graded-by-gris.svg)](https://1-2-449.tapekit.org/#/node/relay5.taperelay.com)
+  ```
 
 ## Beyond TapeRelay
 

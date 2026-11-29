@@ -11,9 +11,11 @@ import { SIGNED_FEATURES } from '../signed/flag.ts';
 import { listenForWallets } from './wallets.ts';
 import { BOT_USERNAME } from '../signed/telegram-code.ts';
 import { explainPayment, priceText, PLANS, ASK_ABOVE, type PlanId } from '../signed/payment.ts';
+import { proveAll } from './proof.ts';
+import { loadNode, viewNode, type NodeState } from './nodepage.ts';
 import { builtInNetlist, loadNetlist, newCircuitState, rerunLatest, viewCircuit } from './circuit.ts';
 
-type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null; canonical?: string | null; mirror?: string | null; payTo?: string | null };
+type Cfg = { rpc: string[]; scorecard: string | null; scorecardRpc: string | null; nodes: string[]; example: string; grisCircuit?: string | null; canonical?: string | null; mirror?: string | null; payTo?: string | null; guideFile?: string | null };
 type MapData = { at: string; processors: number; circuits: number; taperelay: Array<{ circuit: string; nodes: string[]; title?: string | null }> };
 type NodeLive = { host: string; ok: boolean; ms: number; operatorId: string | null; standing: Standing | null; inboxDays: number | null };
 
@@ -36,6 +38,7 @@ const S = {
   check: { state: 'empty' as 'empty' | 'loading' | 'done' | 'error', step: 0, input: '', report: null as FileReport | null, paid: {} as Record<string, { paidBytes: number; nextExpiry: number } | null>, error: '' },
   alerts: [] as Array<{ level: '' | 'warn' | 'bad'; text: string; at: number }>,
   circuit: newCircuitState(),
+  node: null as NodeState | null,
   circuitLoading: false,
   deepLink: '',
   score: null as null | { info: Awaited<ReturnType<typeof scorecardInfo>>; history: Record<string, ScoreRecord[]> } | { error: string; tries: number } | { loading: true; attempt: number; of: number },
@@ -106,7 +109,34 @@ function viewHome() {
     </div>
     <p class="foot">A keyless monitor would have called this file healthy for 30 days, right up to the deletion. The hourly watcher graded relay2 healthy too, because it checks without the owner's key; that is why the signed check exists.</p>
   </section>
+  ${startHere(true)}
   ${faq()}`;
+}
+
+/**
+ * Start here: five things a judge can do with no wallet. Step 1 uses config.json's guideFile, a public hash@app (never
+ * a share link with a key); without one, it opens the checker empty.
+ */
+function guideSteps() {
+  const f = S.cfg.guideFile ?? null;
+  const safe = f && /^(?:0x)?[0-9a-fA-F]{64}@[0-9.]+(?:\.tape)?$/.test(f) ? f : null;
+  return [
+    { n: '1', title: 'Check a link', body: safe ? 'Gris asks every node for every block of a public test file, with no wallet. About 15 seconds.' : 'Paste any TapeRelay share link, or press "Try the TapeRelay whitepaper" on that page. No wallet, about 15 seconds.', href: safe ? `#/check?link=${encodeURIComponent(safe)}` : '#/check', cta: safe ? 'Check the test file' : 'Open the checker' },
+    { n: '2', title: 'See the nodes', body: 'The five TapeRelay nodes, graded every hour on X Layer, read from the scorecard contract.', href: '#/nodes', cta: 'Node scorecards' },
+    { n: '3', title: 'Prove the circuit', body: 'Run all 128 cases of the grading circuit through X Layer and compare each one. One click.', href: '#/circuit?prove=1', cta: 'Prove every case' },
+    { n: '4', title: 'Read a node page', body: 'One node: its grade, latency, the last 7 days and the transaction of its latest write.', href: '#/node/relay2.taperelay.com', cta: 'relay2' },
+    { n: '5', title: 'What owners get', body: 'Alerts in their TapeRelay inbox and on Telegram, repair with one signature, and plans from free to App Plus.', href: '#/alerts', cta: 'Alerts and plans' },
+  ];
+}
+function startHere(compact: boolean) {
+  const steps = guideSteps();
+  return `<section class="section start${compact ? ' compact' : ''}"><div class="head"><h2>Start here</h2><span class="faint">no wallet needed${compact ? ' · <a href="#/guide">the guide</a>' : ''}</span></div>
+    <ol class="steps5">${steps.map((s) => `<li><span class="n">${s.n}</span><div><b>${s.title}</b>${compact ? '' : `<p>${s.body}</p>`}</div><a class="btn" href="${s.href}">${s.cta}</a></li>`).join('')}</ol></section>`;
+}
+function viewGuide() {
+  return `<p class="kicker">Start here</p><h1>Five minutes, no wallet.</h1>
+  <p class="lede">Everything below runs in this page and reads X Layer directly. Owners sign only for their own files; you don't need to.</p>
+  ${startHere(false)}`;
 }
 
 /** Short answers, kept exact (video/NOTES.md "Claims to keep exact"). */
@@ -345,7 +375,7 @@ function viewNodes() {
   <p class="muted" style="margin:6px 0 0"><a href="#/circuit">How the grade is made: the circuit, and rerun it yourself</a></p>
   <section class="section" style="margin-top:32px"><div class="sc">
     <div class="sr2 th"><span>Node</span><span>Grade</span><span>${source === 'chain' ? 'Healthy rounds' : 'Latency, this browser'}</span><span class="hide-t">Latency</span><span>Objects</span><span>${source === 'chain' ? 'Epochs, oldest left' : ''}</span></div>
-    ${rows.map((r) => `<div class="sr2"><b>${short(r.host)}${shortInbox(r.host) ? `<small class="inbox" title="keeps unread inbox messages ${shortInbox(r.host)} days">inbox ${shortInbox(r.host)} d</small>` : ''}</b><span class="g ${r.verdict > 0 ? verdictTone(r.verdict) : ''}"><span class="dot ${r.verdict > 0 ? verdictTone(r.verdict) : r.verdict < 0 ? 'off' : ''}"></span>${r.verdict < 0 ? (source === 'chain' ? 'no record' : loading ? 'reading…' : 'from scorecard') : VERDICT[r.verdict]}</span><span class="d">${source !== 'chain' ? (r.latency === null ? '<span class="faint">·</span>' : `${r.latency}<small>ms</small>`) : r.avail === null ? '<span class="faint">·</span>' : `${r.avail}<small>%</small>`}</span><span class="d hide-m hide-t">${r.latency === null ? '·' : `${r.latency}<small>ms</small>`}</span><span class="d hide-m">${r.objects ?? '<span class="faint">·</span>'}</span><span class="strip" aria-label="${r.strip.length} epochs">${r.strip.map((x) => `<i class="${!x.epoch ? 'gap' : x.verdict ? 'd' + x.verdict : ''}" title="${x.epoch ? `epoch ${x.epoch}: ${VERDICT[x.verdict]}` : 'no record (gap)'}"></i>`).join('')}</span></div>`).join('')}
+    ${rows.map((r) => `<div class="sr2"><b><a class="nlink" href="#/node/${r.host}">${short(r.host)}</a>${shortInbox(r.host) ? `<small class="inbox" title="keeps unread inbox messages ${shortInbox(r.host)} days">inbox ${shortInbox(r.host)} d</small>` : ''}</b><span class="g ${r.verdict > 0 ? verdictTone(r.verdict) : ''}"><span class="dot ${r.verdict > 0 ? verdictTone(r.verdict) : r.verdict < 0 ? 'off' : ''}"></span>${r.verdict < 0 ? (source === 'chain' ? 'no record' : loading ? 'reading…' : 'from scorecard') : VERDICT[r.verdict]}</span><span class="d">${source !== 'chain' ? (r.latency === null ? '<span class="faint">·</span>' : `${r.latency}<small>ms</small>`) : r.avail === null ? '<span class="faint">·</span>' : `${r.avail}<small>%</small>`}</span><span class="d hide-m hide-t">${r.latency === null ? '·' : `${r.latency}<small>ms</small>`}</span><span class="d hide-m">${r.objects ?? '<span class="faint">·</span>'}</span><span class="strip" aria-label="${r.strip.length} epochs">${r.strip.map((x) => `<i class="${!x.epoch ? 'gap' : x.verdict ? 'd' + x.verdict : ''}" title="${x.epoch ? `epoch ${x.epoch}: ${VERDICT[x.verdict]}` : 'no record (gap)'}"></i>`).join('')}</span></div>`).join('')}
   </div>
   <p class="note">${inboxNote()}${untested.length ? `${untested.join(' and ')} ${untested.length === 1 ? 'holds' : 'hold'} none of the files Gris watches, so ${untested.length === 1 ? 'it is' : 'they are'} graded on reachability and speed only. ` : ''}Each round checks five things: reachable, recorded, right size, right bytes, fast enough. One failed round is degraded, three in a row is down, one good round resets it.${sc ? ` Read from scorecard <span class="mono">${esc(S.cfg.scorecard!.slice(0, 10))}…</span>, written by <span class="mono">${esc(sc.info.watcher.slice(0, 10))}…</span>.` : ''}</p></section>`;
 }
@@ -439,7 +469,7 @@ function viewStates() {
 
 // ---------- routing and loading ----------
 
-const ROUTES: Record<string, () => string> = { '': viewHome, network: viewNetwork, check: viewCheck, nodes: viewNodes, alerts: viewAlerts, states: viewStates, circuit: () => viewCircuit(S.circuit, { esc, scorecard: S.cfg.scorecard, short }) };
+const ROUTES: Record<string, () => string> = { '': viewHome, network: viewNetwork, check: viewCheck, nodes: viewNodes, alerts: viewAlerts, states: viewStates, guide: viewGuide, circuit: () => viewCircuit(S.circuit, { esc, scorecard: S.cfg.scorecard, short }) };
 function route() { return location.hash.replace(/^#\/?/, '').split('?')[0]; }
 /**
  * The same files are served from chain on DeWEB (canonical) and from a fast mirror on Vercel. Nothing here is
@@ -484,12 +514,39 @@ function deepLink() {
   S.deepLink = link;
   void runCheck(link);
 }
+/** #/node/<host>: one of the configured nodes, read from the scorecard on chain when the page opens. */
+function ensureNode() {
+  const r = route();
+  if (!r.startsWith('node/') || !S.rpc) return;
+  const host = decodeURIComponent(r.slice(5));
+  if (S.node && S.node.host === host && S.node.state !== 'error') return;
+  if (!S.cfg.nodes.includes(host)) { S.node = { host, state: 'error', data: null, error: 'not one of the five official nodes' }; return; }
+  S.node = { host, state: 'loading', data: null, error: '' };
+  loadNode(S.rpc, host, OPERATOR[host])
+    .then((data) => { if (S.node?.host === host) S.node = { host, state: 'done', data, error: '' }; })
+    .catch((e) => { if (S.node?.host === host) S.node = { host, state: 'error', data: null, error: String((e as Error)?.message ?? e).slice(0, 120) }; })
+    .finally(() => { if (route() === `node/${host}`) render(); });
+}
+function autoProve() {
+  if (route() !== 'circuit') return;
+  if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('prove') === '1' && S.circuit.proof.state === 'idle') void prove();
+}
 function ensureCircuit() {
   if (route() !== 'circuit' || S.circuit.netlist || S.circuitLoading || !S.rpc) return;
   S.circuitLoading = true;
   loadNetlist(S.rpc).then((n) => { S.circuit.netlist = n; })
     .catch((e) => { S.circuit.netlist = builtInNetlist(); S.circuit.netlistError = `The tapeout transaction could not be read just now (${String((e as Error)?.message ?? e).slice(0, 80)}), so this is the copy built into the site.`; })
     .finally(() => { S.circuitLoading = false; if (route() === 'circuit') render(); });
+}
+async function prove() {
+  const p = S.circuit.proof;
+  p.state = 'running'; p.error = ''; render();
+  try {
+    const els = (S.circuit.netlist ?? builtInNetlist()).els;
+    p.result = await proveAll({ rpcs: S.cfg.rpc, circuits: '0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb', circuitId: 1, els });
+    p.state = 'done';
+  } catch (e) { p.state = 'error'; p.error = String((e as Error)?.message ?? e).slice(0, 120); }
+  if (route() === 'circuit') render();
 }
 async function rerun() {
   if (!S.cfg.scorecard) return;
@@ -504,7 +561,7 @@ async function rerun() {
 
 function render() {
   const r = route();
-  const v = ROUTES[r] ?? viewHome;
+  const v = r.startsWith('node/') ? () => viewNode(S.node, { esc, short }) : ROUTES[r] ?? viewHome;
   $('#view').innerHTML = mirrorNote() + v() + footer();
   document.querySelectorAll('.nav a, .tabs-m a').forEach((a) => { if ((a as HTMLAnchorElement).hash.replace(/^#\/?/, '') === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const ok = S.live.filter((n) => n.ok).length, cut = S.live.some((n) => n.standing?.cutoff.open);
@@ -606,6 +663,7 @@ document.addEventListener('click', (e) => {
   const go = (t.closest('[data-goto]') as HTMLElement | null)?.dataset.goto;
   if (go === 'faq') { e.preventDefault(); const scroll = () => document.querySelector('.faq')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (route() === '') scroll(); else { location.hash = '#/'; setTimeout(scroll, 60); } }
   if (a === 'rerun') void rerun();
+  if (a === 'prove') void prove();
   if (a === 'score-retry') void loadScore();
   if (a === 'subscribe' && !S.check.report) {
     // Said right next to the button, not only in the page text.
@@ -619,7 +677,7 @@ document.addEventListener('submit', (e) => {
   const f = e.target as HTMLFormElement;
   if (f.dataset.form === 'check') { e.preventDefault(); void runCheck(String(new FormData(f).get('link') ?? '')); }
 });
-window.addEventListener('hashchange', () => { deepLink(); ensureCircuit(); render(); ($('#view') as HTMLElement).focus({ preventScroll: true }); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { deepLink(); ensureCircuit(); ensureNode(); autoProve(); render(); ($('#view') as HTMLElement).focus({ preventScroll: true }); window.scrollTo(0, 0); });
 $('#theme').addEventListener('click', () => {
   const cur = document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   document.documentElement.dataset.theme = cur === 'light' ? 'dark' : 'light';
@@ -640,7 +698,7 @@ $('#theme').addEventListener('click', () => {
   render();
   void loadLive();
   void loadScore();
-  deepLink(); ensureCircuit();
+  deepLink(); ensureCircuit(); ensureNode(); autoProve();
   const auto = params.get('check');
   if (auto) void runCheck(auto === 'example' ? S.cfg.example : auto);
   void worst; void hostOf;
