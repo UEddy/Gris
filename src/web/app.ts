@@ -123,7 +123,7 @@ const FAQ: Array<[string, string]> = [
   ['Is the site centralised?', 'The canonical site is served from chain on DeWEB, at 1-2-449.tapekit.org. tryGris (trygris.vercel.app) is a fast mirror with byte-identical files, checked by sha256 against the copy on chain. The only always-on part is the watcher, and it holds no user keys.'],
   ['Who built it?', 'One developer, UEddy, alone, for the X Layer TapeOut Accelerate hackathon. Updates on X: <a href="https://x.com/tryGris" target="_blank" rel="noopener">@tryGris</a>.'],
 ];
-const faq = () => `<section class="section faq"><div class="head"><h2>Questions</h2></div>${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join('')}</section>`;
+const faq = () => `<section class="section faq" id="faq"><div class="head"><h2>Questions</h2></div>${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join('')}</section>`;
 
 // ---------- network ----------
 
@@ -455,10 +455,25 @@ function mirrorNote(): string {
   if (where() === 'mirror' && canon) return `<div class="mirror-note" role="note">This is a fast mirror of Gris. The canonical site is served from chain on DeWEB: <a href="${esc(canon)}">${esc(canon.replace(/^https?:\/\/|\/$/g, ''))}</a>. Both serve the same files, checked by sha256 against the copy on X Layer.</div>`;
   return '';
 }
+/** The site footer: what Gris is, where to go, and where this copy is served from. */
 function footer(): string {
   const canon = S.cfg.canonical, mirror = S.cfg.mirror;
-  if (where() === 'mirror') return canon ? `<footer class="foot">Fast mirror. Canonical site, served from chain on DeWEB: <a href="${esc(canon)}">${esc(canon.replace(/^https?:\/\/|\/$/g, ''))}</a></footer>` : '';
-  return mirror ? `<footer class="foot">Served from chain on DeWEB. <a href="${esc(mirror)}${location.hash}">Fast mirror</a></footer>` : '';
+  const host = (u: string) => u.replace(/^https?:\/\/|\/$/g, '');
+  const onMirror = where() === 'mirror';
+  const copy = onMirror
+    ? (canon ? `<a href="${esc(canon)}">Canonical site on DeWEB</a>` : '')
+    : (mirror ? `<a href="${esc(mirror)}${location.hash}">Fast mirror</a>` : '');
+  const served = onMirror ? 'Fast mirror on Vercel' : 'Served from chain on DeWEB';
+  const col = (title: string, links: string[]) => `<div><h3>${title}</h3><ul>${links.filter(Boolean).map((l) => `<li>${l}</li>`).join('')}</ul></div>`;
+  return `<footer class="site-foot">
+    <div class="sf-brand">${logo()}<span class="word">gris</span></div>
+    <p class="sf-tag">The availability layer for decentralized storage.</p>
+    <nav class="sf-cols" aria-label="Footer">
+      ${col('Product', ['<a href="#/check">Check a link</a>', '<a href="#/network">Network</a>', '<a href="#/nodes">Node scorecards</a>', '<a href="#/circuit">The circuit</a>', '<a href="#/alerts">Alerts and plans</a>'])}
+      ${col('Resources', ['<a href="https://github.com/UEddy/Gris#readme" target="_blank" rel="noopener">Docs</a>', '<a href="#/" data-goto="faq">FAQ</a>', '<a href="https://x.com/tryGris" target="_blank" rel="noopener">@tryGris on X</a>', `<a href="https://t.me/${esc(BOT_USERNAME)}" target="_blank" rel="noopener">Alerts on Telegram</a>`, copy])}
+    </nav>
+    <div class="sf-bottom"><span>${served}${canon && !onMirror ? ` · ${esc(host(canon))}` : ''}</span><span>Graded on X Layer · chainId 196 · circuit 1.2.449</span></div>
+  </footer>`;
 }
 
 /** #/check?link=<url-encoded share link or hash@app> runs the check on load. The link (and its #k key) stays in this page. */
@@ -588,6 +603,8 @@ document.addEventListener('click', (e) => {
   if (a === 'bench') { e.preventDefault(); document.getElementById('bench')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (a === 'example') { location.hash = '#/check'; void runCheck(S.cfg.example); }
   if (a === 'recount') void recount();
+  const go = (t.closest('[data-goto]') as HTMLElement | null)?.dataset.goto;
+  if (go === 'faq') { e.preventDefault(); const scroll = () => document.querySelector('.faq')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (route() === '') scroll(); else { location.hash = '#/'; setTimeout(scroll, 60); } }
   if (a === 'rerun') void rerun();
   if (a === 'score-retry') void loadScore();
   if (a === 'subscribe' && !S.check.report) {

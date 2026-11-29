@@ -414,3 +414,19 @@ svg.netlist .out rect{stroke:var(--ink)}
 .plans legend{padding:0 6px;font-size:13px;color:var(--ink-3);letter-spacing:.04em}
 .plans .tgopt{margin:6px 0 0}
 .plans a{color:var(--ink)}
+/* Site footer */
+.site-foot{margin:72px 0 0;padding:40px 0 28px;border-top:1px solid var(--line);color:var(--ink-2)}
+.site-foot .sf-brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.site-foot .sf-brand .logo{width:30px;height:30px}
+.site-foot .sf-brand .word{font-size:26px;font-weight:650;letter-spacing:-.03em}
+.site-foot .sf-tag{margin:12px 0 0;font-size:16px;color:var(--ink)}
+.site-foot .sf-cols{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:28px 48px;margin-top:36px}
+.site-foot h3{margin:0 0 14px;font-size:15px;font-weight:620;color:var(--ink)}
+.site-foot ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.site-foot a{color:var(--ink-2);text-decoration:none;font-size:15px}
+.site-foot a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.site-foot .sf-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+@media (max-width:720px){
+  .site-foot{margin-top:56px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .site-foot .sf-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 20px}
+}
