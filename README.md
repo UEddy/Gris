@@ -32,7 +32,7 @@ Uptime monitors and HEAD checks only see whether bytes are served, so they miss 
 - **Graded on chain.** Each node's grade is computed on X Layer by a circuit taped out on TapeOut, and anyone can [rerun it with no wallet](https://1-2-449.tapekit.org/#/circuit).
 - **Alerts where owners are.** Sealed TapeRelay messages, plus Telegram through [@tryGrisbot](https://t.me/tryGrisbot).
 - **Repair in one signature.**
-- **Live and paid.** Plans are paid in USD₮0 through OKX's x402 on X Layer ([Business model](#business-model)).
+- **Live and paid.** Plans are paid in USD₮0 through OKX's x402 on X Layer ([Business model](#business-model)). The first payment settled on mainnet on Nov 29: [`0x080959b0…5bddbe0f`](https://www.oklink.com/x-layer/tx/0x080959b0efe2697a2ba6280b3ba8ac6d9d739881bb66503764010a955bddbe0f).
 
 ### What's next
 
@@ -150,7 +150,7 @@ An upgrade from App to App Plus starts a new 30 days at the higher cap; it is no
 | What | Who pays | Status |
 |---|---|---|
 | The share-link check (dashboard, CLI, MCP `check_link`) | Nobody. It stays free forever. | Live |
-| Watching a file: record checks, alerts and one-signature repair | Each owner's first watched file is free. Then Personal, App or App Plus, as in the table above. The owner signs one EIP-3009 authorization in their wallet (no gas); it travels inside the sealed, signed subscription, and the watcher settles it through OKX's x402 facilitator on X Layer, then confirms the USD₮0 Transfer on chain before crediting. Payments go to my own receive address (`GRIS_PAY_TO`), never the deployer or the watcher. | Live. Three days before a paid file lapses the owner is warned (TapeRelay message and linked Telegram), then Gris stops watching it; nothing is deleted. |
+| Watching a file: record checks, alerts and one-signature repair | Each owner's first watched file is free. Then Personal, App or App Plus, as in the table above. The owner signs one EIP-3009 authorization in their wallet (no gas); it travels inside the sealed, signed subscription, and the watcher settles it through OKX's x402 facilitator on X Layer, then confirms the USD₮0 Transfer on chain before crediting. Payments go to my own receive address (`GRIS_PAY_TO`), never the deployer or the watcher. | Live. Three days before a paid file lapses the owner is warned (TapeRelay message and linked Telegram), then Gris stops watching it; nothing is deleted. First payment settled on mainnet, Nov 29 at 23:15 UTC: 2 USD₮0 for `gris-guide.txt`, [`0x080959b0…5bddbe0f`](https://www.oklink.com/x-layer/tx/0x080959b0efe2697a2ba6280b3ba8ac6d9d739881bb66503764010a955bddbe0f). A test by me: payer and receiver are both my wallets. |
 | A public badge for node operators, linking to a live node page read from their on-chain scorecard | Free for operators: their record is public on X Layer either way | Live. The badge image is static; the node page behind it is live (see Badge for node operators). |
 
 Why owners pay and keep paying:
@@ -391,6 +391,7 @@ Each claim links to the transaction, node response or file that shows it.
 
 | Claim | Evidence |
 |---|---|
+| The first paid file (Personal, 2 USD₮0) was settled through OKX's x402 facilitator and confirmed on chain before crediting; the receipt reached the TapeRelay inbox and Telegram 2 s later. A test between my own two wallets. | [`0x080959b0…5bddbe0f`](https://www.oklink.com/x-layer/tx/0x080959b0efe2697a2ba6280b3ba8ac6d9d739881bb66503764010a955bddbe0f) |
 | I bought BEM on the OKX DEX (the deployer's only purchase) | [`0x0f462012…574be9`](https://www.oklink.com/x-layer/tx/0x0f462012fbe98b47d1a605f2e7f24cec25fc0d9adafc7c34be4142122e574be9) |
 | The Gris processor exists: BEM approval, then `createCPU` (0.1 BEM) | [`0x96e5155c…aae91b`](https://www.oklink.com/x-layer/tx/0x96e5155c80db0967748fd162d6d04ba331fccbf40eb3b795487864b74baae91b), [`0x877bdbee…512a34`](https://www.oklink.com/x-layer/tx/0x877bdbeea16f258079f4b236110cc041e569291fc0141808698d48b392512a34) |
 | Transistors minted: 25 NAND, then 2 LATCH (an approval and 0.01 BEM each) | [`0xddb521fd…22a00b`](https://www.oklink.com/x-layer/tx/0xddb521fd424394cda7924d5d475aed9fee575ce83b54b6cec27308758d22a00b), [`0xe5fa5987…7c9b65`](https://www.oklink.com/x-layer/tx/0xe5fa5987100cfc914df77d45a4de4a116d54a1f6291e82a281cf02269e7c9b65), [`0xc30e7736…75bf8c`](https://www.oklink.com/x-layer/tx/0xc30e77367518730cea67c1c1812bebf11912b8a6fe27a82ddf8e614a4975bf8c), [`0x076237cc…0f12cf`](https://www.oklink.com/x-layer/tx/0x076237cc95b58495597a67af2f1436e088bda46be8c8bf8a08f5f8658c0f12cf) |
