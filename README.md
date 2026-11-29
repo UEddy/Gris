@@ -40,6 +40,7 @@ Uptime monitors and HEAD checks only see whether bytes are served, so they miss 
 2. **Watching for any share link.** Telegram-only watching, signed with any wallet, no TapeOut circuit needed.
 3. **More networks.** Connectors for IPFS pinning services, then Filecoin and Arweave. The checks, the on-chain grading circuit, the alerts and the repair stay the same; only the node connector is new for each network ([Beyond TapeRelay](#beyond-taperelay)).
 4. **Revenue.** Grow it through the App plans (20 and 50 USD₮0 a month) and the [MCP server](#for-ai-agents) for AI agents that depend on stored files.
+5. **A guarantee on Gris itself.** If Gris misses an hourly check, the owner's plan is extended for free. The scorecard already shows which hours were written, so the guarantee can be checked by anyone. Grades are already readable by any contract today ([Use Gris grades in your contract](#use-gris-grades-in-your-contract)).
 
 ## For judges: 3 minutes
 
@@ -210,6 +211,43 @@ Operators can put the badge on their own site. The badge image is static: it is 
   ```markdown
   [![Graded on X Layer by Gris](https://raw.githubusercontent.com/UEddy/Gris/main/docs/badge/graded-by-gris.svg)](https://1-2-449.tapekit.org/#/node/relay5.taperelay.com)
   ```
+
+## Use Gris grades in your contract
+
+Live today, no permission needed. Every grade the circuit computes is stored in the scorecard contract on X Layer, so any contract or app can read it and act on it: for example, store new files only on nodes graded healthy, or pause a feature when the node it depends on is down.
+
+Scorecard: [`0xD99BBb647770e78AD7139F005c6900afB5fbdc02`](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02) (chain 196). Nodes are keyed by their operator id in the TapeRelay registry (relay1 is 1, relay2 is 6); each [node page](https://1-2-449.tapekit.org/#/nodes) shows its id.
+
+```solidity
+interface IGrisScorecard {
+    struct Record {
+        uint32 epoch;          // hour number; 0 means no record
+        uint8 bits;            // bit 0 reachable, 1 recorded, 2 size match, 3 hash match, 4 latency in band
+        uint8 state;           // consecutive failed epochs, 0 to 3, from the circuit
+        uint8 verdict;         // 0 HEALTHY, 1 DEGRADED, 2 DOWN, from the circuit
+        uint32 objectsChecked;
+        uint32 objectsOk;
+        uint32 latencyMs;
+        uint64 writtenAt;      // block timestamp
+    }
+    function latest(uint64 node) external view returns (Record memory);
+    function history(uint64 node, uint32 fromEpoch, uint32 count) external view returns (Record[] memory);
+}
+
+contract UsesGris {
+    IGrisScorecard constant GRIS = IGrisScorecard(0xD99BBb647770e78AD7139F005c6900afB5fbdc02);
+
+    /// Healthy, and graded within the last two hours.
+    function nodeIsHealthy(uint64 node) public view returns (bool) {
+        IGrisScorecard.Record memory r = GRIS.latest(node);
+        return r.epoch != 0 && r.verdict == 0 && block.timestamp - r.writtenAt <= 2 hours;
+    }
+}
+```
+
+From the command line: `cast call 0xD99BBb647770e78AD7139F005c6900afB5fbdc02 "latest(uint64)" 6 --rpc-url https://rpc.xlayer.tech` returns relay2's latest record.
+
+Always check `writtenAt`: a grade is only as fresh as the last hourly write, and a contract should not trust an old one.
 
 ## Beyond TapeRelay
 
