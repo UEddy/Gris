@@ -18,6 +18,29 @@ Same file (`gris-test.txt`), same node (relay2), real release on mainnet. Times 
 
 A keyless monitor would have reported this file healthy for 30 days, right up to the deletion. The HEAD results are the release script's own output (`spikes/src/release-one.ts`); the epoch line is from the watcher's log; the screenshots are below.
 
+## The problem, how Gris differs, what's next
+
+### What problem Gris solves
+
+Decentralized storage runs on trust: a node says it holds your file, and nobody independent checks. On TapeRelay it is worse than downtime. When a node drops a file's record, it keeps serving the bytes for 30 days and then deletes them, so every outside check says healthy until the file is gone. Owners find out after the loss. Of the 25 apps on X Layer that keep files on TapeRelay, 2 keep every copy on a single node, so one node going down takes all their files with it.
+
+### How Gris differs from existing solutions
+
+Uptime monitors and HEAD checks only see whether bytes are served, so they miss the 30-day silent drop. The table above is the proof from mainnet on Nov 27: a keyless check said `200 200 200` while Gris caught the dropped record, sent an alert, and the owner repaired it with one signature. Gris also takes no node's word for anything:
+
+- **Independent checks.** It checks every copy on every node itself.
+- **Graded on chain.** Each node's grade is computed on X Layer by a circuit taped out on TapeOut, and anyone can [rerun it with no wallet](https://1-2-449.tapekit.org/#/circuit).
+- **Alerts where owners are.** Sealed TapeRelay messages, plus Telegram through [@tryGrisbot](https://t.me/tryGrisbot).
+- **Repair in one signature.**
+- **Live and paid.** Plans are paid in USD₮0 through OKX's x402 on X Layer ([Business model](#business-model)).
+
+### What's next
+
+1. **First apps.** Onboard the first apps, starting with the 2 that keep every copy on one node, through the Accelerate community and the TapeOut Telegram.
+2. **Watching for any share link.** Telegram-only watching, signed with any wallet, no TapeOut circuit needed.
+3. **More networks.** Connectors for IPFS pinning services, then Filecoin and Arweave. The checks, the on-chain grading circuit, the alerts and the repair stay the same; only the node connector is new for each network ([Beyond TapeRelay](#beyond-taperelay)).
+4. **Revenue.** Grow it through the App plans (20 and 50 USD₮0 a month) and the [MCP server](#for-ai-agents) for AI agents that depend on stored files.
+
 ## For judges: 3 minutes
 
 1. **No wallet, 30 seconds.** Open https://1-2-449.tapekit.org/#/check (or the mirror, https://trygris.vercel.app/#/check), click "Try the TapeRelay whitepaper", and see **Alive** with the coverage map.
