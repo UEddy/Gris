@@ -39,3 +39,6 @@ video/public/capture/
 video/public/vo/
 video/public/launch/vo/
 video/public/launch/music.mp3
+
+# Output of the browser checks (scripts/features-check.cjs, screens.cjs); made fresh on every run
+screenshots/
