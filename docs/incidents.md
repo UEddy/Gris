@@ -35,3 +35,20 @@ journalctl -u gris-watcher --since "2026-11-27 06:59:00" --until "2026-11-27 07:
 ```bash
 journalctl -u gris-watcher -n 15 --no-pager      # "mainnet preflight ok", then the next hour's "write mainnet success"
 ```
+
+## Epochs 498857, 498858 and 498860 (Nov 28, 17:00 to 20:00 UTC): false "not recorded" alerts from a second run of the same epoch
+
+**What happened.** Three hourly alerts said an epoch "was not recorded on chain". Each one came about 40 seconds after that epoch's own log line `write mainnet success`. The chain refused the second attempt with `EpochNotAfterLast(e, e)`: it already held the epoch.
+
+**What the chain shows** (read-only, Nov 28, `contracts/script/check.sh watcher`):
+- 87 batches written and watcher nonce 87 by epoch 498860: one transaction per epoch, no duplicate sent;
+- every failed attempt stopped at the gas estimate, so nothing was signed or sent and no gas was spent;
+- no hour is missing.
+
+**Cause.** The watcher ticks every 60 seconds and marks an epoch done only when the whole run ends. Since paid watching (Nov 28), a run continues after the write to check subscribed files, so it can last longer than 60 seconds. The next tick then started the same epoch again. Epoch 498859 finished in time and had no second run.
+
+**Fix** (commit `a2a729f`, on the droplet from 20:36 UTC on Nov 28):
+- one tick at a time: a tick that finds the previous one still running does nothing;
+- `EpochNotAfterLast(e, e)` for the epoch being written counts as already recorded, not as a failure, so a restart after a write cannot raise a false alert either.
+
+No further "not recorded" alert after the fix.

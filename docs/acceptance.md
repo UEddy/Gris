@@ -1,4 +1,4 @@
-# Acceptance: the last checks before I submit (Dec 4 and 5)
+# Acceptance: the last checks before the Dec 7 deadline
 
 I run every line on the live product, not on my laptop's build. I tick pass or fail for each. Any fail gets fixed and the line is checked again before Dec 6.
 

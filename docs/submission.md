@@ -26,7 +26,7 @@ No placeholder is left. The personal fields are mine to fill in by hand.
 **For judges: 3 minutes**
 
 1. **No wallet, 30 seconds.** Open https://1-2-449.tapekit.org/#/check (or https://trygris.vercel.app/#/check), click "Try the TapeRelay whitepaper", and see Alive with the coverage map.
-2. **On-chain grades.** The Nodes page reads the scorecard `0xD99BBb647770e78AD7139F005c6900afB5fbdc02` on X Layer. The grades come from the TapeOut circuit `1.2.449`: 62 hourly records, none missed, as of 19:00 UTC on Nov 27.
+2. **On-chain grades.** The Nodes page reads the scorecard `0xD99BBb647770e78AD7139F005c6900afB5fbdc02` on X Layer. The grades come from the TapeOut circuit `1.2.449`: every hour since 06:00 UTC on Nov 25, none missed (87 batches in 87 hours by 20:00 UTC on Nov 28).
 3. **The full loop on mainnet, Nov 27.** relay2 dropped its records for `gris-test.txt`. The owner's signed check caught it (Thin, amber), the alert came on Telegram and in the TapeRelay inbox at 15:01, one signature repaired it (3 claimed back), and the all-clear came at 16:01 (Lagos time, UTC+1). The screenshots are in the README, under "For judges", from `docs/images/nov27/`.
 4. **Verify it yourself, read-only.** `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` prints the batches written and the last epoch. `check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 https://trygris.vercel.app/` prints "ok" for each of the five files.
 5. **Demo video:** https://youtu.be/JOzDS6hDAq0. **For agents:** `node bin/gris-mcp.mjs`, a read-only MCP server with four tools.
@@ -110,7 +110,7 @@ Why owners pay and keep paying:
 - **First users (planned).** The 25 TapeRelay apps, starting with the 2 that keep every file on relay1. I onboard them myself, with free watching during launch.
 - **Where builders work.** The GitHub Action (live), the MCP server (live), and a link from TapeRelay's own tools if the TapeOut team agrees (planned).
 - **Operators (live).** A live page per node from its on-chain scorecard (#/node/<host>), and a static badge that links to it.
-- **Public proof.** The hourly on-chain record (live: 62 records, none missed, as of 19:00 UTC on Nov 27), and a weekly network-health post on X (planned).
+- **Public proof.** The hourly on-chain record (live: every hour since Nov 25, none missed), and a weekly network-health post on X (planned).
 - **Pricing (live).** Checking a link is free, always. 1 file per app free; Personal 2 USD₮0 per extra file, App 20 USD₮0 (up to 100 files), App Plus 50 USD₮0 (up to 1,000), each per 30 days through x402 on X Layer; above 1,000, ask @tryGris.
 - **What I measure (planned).** Files watched, apps covered, dropped records caught, repairs completed.
 

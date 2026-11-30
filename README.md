@@ -45,7 +45,7 @@ Uptime monitors and HEAD checks only see whether bytes are served, so they miss 
 ## For judges: 3 minutes
 
 1. **No wallet, 30 seconds.** Open https://1-2-449.tapekit.org/#/check (or the mirror, https://trygris.vercel.app/#/check), click "Try the TapeRelay whitepaper", and see **Alive** with the coverage map.
-2. **On-chain grades.** The Nodes page (`#/nodes`) reads the [scorecard](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02) on X Layer. Each grade comes from the TapeOut circuit `1.2.449` on the [circuits contract](https://www.oklink.com/x-layer/address/0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb) ([tapeout tx](https://www.oklink.com/x-layer/tx/0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695f0669e9458302)). As of 19:00 UTC on Nov 27: 62 hourly records, none missed. The Circuit page (`#/circuit`) reruns the circuit's `step()` read-only for the latest epoch and shows "matches" for each node.
+2. **On-chain grades.** The Nodes page (`#/nodes`) reads the [scorecard](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02) on X Layer. Each grade comes from the TapeOut circuit `1.2.449` on the [circuits contract](https://www.oklink.com/x-layer/address/0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb) ([tapeout tx](https://www.oklink.com/x-layer/tx/0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695f0669e9458302)). Every hour since the first record at 06:00 UTC on Nov 25: 87 batches in 87 hours by 20:00 UTC on Nov 28, one transaction each (watcher nonce 87), none missed. The Circuit page (`#/circuit`) reruns the circuit's `step()` read-only for the latest epoch, and "Prove every case" runs all 128 possible cases through it on X Layer.
 3. **The full loop on mainnet, Nov 27.** relay2 really dropped its records for `gris-test.txt`. The owner's signed check caught it (Thin, amber), the alert arrived on Telegram (my operator bot, [@tryGrisbot](https://t.me/tryGrisbot)) and in the TapeRelay inbox at 15:01, one signature repaired it (3 claimed back), and the all-clear came at 16:01. Times are Lagos time, UTC+1. Judges cannot sign as the owner, so these screenshots from that run are the evidence:
 
    | Before: all 3 blocks recorded | The gap: relay2 no longer records 3 of 3 | Thin: relay2 amber |
@@ -72,7 +72,7 @@ I built this alone for the X Layer TapeOut Accelerate hackathon. It covers:
 
 Live dashboard, served from chain on DeWEB: **https://1-2-449.tapekit.org/** (circuit `1.2.449`, container [`0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12`](https://www.oklink.com/x-layer/address/0xDa8E66FDaF3111FCe53E8cBe0F7224eE500bEC12)). No wallet needed to view it. Updates on X: [@tryGris](https://x.com/tryGris).
 
-In TapeTape (the TapeOut messenger's DeWEB browser), open **`tape://1.2.449.tape/`** (typing `1.2.449` also works). Per TAP-10 §3.1 and §3.2 the name is `<circuit id>.<area code>.<processor number>.tape`: circuit 1, area code 2 for X Layer, processor 449. The site follows TAP-10 §7.2 (its files are stored as `index.html`, `app.js` and so on, with no leading `/`) and needs no service worker: it registers none, its paths are relative and its routes are `#/` routes, so it runs the same in a WebView as on the web gateway.
+In TapeTape (the TapeOut messenger's DeWEB browser), open **`tape://1.2.449.tape/`** (typing `1.2.449` also works). Per TAP-10 §3.1 and §3.2 the name is `<circuit id>.<area code>.<processor number>.tape`: circuit 1, area code 2 for X Layer, processor 449. The site follows TAP-10 §7.2 (its files are stored as `index.html`, `app.js` and so on, with no leading `/`) and needs no service worker: it registers none, its paths are relative and its routes are `#/` routes, so it should run the same in a WebView as on the web gateway. I have not yet opened it inside TapeTape itself.
 
 Mirror: a fast copy of the same files on Vercel, tryGris, at https://trygris.vercel.app/ ([`docs/mirror.md`](docs/mirror.md)). The DeWEB site is the canonical one. On Nov 27, all five files on the mirror matched the copy on chain. `contracts/script/check.sh mirror` checks that the mirror serves the on-chain files byte for byte.
 
@@ -165,12 +165,12 @@ No ad spend. Each line says what is live today and what is planned.
 | # | Step | Status |
 |---|---|---|
 | 1 | **Free wedge.** The share-link check needs no wallet and no sign-up, and answers in about 15 seconds, on DeWEB (https://1-2-449.tapekit.org/) and on the tryGris mirror (https://trygris.vercel.app/). Each check also lists the owner-only rows, such as dropped records and over-quota deletion, which watching covers. So a builder sees what watching would catch. | Live |
-| 2 | **First users.** The 25 TapeRelay apps, starting with the 2 that keep every file on relay1 (`聊天 - TapeRelay`, `1388.2.265`, and `1398.2.265`). I onboard them myself: free watching for the first apps during launch, set up by hand. | Planned |
+| 2 | **First users.** The 25 TapeRelay apps, starting with the 2 that keep every file on relay1 (`1388.2.265`, titled "聊天 - TapeRelay", and `1398.2.265`; both still relay1 only on Nov 29). I onboard them myself: free watching for the first apps during launch, set up by hand. | Planned |
 | 3 | **Where builders already work.** The Gris GitHub Action in their CI. | Live |
 | | The MCP server for their agents. | Live |
 | | A link from TapeRelay's own tools, if the TapeOut team agrees. | Planned |
 | 4 | **Operators as distribution.** Each node has a live page read from its on-chain scorecard, and a badge that links to it for its users. Healthy operators share it, and that brings their apps to Gris. | Live |
-| 5 | **Public proof.** The hourly on-chain record: 62 hourly records, none missed, from the first record at 06:00 UTC on Nov 25 to 19:00 UTC on Nov 27. `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` reads the current number. | Live |
+| 5 | **Public proof.** The hourly on-chain record: every hour since the first record at 06:00 UTC on Nov 25, none missed (87 batches in 87 hours by 20:00 UTC on Nov 28). `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` reads the current number. | Live |
 | | A weekly network-health post on X (@tryGris), from the scorecard. | Planned |
 | 6 | **Pricing.** Checking a link is free, always. 1 watched file per app is free; Personal 2 USD₮0 per extra file, App 20 USD₮0 (up to 100 files) and App Plus 50 USD₮0 (up to 1,000 files), each per 30 days through x402 on X Layer; above 1,000, ask @tryGris. | Live |
 | 7 | **What I measure.** Files watched, apps covered, dropped records caught, repairs completed. | Planned |
@@ -389,12 +389,14 @@ The operator chat (`TELEGRAM_CHAT_ID`, my own) is separate from all of this: it 
 
 | Part | Where | What it does |
 |---|---|---|
-| Dashboard | `src/web`, `web/` | Network map with "what if a node goes down", the share-link checker, coverage map, countdowns, node scorecards, alerts. Runs every check in the browser; signed actions use the owner's wallet. 223 KB, 12 on-chain transactions on DeWEB. |
-| Watcher | `src/watcher`, `deploy/` | Every epoch: keyless checks, the verdict, one batch to the scorecard. Watches the registry for forced cutoffs. Telegram alerts to me: a failed or missed epoch, a relay degraded or down, gas below 0.002 OKB, and a daily 09:00 Lagos summary (tested on a fork with `npm run fork:selfalerts`). Dry run by default; systemd unit for my droplet. |
+| Dashboard | `src/web`, `web/` | Network map with "what if a node goes down", the share-link checker, coverage map, countdowns, node scorecards and a page per node, the circuit proof (all 128 cases on X Layer), a start-here guide, alerts, plans and payment, unlink and unsubscribe. Runs every check in the browser; signed actions use the owner's wallet. About 280 KB, 16 on-chain transactions on DeWEB, mirrored byte for byte on Vercel. |
+| Watcher | `src/watcher`, `deploy/` | Every epoch: keyless checks, the verdict, one batch to the scorecard. Watches the registry for forced cutoffs. Telegram alerts to me: a failed or missed epoch, a relay degraded or down, gas below 0.002 OKB, and a daily 09:00 Lagos summary (tested on a fork with `npm run fork:selfalerts`). Dry run by default; systemd unit for my droplet. For owners: reads signed subscriptions every 5 minutes, keeps the ledger of watched files and plans, settles payments through x402, and sends each owner's alerts to their TapeRelay inbox and linked Telegram chats. |
 | Dead-watcher check | `.github/workflows/deadman.yml`, `scripts/deadman.mjs` | A backup check on GitHub's servers, outside the droplet: it reads the scorecard without a key and alerts my Telegram if no epoch was written for 2 hours. It is scheduled hourly, but it runs only when GitHub schedules it, in practice far less often (GitHub ran it 7 times between Nov 24 and Nov 27), so it is not a guaranteed hourly check. It runs from the default branch, `main`. The watcher's own Telegram alerts and its daily summary are the first line. Tested on a fork with `npm run fork:deadman`. |
 | Telegram bot | [@tryGrisbot](https://t.me/tryGrisbot), token only on the droplet and in the repo's Actions secrets, `src/watcher/telegram-links.ts` | Two jobs. **Operator channel:** my own chat (`TELEGRAM_CHAT_ID`) gets everything: owners' file alerts, failed or missed epochs, low gas, the dead-watcher backup check and a daily 09:00 Lagos summary. **Per-owner alerts by deep link:** an owner who ticks "Also alert me on Telegram" when subscribing signs once and taps once. A random one-time code (256 bits) goes inside the sealed, signed subscription, and "Open in Telegram" sends `/start <code>` to the bot. The watcher reads it by long polling (`getUpdates`, no webhook, no open port), matches it against an accepted, signature-verified subscription, and links that chat. A code works once, for 30 minutes; don't share the link, because whoever opens it first gets the alerts. From then on the owner's file alerts (a copy lost, a record dropped or restored, trouble on a node their app uses) go to their TapeRelay inbox and to that chat; operator alerts never do. The owner can remove every linked chat at once with one signature (**Unlink all Telegram chats**, `gris/telegram-unlink/v1`), and Unsubscribe removes them too. The bot answers only `/start`, `/stop` and `/status`, never echoes what it is sent, and stores only chat ids, circuit names and file hashes. Routing in full: [How Telegram alerts reach the right person](#how-telegram-alerts-reach-the-right-person). The Nov 27 alert screenshot above is from this bot. |
 | Scorecard | `contracts/` | One record per node per epoch. The grade is computed on chain by the taped-out verdict circuit. |
 | Gris Action | `action/` | Record checks in the owner's own CI, with the owner's key in the owner's secrets. |
+| Payments | `src/signed/payment.ts`, `src/watcher/payments.ts` | One price table for the site and the watcher. An EIP-3009 authorization signed in the owner's wallet, settled through OKX's x402 facilitator, and credited only after the USD₮0 transfer is confirmed on chain. |
+| MCP server and CLI | `src/mcp`, `src/cli`, `bin/` | Read-only tools for AI agents ([For AI agents](#for-ai-agents)) and the `gris` command line. Neither signs or holds a key. |
 
 Four compressed screenshots are in `docs/` (292 KB in total):
 
@@ -422,7 +424,7 @@ Watcher dry run against a local fork (see `contracts/README.md` for the fork):
 ## Tests
 
 ```bash
-npm test          # 89 tests: engine, CLI, watcher, Action, the signed features and the MCP server, against fake nodes holding real files built by the TapeRelay client library
+npm test          # 145 tests (Nov 30): engine, CLI, watcher, Action, the signed features, payments, Telegram links and the MCP server, against fake nodes holding real files built by the TapeRelay client library
 npm run typecheck
 ```
 
@@ -439,7 +441,7 @@ Verified on mainnet, without a key or a transaction (details in `spikes/FINDINGS
 Verified on a local fork of X Layer mainnet, without spending:
 - only the registry's arbiter can propose, execute or cancel a forced cutoff, with a 3-day delay;
 - the full deployment (processor, verdict circuit, scorecard), staged exactly as on mainnet, with the dedicated deployer account;
-- the taped-out circuit against the rule on all 128 rows;
+- the taped-out circuit against the rule on all 128 rows (and since Nov 29 on mainnet too, below);
 - the watcher writing epochs (640,843 gas for a 5-node epoch), including a signed mainnet-mode write.
 
 Verified on mainnet with my keys (Nov 25, `spikes/FINDINGS.md`):
@@ -448,14 +450,21 @@ Verified on mainnet with my keys (Nov 25, `spikes/FINDINGS.md`):
 - repair restores the records (5 of 5, by claim);
 - circuit messages up to about 2,800 bytes are delivered and opened, 14 of 14.
 
+Verified on mainnet since (Nov 27 to 30):
+- a dropped record caught, alerted and repaired with one signature (Nov 27, the table at the top);
+- all 128 cases of the circuit through `step()` on X Layer, 128 of 128 (Nov 29, the Circuit page);
+- a paid file settled through OKX's x402 facilitator and checked on chain before crediting (Nov 29, Evidence);
+- Telegram linking, routing, owner-signed unlink and relinking, on my own chat (Nov 28 and 30).
+
 Not verified yet:
 - whether a message reaches every node in the recipient's discovery file or only one;
 - repair by upload, after a node has deleted the bytes (about 37 days after a release);
-- 7 days of mainnet records: the watcher went live on Nov 25, so the window completes on Dec 2.
+- 7 days of mainnet records: the watcher went live on Nov 25, so the window completes on Dec 2;
+- the site inside TapeTape itself: the name and file paths follow TAP-10, but I have not opened it in the app.
 
 ### Evidence
 
-Each claim links to the transaction, node response or file that shows it.
+Each claim links to the transaction, node response or file that shows it. Every watcher incident, what caused it and what changed, is in [`docs/incidents.md`](docs/incidents.md).
 
 | Claim | Evidence |
 |---|---|
