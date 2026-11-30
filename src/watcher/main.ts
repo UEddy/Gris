@@ -22,7 +22,7 @@ import type { FileReport } from '../engine/types.ts';
 import { buildBatch, epochOf, evidenceOf, gapsBetween, type NodeObservation } from './epoch.ts';
 import { pollCutoffs, cutoffMessage } from './cutoff.ts';
 import { diffAlerts, telegramSink, telegramStatus, type Alert, clip } from './alerts.ts';
-import { telegramLinks, ownersFor, BOT_USERNAME, type TelegramLinks } from './telegram-links.ts';
+import { telegramLinks, ownersFor, unlinkHandler, BOT_USERNAME, type TelegramLinks } from './telegram-links.ts';
 import { watchLedger, DEFAULT_MAX_FILES, type WatchLedger, type LedgerDeps } from './ledger.ts';
 import { paymentsFromEnv, tokenCheck } from './payments.ts';
 import { appendLog, chainStateOf, mainnetPreflight, saveEvidence, writeToFork, writeToMainnet, type WriteResult } from './writer.ts';
@@ -110,6 +110,8 @@ export class Watcher {
     this.ledgerDeps = { dataDir: cfg.dataDir, now: () => Math.floor(Date.now() / 1000), pay: pay.on ? pay.deps : null, payOff: pay.on ? undefined : 'not set up on this watcher', maxFiles: Number.isFinite(maxFiles) && maxFiles > 0 ? maxFiles : DEFAULT_MAX_FILES, notify: (owner, text, file) => this.alert('billing', text, file, undefined, owner), log: (line) => log(line) };
     this.ledger = this.relay ? watchLedger(this.ledgerDeps) : null;
     if (this.ledger) this.relay!.useLedger(this.ledger);
+    // The owner's signed unlink or unsubscribe removes every Telegram chat linked to them; an unlink gets a reply.
+    if (this.links) this.relay!.useTelegram(unlinkHandler(this.links, (...a) => this.alert(...a)));
     this.gris = env.GRIS_CIRCUIT ? normalizeCircuitInput(env.GRIS_CIRCUIT) : null;
     this.ownRecords = ownRecordSource(env, this.gris);
   }

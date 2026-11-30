@@ -14,7 +14,7 @@ import type { Rpc } from '../engine/chain.ts';
 import { assertHolder, startOwnerSession, SCOPES, type OwnerSession } from '../signed/session.ts';
 import { ownerListing, ownerRecordSource, repairFile, describeRepair } from '../signed/owner.ts';
 import { checkFile } from '../engine/checks.ts';
-import { subscribe } from '../signed/messages.ts';
+import { subscribe, telegramUnlink, unsubscribe } from '../signed/messages.ts';
 import { circuitIdentity, recipientKeyOf } from '../signed/identity.ts';
 import { httpRpc } from '../engine/chain.ts';
 import { keyString } from '@taperelay/client/src/encrypted.mjs';
@@ -157,6 +157,28 @@ export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: str
   });
 }
 
+/**
+ * One signature: a sealed, signed owner message to Gris. "tg-unlink" (gris/telegram-unlink/v1) removes every
+ * Telegram chat linked to the circuit and keeps watching; "unsubscribe" (gris/unsubscribe/v1) stops watching every
+ * file and removes the chats, and a paid plan stays valid until its date. Same key check and session as subscribe.
+ */
+export async function ownerMessageFromCheck(kind: 'tg-unlink' | 'unsubscribe', report: FileReport, rpc: Rpc, gris: string, rpcUrls: string[], show: (line: string) => void = () => {}): Promise<string> {
+  show("Reading Gris's message key from X Layer…");
+  const live = await liveGrisKey(rpcUrls, gris);
+  show(`Sealing to Gris's message key ${live.text}, read from X Layer just now (${live.agreed} RPC${live.agreed === 1 ? '' : 's'} agree).`);
+  const secretKey = crypto.getRandomValues(new Uint8Array(32));
+  return withSession(report, rpc, SCOPES.subscribe, async (s) => {
+    const o = { client: createClient(), servers: report.file.servers, auth: s.auth(), owner: s.account, gris, seal: { recipientKey: live.key, ownKey: { secretKey, publicKey: publicKeyOf(secretKey) } }, now: Math.floor(Date.now() / 1000) };
+    await (kind === 'tg-unlink' ? telegramUnlink(o) : unsubscribe(o));
+    secretKey.fill(0);
+    const name = s.account.replace(/\.tape$/, '');
+    if (kind === 'unsubscribe') { try { const m = watchedHere(); delete m[s.account]; localStorage.setItem(WATCHED_KEY, JSON.stringify(m)); } catch { /* private mode */ } }
+    return kind === 'tg-unlink'
+      ? `Sent. When Gris reads it (within a few minutes), every Telegram chat linked to ${name} is unlinked and gets one last message saying so. Watching continues. Gris replies in your TapeRelay inbox with how many chats were unlinked.`
+      : `Sent. When Gris reads it (within a few minutes), Gris stops watching every file of ${name} and unlinks its Telegram chats. A paid plan stays valid until its date if you subscribe again.`;
+  });
+}
+
 /** The button handler. Writes plain lines under the button that was pressed. */
 /** Which files this browser subscribed, per owner circuit: only to suggest "extra file" next time. Gris decides. */
 const WATCHED_KEY = 'gris-watched';
@@ -168,7 +190,7 @@ function rememberWatched(owner: string, root: string, plan: PlanId | null) {
   } catch { /* private mode */ }
 }
 
-export async function signedAction(a: 'repair' | 'subscribe' | 'records', c: { report: FileReport | null; rpc: Rpc; rpcUrls: string[]; gris?: string | null; short: (h: string) => string; esc: (s: unknown) => string; setReport?: (r: FileReport) => void; payTo?: string | null }) {
+export async function signedAction(a: 'repair' | 'subscribe' | 'records' | 'tg-unlink' | 'unsubscribe', c: { report: FileReport | null; rpc: Rpc; rpcUrls: string[]; gris?: string | null; short: (h: string) => string; esc: (s: unknown) => string; setReport?: (r: FileReport) => void; payTo?: string | null }) {
   const out = document.querySelector(`[data-out="${a}"]`) as HTMLElement | null;
   const say = (lines: string[]) => { if (ui.hint) { clearTimeout(ui.hint); ui.hint = null; } if (out) out.innerHTML = lines.map((l) => `<p>${c.esc(l)}</p>`).join(''); };
   if (!c.report) { say(['Check a share link first.']); return; }
@@ -182,6 +204,11 @@ export async function signedAction(a: 'repair' | 'subscribe' | 'records', c: { r
       if (o) o.innerHTML = lines.map((l) => `<p>${c.esc(l)}</p>`).join('');
       return;
     }
+    if (a === 'tg-unlink' || a === 'unsubscribe') {
+      if (!c.gris) { say(['Gris is not set up on this site yet.']); return; }
+      say([await ownerMessageFromCheck(a, c.report, c.rpc, c.gris, c.rpcUrls, (l) => say([l]))]);
+      return;
+    }
     if (a === 'repair') { const r = await repairFromCheck(c.report, c.rpc, (s) => c.short(s.split(':')[0])); c.setReport?.(r.report); const o = document.querySelector('[data-out="repair"]') as HTMLElement | null; if (o) o.innerHTML = r.lines.map((l) => `<p>${c.esc(l)}</p>`).join(''); return; }
     else if (c.gris) {
       const wantTg = !!(document.querySelector('[data-tg]') as HTMLInputElement | null)?.checked;
@@ -190,7 +217,7 @@ export async function signedAction(a: 'repair' | 'subscribe' | 'records', c: { r
       if (wantPay && !c.payTo) { say(['Payments are not set up on this site yet. Your free file still works.']); return; }
       const r = await subscribeFromCheck(c.report, c.rpc, c.gris, c.rpcUrls, (l) => say([l]), wantTg, wantPay ? c.payTo! : null, wantPay ? picked as PlanId : 'personal');
       say([r.text]);
-      if (r.telegram && out) out.insertAdjacentHTML('beforeend', `<p>Now link Telegram: open <b class="mono">@${BOT_USERNAME}</b> and tap Start. The link works once, for 30 minutes.</p><p><a class="btn primary" href="${c.esc(r.telegram)}" target="_blank" rel="noopener">Open in Telegram</a></p><p class="faint" style="font-size:13px">Send /status to the bot to see what the chat gets, /stop to unlink.</p>`);
+      if (r.telegram && out) out.insertAdjacentHTML('beforeend', `<p>Now link Telegram: open <b class="mono">@${BOT_USERNAME}</b> and tap Start. </p><p><a class="btn primary" href="${c.esc(r.telegram)}" target="_blank" rel="noopener">Open in Telegram</a></p><p class="tgwarn" data-tgwarn>This link works once, for 30 minutes. Don't share it: whoever opens it first gets your alerts.</p><p class="faint" style="font-size:13px">Send /status to the bot to see what the chat gets, /stop to unlink it. To unlink every chat at once, use Unlink all Telegram chats below.</p>`);
     }
   } catch (e) {
     const code = (e as { code?: unknown })?.code;

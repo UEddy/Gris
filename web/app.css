@@ -399,6 +399,16 @@ svg.netlist .out rect{stroke:var(--ink)}
 @media (max-width:640px){.br{grid-template-columns:1fr;gap:6px}.br.bh{display:none}}
 .tgopt{display:flex;gap:10px;align-items:center;margin:12px 0 2px;font-size:15px;cursor:pointer;flex-wrap:wrap}
 .tgopt input{width:18px;height:18px;accent-color:var(--ink)}
+/* The one-time Telegram link warning, and the owner's own controls */
+.tgwarn{margin:6px 0 0 28px;padding:6px 10px;border-left:2px solid var(--warn);background:var(--warn-bg);color:var(--ink);font-size:14px;max-width:62ch}
+.signed-out .tgwarn{margin-left:0}
+.owner-ctl .ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.owner-ctl .ctl:first-of-type{border-top:0}
+.owner-ctl .ctl p{margin:4px 0 0;color:var(--ink-2);font-size:14px;max-width:64ch}
+.owner-ctl .ctl .actions{margin:0;flex-direction:column;align-items:flex-end;gap:6px}
+.owner-ctl .ctl .need{align-self:flex-end;text-align:right;font-size:13px;max-width:240px}
+.owner-ctl .ctl .signed-out{grid-column:1/-1}
+@media (max-width:640px){.owner-ctl .ctl{grid-template-columns:1fr}.owner-ctl .ctl .actions,.owner-ctl .ctl .need{align-items:flex-start;align-self:flex-start;text-align:left}.tgwarn{margin-left:0}}
 /* Wallet picker and the inline "check a link first" note */
 .wpick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .wpick p{flex-basis:100%;margin:0 0 4px}

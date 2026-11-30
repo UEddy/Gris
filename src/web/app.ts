@@ -146,7 +146,7 @@ const FAQ: Array<[string, string]> = [
   ['Who grades the nodes, and can I verify it?', 'Every hour the watcher sends five yes-or-no checks per node to the scorecard contract on X Layer. The contract asks the TapeOut circuit 1.2.449 for the grade. You can rerun the circuit on the <a href="#/circuit">Circuit page</a>, with no wallet.'],
   ['Is my file key sent anywhere?', 'No. The key after #k= in a share link stays in your browser: browsers never send the part after # to a server, and this page only uses it to open the file index locally. The nodes are asked for blocks by their hashes.'],
   ['What does it cost?', 'Checking a link is free, always. Watching: 1 file per app is free; then Personal is 2 USD₮0 per extra file per 30 days, App is 20 USD₮0 per 30 days for up to 100 files, and App Plus is 50 USD₮0 per 30 days for up to 1,000 files (above that, ask @tryGris). You pay with one signature in your wallet (x402 through OKX\'s facilitator on X Layer; no gas), and renew by signing again: there are no automatic charges. Three days before a plan or a paid file runs out Gris warns you; then it keeps your free file and any file paid on its own, and stops the rest. Nothing is ever deleted.'],
-  ['Can I get alerts on Telegram?', 'Yes. When you subscribe, tick "Also alert me on Telegram", sign once, then tap Open in Telegram and Start in @tryGrisbot. The link works once, for 30 minutes, and only for a subscription your own circuit signed. Send /status to see what the chat gets and /stop to unlink. Gris stores the chat id and your file hashes, never a share-link key.'],
+  ['Can I get alerts on Telegram?', 'Yes. When you subscribe, tick "Also alert me on Telegram", sign once, then tap Open in Telegram and Start in @tryGrisbot. The link works once, for 30 minutes, and only for a subscription your own circuit signed. Don\'t share it: whoever opens it first gets your alerts. If a link reached someone else, press Unlink all Telegram chats on the Alerts page: one signature removes every chat linked to your app, and watching continues. In a chat, /status shows what that chat gets and /stop unlinks it. Gris stores the chat id and your file hashes, never a share-link key.'],
   ['Do I need a wallet?', 'Not to check a link, see the network or read the grades. Only the owner\'s own actions (the signed record check, repair and alerts) ask the owner\'s wallet to sign, and Gris never holds a key.'],
   ['What can agents do?', 'Ask questions through a read-only MCP server with four tools: check_link, node_scorecards, network_coverage and cutoff_status. An agent cannot sign, repair, subscribe or hold a key through it.'],
   ['What happens if a node is down?', 'Its row turns red, and the check says how many healthy copies are left. On the scorecard, one failed round is degraded and three in a row is down. Nodes do not copy to each other, so an app whose files are only on that node cannot reach them until it is back.'],
@@ -412,9 +412,26 @@ function viewAlerts() {
   </div>
   <section class="section"><div class="head"><h2>Live right now</h2><span class="faint">TapeRelay registry, read without a key</span></div>${liveLine}
     <label class="tgopt"><input type="checkbox" data-tg ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}><span>Also alert me on Telegram <span class="faint">(through @${esc(BOT_USERNAME)}: one signature, then one tap)</span></span></label>
+    <p class="tgwarn" data-tgwarn>This link works once, for 30 minutes. Don't share it: whoever opens it first gets your alerts.</p>
     ${payOption()}
     <div class="actions"><button class="btn primary" data-act="subscribe" ${SIGNED_FEATURES && S.cfg.grisCircuit ? '' : 'disabled'}>Subscribe with my signature</button>${SIGNED_FEATURES && !S.check.report ? `<span class="need" data-need="subscribe">Check a share link first: <a href="#/check">Check a link</a></span>` : ''}<span class="why" style="align-self:center">${SIGNED_FEATURES ? 'Check a link first, then subscribe: one signature, sent as a sealed message from your app. Your first watched file is free; each extra file is ' + priceText + '.' : 'Alerts to your app and to Telegram turn on with signed checks.'}</span></div>
-    <div class="signed-out" data-out="subscribe"></div></section>`;
+    <div class="signed-out" data-out="subscribe"></div></section>
+  ${ownerSection()}`;
+}
+
+/**
+ * The owner's own controls, after subscribing: each is one signature from the circuit's holder, a sealed message
+ * to Gris like the subscription. What each does is said here, before any wallet opens.
+ */
+function ownerSection() {
+  const on = SIGNED_FEATURES && !!S.cfg.grisCircuit;
+  const need = (a: string) => (on && !S.check.report ? `<span class="need" data-need="${a}">Check a share link of your app first: <a href="#/check">Check a link</a></span>` : '');
+  return `<section class="section owner-ctl"><div class="head"><h2>Your subscription</h2><span class="faint">for the app of the file you checked</span></div>
+    <div class="ctl"><div><b>Unlink all Telegram chats</b><p>One signature. Every Telegram chat linked to your app stops getting Gris alerts, including one that opened a link you shared by mistake. Each gets one last message saying so. Watching continues, in your TapeRelay inbox.</p></div>
+      <div class="actions"><button class="btn" data-act="tg-unlink" ${on ? '' : 'disabled'}>Unlink all Telegram chats</button>${need('tg-unlink')}</div><div class="signed-out" data-out="tg-unlink"></div></div>
+    <div class="ctl"><div><b>Unsubscribe</b><p>One signature. Gris stops watching all your files and removes your Telegram chats. A paid plan stays valid until its date if you subscribe again.</p></div>
+      <div class="actions"><button class="btn" data-act="unsubscribe" ${on ? '' : 'disabled'}>Unsubscribe</button>${need('unsubscribe')}</div><div class="signed-out" data-out="unsubscribe"></div></div>
+  </section>`;
 }
 
 /**
@@ -665,13 +682,13 @@ document.addEventListener('click', (e) => {
   if (a === 'rerun') void rerun();
   if (a === 'prove') void prove();
   if (a === 'score-retry') void loadScore();
-  if (a === 'subscribe' && !S.check.report) {
+  if ((a === 'subscribe' || a === 'tg-unlink' || a === 'unsubscribe') && !S.check.report) {
     // Said right next to the button, not only in the page text.
-    const n = document.querySelector('[data-need="subscribe"]') as HTMLElement | null;
+    const n = document.querySelector(`[data-need="${a}"]`) as HTMLElement | null;
     if (n) { n.classList.remove('flash'); void n.offsetWidth; n.classList.add('flash'); }
     return;
   }
-  if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe' || a === 'records')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, rpcUrls: S.cfg.rpc, gris: S.cfg.grisCircuit, payTo: S.cfg.payTo ?? null, short, esc, setReport: (rep: FileReport) => { S.check.report = rep; render(); } }));
+  if (SIGNED_FEATURES && (a === 'repair' || a === 'subscribe' || a === 'records' || a === 'tg-unlink' || a === 'unsubscribe')) void import('./owner.ts').then((m: any) => m.signedAction?.(a, { report: S.check.report, rpc: S.rpc, rpcUrls: S.cfg.rpc, gris: S.cfg.grisCircuit, payTo: S.cfg.payTo ?? null, short, esc, setReport: (rep: FileReport) => { S.check.report = rep; render(); } }));
 });
 document.addEventListener('submit', (e) => {
   const f = e.target as HTMLFormElement;

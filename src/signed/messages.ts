@@ -18,6 +18,8 @@ import type { Auth, BoxKeyPair, RelayClient } from './types.ts';
 const HEX64 = /^[0-9a-f]{64}$/;
 export const SUBSCRIBE = 'gris/subscribe/v1';
 export const UNSUBSCRIBE = 'gris/unsubscribe/v1';
+/** The owner removes every Telegram chat linked to their circuit; watching and any plan continue. */
+export const TELEGRAM_UNLINK = 'gris/telegram-unlink/v1';
 export const ALERT = 'gris/alert/v1';
 
 /** A file the owner asks Gris to watch: its envelope (encrypted) or manifest (public) hash and its object list. */
@@ -129,6 +131,12 @@ export async function unsubscribe(o: { client: RelayClient; servers: string[]; a
   return sendSealed(o.client, o.servers, o.auth, o.owner, o.gris, { type: UNSUBSCRIBE, owner: o.owner }, o.seal, o.now);
 }
 
+/** Owner -> Gris: "remove every Telegram chat linked to my circuit". Sealed and signed like a subscription. */
+export async function telegramUnlink(o: { client: RelayClient; servers: string[]; auth: Auth; owner: string; gris: string; seal: Sealing; now: number; enabled?: boolean }) {
+  requireSigned('Unlink all Telegram chats', o.enabled);
+  return sendSealed(o.client, o.servers, o.auth, o.owner, o.gris, { type: TELEGRAM_UNLINK, owner: o.owner }, o.seal, o.now);
+}
+
 /** Trims an alert so its body fits MAX_BODY_BYTES: short fields are capped, then the text is cut (whole characters) with "…". */
 export function fitAlert(a: Omit<AlertBody, 'type'>): AlertBody {
   const cut = (s: string, n: number) => [...String(s ?? '')].slice(0, n).join('');
@@ -187,6 +195,9 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
   // Per owner: subscription parts grouped by timestamp, and the latest unsubscribe.
   const groups = new Map<string, Map<number, { of: number; parts: Map<number, Subscription> }>>();
   const unsub = new Map<string, number>();
+  // Every verified Telegram unlink. The watcher names each by its signed sender and date, so a replay (the same
+  // notice again, from any relay) is applied once.
+  const tgUnlinks: Array<{ id: string; owner: string; createdAt: number }> = [];
   const rejected: Array<{ id: string; reason: string }> = [];
   // One line per inbox item, for --show-subscriptions and the watcher's log: what it was and what Gris did with it.
   const items: InboxItem[] = [];
@@ -204,6 +215,10 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
     if (msg?.type === ALERT) { note(item, 'a Gris alert, not a subscription', false); continue; }
     if (!msg || msg.owner !== v.from) { reject(item, msg ? `names owner ${String(msg.owner)} but was sent by ${v.from}` : 'opens, but is not a Gris message'); continue; }
     if (msg.type === UNSUBSCRIBE) { unsub.set(v.from, Math.max(unsub.get(v.from) ?? -1, v.createdAt)); note(item, 'unsubscribe', true); continue; }
+    if (msg.type === TELEGRAM_UNLINK) {
+      if (Object.keys(msg).sort().join() !== 'owner,type') { reject(item, 'not a valid Telegram unlink'); continue; }
+      tgUnlinks.push({ id: String(item.id), owner: v.from, createdAt: v.createdAt }); note(item, 'unlink all Telegram chats', true); continue;
+    }
     if (msg.type !== SUBSCRIBE) { reject(item, 'not a Gris message'); continue; }
     let sub: Subscription;
     try { sub = checkSubscription(msg); } catch (e) { reject(item, (e as Error).message); continue; }
@@ -249,7 +264,7 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
     const code = [...codes][0];
     if (codes.size === 1 && code) offers.push({ code, owner, createdAt: latest[0], files: [...files.values()].map((f) => ({ label: f.label, root: f.root })) });
   }
-  return { subscribers, offers, requests, unsubscribes: Object.fromEntries(unsub), rejected, waiting, items, cursors: pulled.cursors as Record<string, string | null>, errors: pulled.errors as unknown[] };
+  return { subscribers, offers, requests, unsubscribes: Object.fromEntries(unsub), tgUnlinks: tgUnlinks.sort((a, b) => a.createdAt - b.createdAt), rejected, waiting, items, cursors: pulled.cursors as Record<string, string | null>, errors: pulled.errors as unknown[] };
 }
 
 /** Owner side: open an alert from Gris in the owner's inbox (for the dashboard's own inbox view, if wanted). */

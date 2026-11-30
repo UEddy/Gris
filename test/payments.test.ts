@@ -307,3 +307,37 @@ test('nonce and tx reuse are refused across plans', async () => {
   const r = await settlePayment(await signed(), { payTo: PAY_TO, facilitator: fakeFacilitator().f, receipt: receiptFor(PRICE_ATOMIC), now: () => NOW }, used);
   assert.match(String((r as any).reason), /already credited/);
 });
+
+test('unsubscribe removes the owner\'s Telegram chats and their files, keeps the paid plan, and a new subscription uses it', async () => {
+  const { telegramLinks, unlinkHandler } = await import('../src/watcher/telegram-links.ts');
+  const { newLinkCode } = await import('../src/signed/telegram-code.ts');
+  const now = { t: NOW };
+  const calls: string[] = [];
+  const { l } = ledgerWith({ payTo: PAY_TO, facilitator: settling(calls), receipt: receiptFor(APP), now: () => now.t }, now);
+  await l.ingest([filesReq(NOW - 100, 1, 0)], {});
+  await l.ingest([filesReq(NOW - 90, 9, 1, await signed({}, NOW, APP))], {});
+  const plan = l.plans()[0];
+  assert.equal(plan.plan, 'App');
+  // One chat linked to this owner.
+  const sent: number[] = [];
+  const f = (async (url: string, init: any) => { if (url.endsWith('/sendMessage')) sent.push(JSON.parse(init.body).chat_id); return new Response(JSON.stringify({ ok: true, result: [] })); }) as typeof fetch;
+  const code = newLinkCode();
+  const links = telegramLinks({ token: 't', dataDir: mkdtempSync(join(tmpdir(), 'gris-tg-')), fetch: f, now: () => now.t, offers: () => [{ code, owner: OWNER, createdAt: NOW - 90, files: [{ label: 'f1', root: r3(1) }] }], log: () => {} });
+  await links.handle({ update_id: 1, message: { chat: { id: 7, type: 'private' }, text: `/start ${code}` } });
+  assert.equal(links.links().length, 1);
+  // The unsubscribe, as relay-alerts hands it over: the ledger first, then the Telegram links.
+  now.t = NOW + 60;
+  await l.ingest([], { [OWNER]: NOW + 50 });
+  const raised: string[] = [];
+  await unlinkHandler(links, async (_k, text) => { raised.push(text); })({ kind: 'unsubscribe', owner: OWNER, signedAt: NOW + 50, id: `unsubscribe:${OWNER}:${NOW + 50}` });
+  assert.deepEqual(links.links(), []);
+  assert.deepEqual(sent, [7, 7], 'linked reply, then one goodbye');
+  assert.deepEqual(raised, [], 'an unsubscribe sends no unlink reply');
+  assert.deepEqual(l.subscribers(), []);
+  assert.deepEqual({ plan: l.plans()[0].plan, until: l.plans()[0].until }, { plan: 'App', until: plan.until }, 'the plan stays until its date');
+  // Subscribing again within the plan's 30 days: 20 files, no new payment asked or charged.
+  const n = calls.length;
+  await l.ingest([filesReq(NOW + 100, 20, 100)], {});
+  assert.equal(l.subscribers()[0].files.length, 20);
+  assert.equal(calls.length, n);
+});

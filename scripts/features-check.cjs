@@ -57,6 +57,27 @@ const example = 'https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b693d5da1c3
   const wantAx = `Also alert me on Telegram (through @${bot}: one signature, then one tap)`;
   if (ax !== wantAx) problems.push(`Telegram checkbox accessible name is ${JSON.stringify(ax)}, not ${JSON.stringify(wantAx)}`);
   console.log(`telegram checkbox accessible name: ${JSON.stringify(ax)}`);
+  // The one-time link warning next to the Telegram option, and the owner's two buttons with plain words before any
+  // wallet opens. Pressed without a checked file, a button asks for one and opens no wallet.
+  const warn = "This link works once, for 30 minutes. Don't share it: whoever opens it first gets your alerts.";
+  const shownWarn = await pa.locator('.tgwarn').first().innerText();
+  if (shownWarn !== warn || !(await pa.locator('.tgwarn').first().isVisible())) problems.push(`Telegram warning is ${JSON.stringify(shownWarn)}`);
+  const btns = await pa.getByRole('button', { name: /^(Unlink all Telegram chats|Unsubscribe)$/ }).allInnerTexts();
+  const ctl = (await pa.locator('.owner-ctl').innerText()).replace(/\s+/g, ' ');
+  const words = ['One signature. Every Telegram chat linked to your app stops getting Gris alerts', 'Watching continues', 'Gris stops watching all your files and removes your Telegram chats. A paid plan stays valid until its date if you subscribe again.'];
+  if (btns.join('|') !== 'Unlink all Telegram chats|Unsubscribe' || words.some((x) => !ctl.includes(x))) problems.push(`owner controls: ${btns.join('|')} / ${ctl}`);
+  let walletAsked = 0;
+  await pa.exposeFunction('__walletAsked', () => { walletAsked++; });
+  await pa.evaluate(() => window.addEventListener('eip6963:requestProvider', () => window.__walletAsked()));
+  await pa.getByRole('button', { name: 'Unlink all Telegram chats' }).click();
+  await pa.waitForTimeout(400);
+  const needVisible = await pa.locator('[data-need="tg-unlink"]').isVisible();
+  if (!needVisible || walletAsked) problems.push(`unlink without a file: need note ${needVisible}, wallet asked ${walletAsked}`);
+  const js = require('fs').readdirSync('dist/web').filter((f) => f.endsWith('.js')).map((f) => require('fs').readFileSync(`dist/web/${f}`, 'utf8')).join('');
+  if (!js.includes(warn.replace("'", "\\'")) && !js.includes(warn)) problems.push('the warning is not next to Open in Telegram in the built page');
+  console.log(`telegram warning: ${JSON.stringify(shownWarn)}; owner buttons: ${btns.join(', ')}; without a file: need note shown ${needVisible}, wallet asked ${walletAsked}`);
+  await pa.locator('.owner-ctl').scrollIntoViewIfNeeded();
+  await pa.screenshot({ path: `${out}/owner-controls.png`, clip: await pa.locator('.owner-ctl').boundingBox() });
   await ctxA.close();
   // Plans: with a payTo in config.json each paid plan says amount, token, recipient, cap and renewal before any
   // wallet opens; without one the paid plans are disabled and say so. Above 1,000 files: ask @tryGris.
@@ -118,7 +139,7 @@ const example = 'https://www.taperelay.com/f/1.2.0.tape/e5788f0149e66b693d5da1c3
   // 4. Phone widths: no horizontal overflow on the new parts.
   for (const w of [390, 360]) {
     const c2 = await b.newContext({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark', isMobile: true, hasTouch: true });
-    for (const h of ['#/circuit', '#/network', '#/', '#/guide', '#/node/relay2.taperelay.com']) {
+    for (const h of ['#/circuit', '#/network', '#/', '#/guide', '#/node/relay2.taperelay.com', '#/alerts']) {
       const q = await c2.newPage(); await q.goto(`${base}${h}`, { waitUntil: 'networkidle' }); await q.waitForTimeout(3000);
       const sw = await q.evaluate(() => document.documentElement.scrollWidth);
       if (sw > w + 1) problems.push(`${h} at ${w}: overflow ${sw}`);

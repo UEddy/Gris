@@ -7,7 +7,11 @@
 //
 // What is stored (data dir, telegram-links.json, mode 0600): chat ids, owner circuit names, file labels and root
 // hashes, the getUpdates offset, and SHA-256 hashes of codes already used or seen. Never a share-link key, never a
-// message text. Logs say "linked" / "unlinked" with the owner and a count, never a chat's contents.
+// message text. Logs say "linked" / "unlinked" with the owner and a count, never a chat id or a chat's contents.
+//
+// The owner can remove every chat linked to their circuit with one signed message (gris/telegram-unlink/v1), and an
+// unsubscribe (gris/unsubscribe/v1) does the same. That closes the forwarded-link gap: whoever opened a forwarded
+// link first is removed by the owner's own signature, without needing that chat's /stop.
 //
 // Telegram details used here (core.telegram.org, checked Nov 28):
 //  - deep link https://t.me/<bot username>?start=<parameter>; the bot receives "/start <parameter>"; the parameter is
@@ -30,8 +34,11 @@ const FUTURE_SLACK_S = 5 * 60;
 const MAX_LINKS_PER_CHAT = 16;
 
 export type Offer = { code: string; owner: string; createdAt: number; files: Array<{ label: string; root: string }> };
-export type ChatLink = { chat: number; owner: string; files: Array<{ label: string; root: string }>; linkedAt: number };
-type Store = { offset: number; lastUpdateAt: number; links: ChatLink[]; used: string[]; seen: Record<string, number> };
+/** subAt: the date of the signed subscription the link came from (links made before Nov 30 have only linkedAt). */
+export type ChatLink = { chat: number; owner: string; files: Array<{ label: string; root: string }>; linkedAt: number; subAt?: number };
+/** applied: ids of owner unlinks and unsubscribes already applied, so a message read again is applied once. */
+type Store = { offset: number; lastUpdateAt: number; links: ChatLink[]; used: string[]; seen: Record<string, number>; applied: string[] };
+const MAX_APPLIED = 5000;
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -54,6 +61,7 @@ export const REPLIES = {
   used: 'This link was already used. Subscribe again on the Gris dashboard to get a new one.',
   stopped: 'Unlinked. This chat will get no more Gris alerts. Your TapeRelay inbox alerts are not changed.',
   notLinked: 'This chat is not linked to any Gris subscription.',
+  unlinkedByOwner: (owner: string) => `This chat was unlinked by the owner of ${owner.replace(/\.tape$/, '')}.`,
   status: (links: ChatLink[]) => `This chat gets Gris alerts for:\n${links.map((l) => `${l.files.map((f) => f.label).join(', ')} (${l.owner.replace(/\.tape$/, '')})`).join('\n')}\nSend /stop to unlink.`,
 } as const;
 
@@ -68,8 +76,8 @@ export function telegramLinks(d: TelegramDeps) {
   const api = `${d.api ?? 'https://api.telegram.org'}/bot${d.token}`;
   const path = join(d.dataDir, 'telegram-links.json');
   const load = (): Store => {
-    try { const s = JSON.parse(readFileSync(path, 'utf8')); return { offset: Number(s.offset) || 0, lastUpdateAt: Number(s.lastUpdateAt) || 0, links: Array.isArray(s.links) ? s.links : [], used: Array.isArray(s.used) ? s.used : [], seen: s.seen && typeof s.seen === 'object' ? s.seen : {} }; }
-    catch { return { offset: 0, lastUpdateAt: 0, links: [], used: [], seen: {} }; }
+    try { const s = JSON.parse(readFileSync(path, 'utf8')); return { offset: Number(s.offset) || 0, lastUpdateAt: Number(s.lastUpdateAt) || 0, links: Array.isArray(s.links) ? s.links : [], used: Array.isArray(s.used) ? s.used : [], seen: s.seen && typeof s.seen === 'object' ? s.seen : {}, applied: Array.isArray(s.applied) ? s.applied : [] }; }
+    catch { return { offset: 0, lastUpdateAt: 0, links: [], used: [], seen: {}, applied: [] }; }
   };
   let store = load();
   const save = () => {
@@ -156,7 +164,7 @@ export function telegramLinks(d: TelegramDeps) {
     store.used.push(h);
     store.links = store.links.filter((l) => !(l.chat === chat && l.owner === offer!.owner));
     if (store.links.filter((l) => l.chat === chat).length >= MAX_LINKS_PER_CHAT) { save(); return reply(REPLIES.unknown); }
-    store.links.push({ chat, owner: offer.owner, files: offer.files.map((f) => ({ label: f.label, root: f.root })), linkedAt: d.now() });
+    store.links.push({ chat, owner: offer.owner, files: offer.files.map((f) => ({ label: f.label, root: f.root })), linkedAt: d.now(), subAt: Math.min(offer.createdAt, d.now()) });
     save();
     d.log(`telegram: a chat linked to ${offer.owner} (${offer.files.length} file${offer.files.length === 1 ? '' : 's'})`);
     return reply(REPLIES.linked(offer.files.map((f) => f.label)));
@@ -208,12 +216,31 @@ export function telegramLinks(d: TelegramDeps) {
       const chats = new Set<number>();
       for (const l of store.links) {
         if (!who.has(l.owner)) continue;
-        if (a.file && a.kind !== 'billing' && !l.files.some((f) => f.root === a.file)) continue;
+        if (a.file && !TO_OWNER.has(a.kind) && !l.files.some((f) => f.root === a.file)) continue;
         chats.add(l.chat);
       }
       for (const chat of chats) await send(chat, `Gris: ${a.text}`);
       if (chats.size) d.log(`telegram: ${a.kind} alert sent to ${chats.size} linked chat(s)`);
     };
+  }
+
+  /**
+   * The owner's signed unlink or unsubscribe: removes every chat linked to `owner` from a subscription signed at or
+   * before `signedAt` (a later subscription the owner linked again stays). Each removed chat gets one last message.
+   * `id` names the signed message; one already applied returns null and changes nothing. Other owners' links in the
+   * same chat are kept. The log names the owner and a count, never a chat id.
+   */
+  async function unlinkOwner(owner: string, signedAt: number, id: string): Promise<number | null> {
+    if (store.applied.includes(id)) return null;
+    const gone = store.links.filter((l) => l.owner === owner && (l.subAt ?? l.linkedAt) <= signedAt);
+    store.links = store.links.filter((l) => !gone.includes(l));
+    store.applied.push(id);
+    if (store.applied.length > MAX_APPLIED) store.applied = store.applied.slice(-MAX_APPLIED);
+    save();
+    const chats = [...new Set(gone.map((l) => l.chat))];
+    d.log(`telegram: ${chats.length} chat(s) unlinked by owner ${owner}`);
+    for (const chat of chats) await send(chat, REPLIES.unlinkedByOwner(owner));
+    return chats.length;
   }
 
   /** A labelled test message to every linked chat (pc-day end-to-end test). */
@@ -223,13 +250,30 @@ export function telegramLinks(d: TelegramDeps) {
     return n;
   }
 
-  return { handle, pollOnce, start, stop: () => { running = false; }, sink, sendTest, links: () => store.links, offset: () => store.offset, reload: () => { store = load(); } };
+  return { handle, pollOnce, start, stop: () => { running = false; }, sink, sendTest, unlinkOwner, links: () => store.links, offset: () => store.offset, reload: () => { store = load(); } };
 }
 export type TelegramLinks = ReturnType<typeof telegramLinks>;
 
+/** The owner's reply over TapeRelay after a signed unlink. */
+export const unlinkReply = (n: number) => `Unlinked ${n} Telegram chat(s). Watching continues.`;
+
+/**
+ * What the watcher does with each verified unlink or unsubscribe from relay-alerts: remove that owner's chats, and
+ * for an unlink, tell the owner how many as a TapeRelay message (kind "account", to that owner only).
+ */
+export function unlinkHandler(links: Pick<TelegramLinks, 'unlinkOwner'>, alert: (kind: string, text: string, file?: string, node?: string, owner?: string) => Promise<void>) {
+  return async (u: { kind: 'unlink' | 'unsubscribe'; owner: string; signedAt: number; id: string }) => {
+    const n = await links.unlinkOwner(u.owner, u.signedAt, u.id);
+    if (n !== null && u.kind === 'unlink') await alert('account', unlinkReply(n), undefined, undefined, u.owner);
+  };
+}
+
 /** Owners an alert concerns, from the subscriptions and (for node alerts) the nodes each owner's app uses. */
+/** Alerts for one named owner: billing (receipts, refusals, lapse warnings) and account (unlink confirmations). */
+export const TO_OWNER = new Set(['billing', 'account']);
+
 export function ownersFor(a: Alert, subs: Array<{ owner: string; files: Array<{ root: string }> }>, ownerNodes: Map<string, string[]>): string[] {
-  if (a.kind === 'billing') return a.owner ? [a.owner] : [];   // payment receipts, refusals and lapse warnings: that owner only
+  if (TO_OWNER.has(a.kind)) return a.owner ? [a.owner] : [];   // that owner only
   if (a.kind === 'copies' || a.kind === 'record') return a.file ? subs.filter((s) => s.files.some((f) => f.root === a.file)).map((s) => s.owner) : [];
   if (a.kind === 'verdict' || a.kind.startsWith('cutoff')) {
     if (!a.node) return subs.map((s) => s.owner);

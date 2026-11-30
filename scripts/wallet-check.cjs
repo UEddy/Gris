@@ -62,6 +62,24 @@ async function checked(p) {
   await p.waitForFunction(() => /Waiting for OKX Wallet/.test(document.querySelector('[data-out=subscribe]')?.textContent ?? ''), null, { timeout: 60000 });
   calls = await p.evaluate(() => window.__calls);
   expect(calls.every((c) => c.startsWith('okx:')), 'subscribe also went to OKX Wallet');
+  // Unlink all Telegram chats and Unsubscribe: the same picker and signing path, each in a fresh page.
+  for (const act of ['tg-unlink', 'unsubscribe']) {
+    const u = await ctx.newPage();
+    await checked(u);
+    await u.evaluate(() => { location.hash = '#/alerts'; });
+    await u.waitForSelector(`[data-act=${act}]`);
+    expect(await u.locator(`[data-need=${act}]`).count() === 0, `${act}: with a checked link, no "Check a share link" note`);
+    await u.click(`[data-act=${act}]`);
+    // A fresh page asks which wallet first: the same EIP-6963 picker as subscribe, both wallets by name.
+    await u.waitForSelector(`[data-out=${act}] [data-wallet]`, { timeout: 60000 });
+    const names = await u.locator(`[data-out=${act}] [data-wallet]`).allInnerTexts();
+    expect(names.join('|') === 'OKX Wallet|Keplr', `${act}: the picker offers ${names.join(', ')}`);
+    await u.click(`[data-out=${act}] [data-wallet]:has-text("OKX Wallet")`);
+    await u.waitForFunction((a) => /Waiting for OKX Wallet/.test(document.querySelector(`[data-out=${a}]`)?.textContent ?? ''), act, { timeout: 60000 });
+    const got = await u.evaluate(() => window.__calls);
+    expect(got.length > 0 && got.every((c) => c.startsWith('okx:')), `${act} went to OKX Wallet (${got.join(', ')})`);
+    console.log(`${act}: ${got.join(', ')}`);
+  }
   await ctx.close();
 
   // 2. No EIP-6963: window.okxwallet comes before window.ethereum (Keplr), and the 60 s hint appears.

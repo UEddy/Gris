@@ -12,7 +12,7 @@ import { noticeIdOf, verifyPulled } from '@taperelay/client/src/inbox.mjs';
 import { SIGNED_FEATURES } from '../src/signed/flag.ts';
 import { startOwnerSession, SCOPES } from '../src/signed/session.ts';
 import { ownerListing, ownerRecordSource, repairFile, describeRepair } from '../src/signed/owner.ts';
-import { subscribe, unsubscribe, sendAlert, readSubscriptions, checkSubscription, openAlert, SUBSCRIBE } from '../src/signed/messages.ts';
+import { subscribe, unsubscribe, telegramUnlink, sendAlert, readSubscriptions, checkSubscription, openAlert, SUBSCRIBE, TELEGRAM_UNLINK } from '../src/signed/messages.ts';
 import type { Auth, RelayClient } from '../src/signed/types.ts';
 
 const ON = { enabled: true };
@@ -451,4 +451,174 @@ test('Telegram: the code rides inside the sealed subscription; a verified one of
   assert.equal(links.links().length, 0, 'a code from a subscription that failed verification never links');
   assert.match(String(await links.handle(msg(600, `/start ${code}`, 2))), /^Linked\. You'll get Gris alerts for gris-test\.txt here\. Send \/stop to unlink\.$/);
   assert.deepEqual(links.links().map((l) => [l.chat, l.owner, l.files[0].root]), [[600, OWNER, objects[0]]]);
+});
+
+// ---------- Telegram unlink (gris/telegram-unlink/v1) and unsubscribe removing chats ----------
+
+/** A fake Bot API: records every sendMessage; getUpdates returns nothing. */
+function fakeBot() {
+  const sent: Array<{ chat: number; text: string }> = [];
+  const f = (async (url: string, init: any) => {
+    const body = JSON.parse(init.body);
+    if (url.endsWith('/sendMessage')) { sent.push({ chat: body.chat_id, text: body.text }); return new Response(JSON.stringify({ ok: true, result: {} })); }
+    return new Response(JSON.stringify({ ok: true, result: [] }));
+  }) as typeof fetch;
+  return { f, sent };
+}
+
+/**
+ * The live wiring (as in main.ts): the relay sink reads Gris's inbox into the ledger, links come from verified codes,
+ * and unlinks or unsubscribes go to unlinkHandler. Owner A is 1388.2.265, owner B is 1.2.900 (Gris's own circuit
+ * subscribing to its own file, which the real watcher allows).
+ */
+async function unlinkWorld() {
+  const { relaySink } = await import('../src/watcher/relay-alerts.ts');
+  const { telegramLinks, unlinkHandler, ownersFor } = await import('../src/watcher/telegram-links.ts');
+  const { watchLedger } = await import('../src/watcher/ledger.ts');
+  const { newLinkCode } = await import('../src/signed/telegram-code.ts');
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const relay = new MockRelay();
+  const objA = fileOn(relay, S), objB = fileOn(relay, S, 2);
+  const grisBox = boxKeys();
+  const now = { t: NOW };
+  const logs: string[] = [];
+  const grisAuth = (await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['send', 'inbox'], now: NOW, ...ON })).auth();
+  const sink = relaySink({ client: relay, servers: S, auth: grisAuth, gris: GRIS, keyPair: grisBox, holderOf, recipientKeyOf: async () => grisBox.publicKey, link: '', now: () => now.t, log: (l) => logs.push(l) }, ON);
+  const dir = mkdtempSync(join(tmpdir(), 'gris-unlink-'));
+  const ledger = watchLedger({ dataDir: dir, now: () => now.t, pay: null, payOff: 'not set up on this watcher', maxFiles: 2000, notify: async () => {}, log: () => {} });
+  sink.useLedger(ledger);
+  const bot = fakeBot();
+  const links = telegramLinks({ token: 't', dataDir: dir, fetch: bot.f, now: () => now.t, offers: () => sink.offers(), refreshOffers: () => sink.refresh(), log: (l) => logs.push(l) });
+  // What the watcher raises, by kind and owner (the real alert() also sends it through every sink).
+  const raised: Array<{ kind: string; text: string; owner?: string }> = [];
+  const alert = async (kind: string, text: string, file?: string, node?: string, owner?: string) => {
+    raised.push({ kind, text, owner });
+    await sink({ at: '', kind, text, ...(file ? { file } : {}), ...(owner ? { owner } : {}) });
+  };
+  sink.useTelegram(unlinkHandler(links, alert));
+  const tgSink = links.sink((a) => ownersFor(a, sink.subscribers(), sink.ownerNodes()));
+  const A = await startOwnerSession({ wallet: OWNER_WALLET, account: OWNER, servers: S, scopes: SCOPES.subscribe, now: NOW, ...ON });
+  const B = await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: SCOPES.subscribe, now: NOW, ...ON });
+  const seal = { recipientKey: grisBox.publicKey, ownKey: boxKeys() };
+  let upd = 0;
+  /** The owner subscribes with a fresh code, then `chat` taps the link. */
+  const linkChat = async (who: 'A' | 'B', chat: number) => {
+    const code = newLinkCode();
+    const [auth, owner, files] = who === 'A' ? [A.auth(), OWNER, [{ label: 'a.txt', root: objA[0], objects: objA }]] : [B.auth(), GRIS, [{ label: 'b.txt', root: objB[0], objects: objB }]];
+    await subscribe({ client: relay, servers: S, auth, owner, gris: GRIS, files, seal, now: now.t, tg: code, ...ON });
+    await sink.refresh();
+    const reply = await links.handle({ update_id: ++upd, message: { chat: { id: chat, type: 'private' }, text: `/start ${code}` } });
+    assert.match(String(reply), /^Linked\./);
+    now.t += 5;
+  };
+  const chatsOf = (owner: string) => links.links().filter((l) => l.owner === owner).map((l) => l.chat).sort();
+  return { relay, sink, links, ledger, bot, logs, raised, now, A, B, seal, linkChat, chatsOf, tgSink, objA, objB, grisAuth, grisBox };
+}
+
+test('Telegram unlink: a verified unlink is read with its signer and date; a forged one and one naming another owner are refused', async () => {
+  const relay = new MockRelay();
+  const grisBox = boxKeys();
+  const owner = await startOwnerSession({ wallet: OWNER_WALLET, account: OWNER, servers: S, scopes: SCOPES.subscribe, now: NOW, ...ON });
+  await telegramUnlink({ client: relay, servers: S, auth: owner.auth(), owner: OWNER, gris: GRIS, seal: { recipientKey: grisBox.publicKey, ownKey: boxKeys() }, now: NOW, ...ON });
+  assert.ok(!relay.wire[0].includes(TELEGRAM_UNLINK), 'the message type is inside the sealed body');
+  // A forger signs as the owner's circuit without holding it.
+  const forger = await startOwnerSession({ wallet: GRIS_WALLET, account: OWNER, servers: S, scopes: SCOPES.subscribe, now: NOW + 10, ...ON });
+  await telegramUnlink({ client: relay, servers: S, auth: forger.auth(), owner: OWNER, gris: GRIS, seal: { recipientKey: grisBox.publicKey, ownKey: boxKeys() }, now: NOW + 10, ...ON });
+  // Gris's own circuit, signed correctly, naming another owner inside the body.
+  const other = await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: SCOPES.subscribe, now: NOW + 20, ...ON });
+  const { makeNotice, sealNoticeBody, signNotice, submitNotice } = await import('@taperelay/client/src/inbox.mjs');
+  const body = sealNoticeBody(JSON.stringify({ type: TELEGRAM_UNLINK, owner: OWNER }), grisBox.publicKey, boxKeys());
+  await submitNotice(relay, S, other.auth(), await signNotice(other.auth(), makeNotice({ from: GRIS, to: GRIS, kind: 'body', body, createdAt: NOW + 20 })));
+  const grisSession = await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['inbox'], now: NOW, ...ON });
+  const read = await readSubscriptions({ client: relay, servers: S, auth: grisSession.auth(), self: GRIS, keyPair: grisBox, holderOf, ...ON });
+  assert.deepEqual(read.tgUnlinks.map((u) => [u.owner, u.createdAt]), [[OWNER, NOW]]);
+  assert.equal(read.rejected.length, 2);
+  const why = read.rejected.map((r) => r.reason).sort();
+  assert.match(why[0], /^names owner 1388\.2\.265\.tape but was sent by 1\.2\.900\.tape$/);
+  assert.match(why[1], /^unverifiable: the session was signed by .*, but 1388\.2\.265\.tape is held by /);
+  // Unsigned: the flag off refuses to send at all.
+  await assert.rejects(telegramUnlink({ client: relay, servers: S, auth: owner.auth(), owner: OWNER, gris: GRIS, seal: { recipientKey: grisBox.publicKey, ownKey: boxKeys() }, now: NOW, enabled: false }));
+});
+
+test('Telegram unlink: removes every chat of that owner and no other owner\'s, says goodbye once per chat, replies over TapeRelay, and keeps watching', async () => {
+  const w = await unlinkWorld();
+  await w.linkChat('A', 101);           // the owner's own chat
+  await w.linkChat('A', 102);           // a chat that opened a forwarded link
+  await w.linkChat('B', 102);           // the same chat is also linked by owner B
+  await w.linkChat('B', 103);
+  assert.deepEqual(w.chatsOf(OWNER), [101, 102]);
+  assert.deepEqual(w.chatsOf(GRIS), [102, 103]);
+  w.bot.sent.length = 0;
+  await telegramUnlink({ client: w.relay, servers: S, auth: w.A.auth(), owner: OWNER, gris: GRIS, seal: w.seal, now: w.now.t, ...ON });
+  await w.sink.refresh();
+  assert.deepEqual(w.chatsOf(OWNER), [], 'every chat of owner A is unlinked');
+  assert.deepEqual(w.chatsOf(GRIS), [102, 103], 'owner B keeps both chats, including the shared one');
+  assert.deepEqual(w.bot.sent.sort((x, y) => x.chat - y.chat), [101, 102].map((chat) => ({ chat, text: 'This chat was unlinked by the owner of 1388.2.265.' })));
+  assert.deepEqual(w.raised, [{ kind: 'account', text: 'Unlinked 2 Telegram chat(s). Watching continues.', owner: OWNER }]);
+  assert.ok(w.logs.includes('telegram: 2 chat(s) unlinked by owner 1388.2.265.tape'));
+  assert.ok(w.logs.includes(`circuit message sent to ${OWNER}`), 'the reply went to owner A over TapeRelay');
+  assert.ok(!w.logs.some((l) => /\b10[123]\b/.test(l)), 'no log line names a chat id');
+  assert.deepEqual(w.sink.subscribers().map((s) => s.owner).sort(), [GRIS, OWNER].sort(), 'watching continues for owner A');
+});
+
+test('Telegram unlink: a replayed unlink is applied once, and a later link from a new subscription survives it', async () => {
+  const w = await unlinkWorld();
+  await w.linkChat('A', 101);
+  await telegramUnlink({ client: w.relay, servers: S, auth: w.A.auth(), owner: OWNER, gris: GRIS, seal: w.seal, now: w.now.t, ...ON });
+  await w.sink.refresh();
+  w.now.t += 5;
+  // The same notice again, as a relay could deliver it twice, and the hourly re-reads of the whole inbox.
+  const box = w.relay.inboxes.get(GRIS)!;
+  box.push({ ...box[box.length - 1] });
+  await w.sink.refresh(); await w.sink.refresh();
+  assert.equal(w.raised.length, 1, 'one reply, not one per read');
+  // The owner subscribes again and links a chat; reading the old unlink again does not remove it.
+  await w.linkChat('A', 104);
+  await w.sink.refresh();
+  assert.deepEqual(w.chatsOf(OWNER), [104]);
+  assert.equal(w.raised.length, 1);
+  assert.equal(w.bot.sent.filter((m) => /unlinked by the owner/.test(m.text)).length, 1);
+});
+
+test('Telegram unlink: routing after an unlink sends owner A\'s file alerts to no chat, owner B\'s still to B\'s chats', async () => {
+  const w = await unlinkWorld();
+  await w.linkChat('A', 101);
+  await w.linkChat('B', 102);
+  await telegramUnlink({ client: w.relay, servers: S, auth: w.A.auth(), owner: OWNER, gris: GRIS, seal: w.seal, now: w.now.t, ...ON });
+  await w.sink.refresh();
+  w.bot.sent.length = 0;
+  await w.tgSink({ at: '', kind: 'copies', text: 'a.txt lost a copy', file: w.objA[0] });
+  await w.tgSink({ at: '', kind: 'copies', text: 'b.txt lost a copy', file: w.objB[0] });
+  await w.tgSink({ at: '', kind: 'billing', text: 'A plan note', owner: OWNER });
+  await w.tgSink({ at: '', kind: 'account', text: 'B account note', owner: GRIS });
+  await w.tgSink({ at: '', kind: 'write-failed', text: 'operator only' });
+  assert.deepEqual(w.bot.sent, [{ chat: 102, text: 'Gris: b.txt lost a copy' }, { chat: 102, text: 'Gris: B account note' }]);
+});
+
+test('Telegram unlink: a forged unlink removes nothing', async () => {
+  const w = await unlinkWorld();
+  await w.linkChat('A', 101);
+  const forger = await startOwnerSession({ wallet: GRIS_WALLET, account: OWNER, servers: S, scopes: SCOPES.subscribe, now: w.now.t, ...ON });
+  await telegramUnlink({ client: w.relay, servers: S, auth: forger.auth(), owner: OWNER, gris: GRIS, seal: w.seal, now: w.now.t, ...ON });
+  await w.sink.refresh();
+  assert.deepEqual(w.chatsOf(OWNER), [101]);
+  assert.deepEqual(w.raised, []);
+});
+
+test('unsubscribe removes every Telegram chat of that owner with the same goodbye, stops watching, and sends no unlink reply', async () => {
+  const w = await unlinkWorld();
+  await w.linkChat('A', 101);
+  await w.linkChat('A', 102);
+  await w.linkChat('B', 103);
+  w.bot.sent.length = 0;
+  await unsubscribe({ client: w.relay, servers: S, auth: w.A.auth(), owner: OWNER, gris: GRIS, seal: w.seal, now: w.now.t, ...ON });
+  await w.sink.refresh(); await w.sink.refresh();
+  assert.deepEqual(w.chatsOf(OWNER), []);
+  assert.deepEqual(w.chatsOf(GRIS), [103]);
+  assert.deepEqual(w.bot.sent.map((m) => m.chat).sort(), [101, 102]);
+  assert.ok(w.bot.sent.every((m) => m.text === 'This chat was unlinked by the owner of 1388.2.265.'));
+  assert.deepEqual(w.sink.subscribers().map((s) => s.owner), [GRIS], 'owner A is no longer watched');
+  assert.deepEqual(w.raised, []);
 });

@@ -19,7 +19,7 @@ import { nodeInfo } from '../engine/http.ts';
 import { nodesOf } from '../engine/node-deps.ts';
 import type { Alert, AlertSink } from './alerts.ts';
 import type { FileRef } from '../engine/types.ts';
-import { ownersFor, type Offer } from './telegram-links.ts';
+import { ownersFor, TO_OWNER, type Offer } from './telegram-links.ts';
 import type { WatchLedger } from './ledger.ts';
 
 /**
@@ -41,20 +41,27 @@ export type RelayDeps = {
   inboxDays?: () => Promise<Record<string, number>>;   // host -> days unread messages are kept, from /v1/info
 };
 
+/**
+ * Called for each verified owner message that removes Telegram chats: an unlink (gris/telegram-unlink/v1) or an
+ * unsubscribe (gris/unsubscribe/v1). `id` names the message, so the callee applies each one once.
+ */
+export type OwnerUnlink = (u: { kind: 'unlink' | 'unsubscribe'; owner: string; signedAt: number; id: string }) => Promise<void>;
+
 /** The sink itself, with everything injected so it is tested against the mock nodes. */
-export type RelaySink = AlertSink & { refresh(): Promise<number>; subscribers(): Subscription[]; offers(): Offer[]; ownerNodes(): Map<string, string[]>; useLedger(l: WatchLedger): void; sendTest(): Promise<number>; inboxAlerts(): Promise<Array<{ from: string; at: number; text: string }>>; inspect(): Promise<InboxItem[]> };
+export type RelaySink = AlertSink & { refresh(): Promise<number>; subscribers(): Subscription[]; offers(): Offer[]; ownerNodes(): Map<string, string[]>; useLedger(l: WatchLedger): void; useTelegram(f: OwnerUnlink): void; sendTest(): Promise<number>; inboxAlerts(): Promise<Array<{ from: string; at: number; text: string }>>; inspect(): Promise<InboxItem[]> };
 
 export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): RelaySink {
   const enabled = opts.enabled ?? SIGNED_FEATURES;
   let subs: Subscription[] = [];
   let offers: Offer[] = [];
   let ledger: WatchLedger | null = null;
+  let onUnlink: OwnerUnlink | null = null;
   const ownerNodes = new Map<string, string[]>();
   let ordered = false;
   const loggedRejects = new Set<string>();
   const sink = (async (a: Alert) => {
     if (!enabled) return;
-    const targets = a.kind === 'billing' ? (a.owner ? [{ type: 'gris/subscribe/v1' as const, owner: a.owner, files: [] }] : []) : routeAlert(a, subs, ownerNodes);
+    const targets = TO_OWNER.has(a.kind) ? (a.owner ? [{ type: 'gris/subscribe/v1' as const, owner: a.owner, files: [] }] : []) : routeAlert(a, subs, ownerNodes);
     for (const s of targets) {
       try {
         const recipientKey = await d.recipientKeyOf(s.owner);
@@ -66,6 +73,7 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
   }) as RelaySink;
   sink.subscribers = () => subs;
   sink.useLedger = (l) => { ledger = l; };
+  sink.useTelegram = (f) => { onUnlink = f; };
   sink.offers = () => offers;
   sink.ownerNodes = () => ownerNodes;
   /** Read only: the whole inbox, one line per item, with what Gris did with it. */
@@ -103,6 +111,15 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
     // With the ledger (the live watcher), every verified subscription adds files to it, and what Gris checks comes
     // from it; without one (tests of the old flow), the latest subscription per owner is the list.
     if (ledger) { await ledger.ingest(r.requests, r.unsubscribes); subs = ledger.subscribers(); } else subs = r.subscribers;
+    // Owner-signed removals of Telegram chats. Watching and plans are not touched by an unlink; an unsubscribe has
+    // already stopped the watching above and keeps any paid plan until its date.
+    if (onUnlink) {
+      const todo = [
+        ...Object.entries(r.unsubscribes as Record<string, number>).map(([owner, at]) => ({ kind: 'unsubscribe' as const, owner, signedAt: at, id: `unsubscribe:${owner}:${at}` })),
+        ...r.tgUnlinks.map((u) => ({ kind: 'unlink' as const, owner: u.owner, signedAt: u.createdAt, id: `unlink:${u.owner}:${u.createdAt}` })),
+      ].sort((x, y) => x.signedAt - y.signedAt);
+      for (const u of todo) { try { await onUnlink(u); } catch { d.log(`telegram: an unlink for ${u.owner} could not be applied`); } }
+    }
     if (d.nodesOf) for (const s of subs) { try { ownerNodes.set(s.owner, (await d.nodesOf(s.owner)).map((h) => h.replace(/:\d+$/, ''))); } catch { ownerNodes.delete(s.owner); } }
     // Each rejected item once per watcher run: id, sender and reason only (never a body or a key).
     // --show-subscriptions lists them all again whenever I ask.
