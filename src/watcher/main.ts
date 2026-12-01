@@ -99,7 +99,7 @@ export class Watcher {
     // Per-owner Telegram alerts (@tryGrisbot): chats linked by a code inside a verified subscription. Needs the
     // circuit-message setup (that is where subscriptions are read) and the bot token. Operator alerts never go here.
     this.links = this.relay && env.TELEGRAM_BOT_TOKEN?.trim()
-      ? telegramLinks({ token: env.TELEGRAM_BOT_TOKEN.trim(), dataDir: cfg.dataDir, fetch, api, now: () => Math.floor(Date.now() / 1000), offers: () => this.relay!.offers(), refreshOffers: () => this.relay!.refresh(), log: (line) => log(line) })
+      ? telegramLinks({ token: env.TELEGRAM_BOT_TOKEN.trim(), dataDir: cfg.dataDir, fetch, api, now: () => Math.floor(Date.now() / 1000), offers: () => this.relay!.offers(), refreshOffers: () => this.relay!.refresh(), langOf: (owner) => this.relay!.langOf(owner), log: (line) => log(line) })
       : null;
     const linkSink = this.links ? this.links.sink((a) => ownersFor(a, this.relay!.subscribers(), this.relay!.ownerNodes())) : null;
     this.sinks = [async (a) => appendLog(join(cfg.dataDir, 'alerts.jsonl'), a), ...(tg ? [tg] : []), ...(this.relay ? [this.relay] : []), ...(linkSink ? [linkSink] : [])];
@@ -107,7 +107,7 @@ export class Watcher {
     const pay = paymentsFromEnv(env, cfg.mainnetRpc);
     this.payState = pay.on ? 'on' : `off (${pay.why})`;
     const maxFiles = Number(env.GRIS_MAX_FILES ?? DEFAULT_MAX_FILES);
-    this.ledgerDeps = { dataDir: cfg.dataDir, now: () => Math.floor(Date.now() / 1000), pay: pay.on ? pay.deps : null, payOff: pay.on ? undefined : 'not set up on this watcher', maxFiles: Number.isFinite(maxFiles) && maxFiles > 0 ? maxFiles : DEFAULT_MAX_FILES, notify: (owner, text, file) => this.alert('billing', text, file, undefined, owner), log: (line) => log(line) };
+    this.ledgerDeps = { dataDir: cfg.dataDir, now: () => Math.floor(Date.now() / 1000), pay: pay.on ? pay.deps : null, payOff: pay.on ? undefined : 'not set up on this watcher', maxFiles: Number.isFinite(maxFiles) && maxFiles > 0 ? maxFiles : DEFAULT_MAX_FILES, notify: (owner, text, file, zh) => this.alert('billing', text, file, undefined, owner, zh), log: (line) => log(line) };
     this.ledger = this.relay ? watchLedger(this.ledgerDeps) : null;
     if (this.ledger) this.relay!.useLedger(this.ledger);
     // The owner's signed unlink or unsubscribe removes every Telegram chat linked to them; an unlink gets a reply.
@@ -123,8 +123,9 @@ export class Watcher {
   ledgerDeps: LedgerDeps | null = null;
   payState = 'off';
   save() { writeFileSync(this.statePath, JSON.stringify(this.state, null, 2) + '\n'); }
-  async alert(kind: string, text: string, file?: string, node?: string, owner?: string) {
-    const a = { at: new Date().toISOString(), kind, text, ...(file ? { file } : {}), ...(node ? { node } : {}), ...(owner ? { owner } : {}) };
+  /** zh: the same alert in Chinese, for owners who chose zh-CN; the log and the operator chat always get `text`. */
+  async alert(kind: string, text: string, file?: string, node?: string, owner?: string, zh?: string) {
+    const a = { at: new Date().toISOString(), kind, text, ...(file ? { file } : {}), ...(node ? { node } : {}), ...(owner ? { owner } : {}), ...(zh ? { zh } : {}) };
     log(`ALERT ${kind}: ${text}`);
     for (const s of this.sinks) await s(a);
   }
@@ -224,10 +225,10 @@ export class Watcher {
     const now = { verdicts: Object.fromEntries(rows.map((r) => [r.host, r.localVerdict])), copies: Object.fromEntries([...reports, ...subReports].map((r) => [r.file.id, r.healthyCopies])), labels };
     // Dropped or restored records on Gris's own subscribed files come first; they replace the generic copy alert.
     const rec = recordAlerts(this.state.unrecorded ?? {}, subReports, labels, this.env.GRIS_DASHBOARD_URL ?? '');
-    for (const a of rec.alerts) await this.alert(a.kind, a.text, a.file);
+    for (const a of rec.alerts) await this.alert(a.kind, a.text, a.file, undefined, undefined, a.zh);
     const explained = new Set(rec.alerts.map((a) => a.file));
     this.state.unrecorded = rec.next;
-    for (const a of diffAlerts(this.state.lastEpoch === null ? null : this.state, now)) if (!(a.kind === 'copies' && a.file && explained.has(a.file))) await this.alert(a.kind, a.text, a.file, a.node);
+    for (const a of diffAlerts(this.state.lastEpoch === null ? null : this.state, now)) if (!(a.kind === 'copies' && a.file && explained.has(a.file))) await this.alert(a.kind, a.text, a.file, a.node, undefined, a.zh);
     this.state.nodeState = Object.fromEntries(rows.map((r) => [r.host, r.localState]));
     this.state.verdicts = now.verdicts;
     this.state.copies = now.copies;
@@ -299,7 +300,7 @@ export class Watcher {
     const { events, nextBlock } = await pollCutoffs(rpc, this.state.cutoffBlock);
     this.state.cutoffBlock = nextBlock;
     const hostOf = (id: string) => OFFICIAL_NODES.find((h) => this.knownOperator(h) === id) ?? null;
-    for (const e of events) await this.alert(`cutoff-${e.kind}`, cutoffMessage(e, hostOf));
+    for (const e of events) await this.alert(`cutoff-${e.kind}`, cutoffMessage(e, hostOf), undefined, undefined, undefined, cutoffMessage(e, hostOf, 'zh-CN'));
     this.save();
   }
 

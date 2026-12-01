@@ -25,6 +25,8 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Alert, AlertSink } from './alerts.ts';
+import { M, REPLIES_BY_LANG, replyLangOf, textFor, both } from '../i18n/messages.ts';
+import type { MsgLang } from '../signed/messages.ts';
 
 import { BOT_USERNAME, TG_CODE_RE as CODE_RE, deepLink } from '../signed/telegram-code.ts';
 export { BOT_USERNAME, CODE_RE, deepLink };
@@ -51,19 +53,12 @@ export type TelegramDeps = {
   offers: () => Offer[];                         // codes from accepted, verified subscriptions (relay-alerts)
   refreshOffers?: () => Promise<unknown>;        // re-read Gris's inbox when a code is not known yet
   log: (line: string) => void;
+  /** The owner's language (from their latest subscription): alerts and goodbyes to their linked chats use it. */
+  langOf?: (owner: string) => MsgLang;
 };
 
-export const REPLIES = {
-  linked: (files: string[]) => `Linked. You'll get Gris alerts for ${files.join(', ')} here. Send /stop to unlink.`,
-  help: 'To link this chat, subscribe on the Gris dashboard with "Also alert me on Telegram" ticked, then tap Open in Telegram.',
-  unknown: 'This link was not found in a signed Gris subscription. If you just subscribed, wait a minute and tap the link again.',
-  expired: 'This link has expired (links last 30 minutes). Subscribe again on the Gris dashboard to get a new one.',
-  used: 'This link was already used. Subscribe again on the Gris dashboard to get a new one.',
-  stopped: 'Unlinked. This chat will get no more Gris alerts. Your TapeRelay inbox alerts are not changed.',
-  notLinked: 'This chat is not linked to any Gris subscription.',
-  unlinkedByOwner: (owner: string) => `This chat was unlinked by the owner of ${owner.replace(/\.tape$/, '')}.`,
-  status: (links: ChatLink[]) => `This chat gets Gris alerts for:\n${links.map((l) => `${l.files.map((f) => f.label).join(', ')} (${l.owner.replace(/\.tape$/, '')})`).join('\n')}\nSend /stop to unlink.`,
-} as const;
+/** The bot's English replies (the Chinese ones are in src/i18n/messages.ts; a sender whose Telegram is set to Chinese gets those). */
+export const REPLIES = { ...REPLIES_BY_LANG.en, unlinkedByOwner: M.unlinkedByOwner.en } as const;
 
 /** Parses a command addressed to the bot. Anything that is not one of the three commands is ignored (null). */
 export function parseCommand(text: unknown): { cmd: 'start' | 'stop' | 'status'; arg: string | null } | null {
@@ -74,6 +69,7 @@ export function parseCommand(text: unknown): { cmd: 'start' | 'stop' | 'status';
 
 export function telegramLinks(d: TelegramDeps) {
   const api = `${d.api ?? 'https://api.telegram.org'}/bot${d.token}`;
+  const langOf = (owner: string): MsgLang => d.langOf?.(owner) ?? 'en';
   const path = join(d.dataDir, 'telegram-links.json');
   const load = (): Store => {
     try { const s = JSON.parse(readFileSync(path, 'utf8')); return { offset: Number(s.offset) || 0, lastUpdateAt: Number(s.lastUpdateAt) || 0, links: Array.isArray(s.links) ? s.links : [], used: Array.isArray(s.used) ? s.used : [], seen: s.seen && typeof s.seen === 'object' ? s.seen : {}, applied: Array.isArray(s.applied) ? s.applied : [] }; }
@@ -132,42 +128,43 @@ export function telegramLinks(d: TelegramDeps) {
     const c = parseCommand(m.text);
     if (!c) return null;
     const chat = m.chat.id as number;
+    const R = REPLIES_BY_LANG[replyLangOf(m.from?.language_code)];   // the sender's own Telegram language
     const reply = async (text: string) => (mayReply(chat) && (await send(chat, text)) ? text : null);
     if (c.cmd === 'stop') {
       const mine = store.links.filter((l) => l.chat === chat);
-      if (!mine.length) return reply(REPLIES.notLinked);
+      if (!mine.length) return reply(R.notLinked);
       store.links = store.links.filter((l) => l.chat !== chat); save();
       d.log(`telegram: a chat unlinked from ${mine.map((l) => l.owner).join(', ')}`);
-      return reply(REPLIES.stopped);
+      return reply(R.stopped);
     }
     if (c.cmd === 'status') {
       const mine = store.links.filter((l) => l.chat === chat);
-      return reply(mine.length ? REPLIES.status(mine) : REPLIES.notLinked);
+      return reply(mine.length ? R.status(mine) : R.notLinked);
     }
     // /start
-    if (!c.arg) return reply(REPLIES.help);
-    if (!CODE_RE.test(c.arg)) return reply(REPLIES.unknown);
+    if (!c.arg) return reply(R.help);
+    if (!CODE_RE.test(c.arg)) return reply(R.unknown);
     const h = sha(c.arg);
-    if (store.used.includes(h)) return reply(REPLIES.used);
+    if (store.used.includes(h)) return reply(R.used);
     let offer = findOffer(c.arg);
     if (!offer && d.refreshOffers && d.now() - lastRefresh >= 20) {
       lastRefresh = d.now();
       try { await d.refreshOffers(); } catch { /* the hourly read tries again */ }
       offer = findOffer(c.arg);
     }
-    if (!offer) return reply(REPLIES.unknown);
+    if (!offer) return reply(R.unknown);
     // The code expires 30 minutes after the subscription's own date, or after the watcher first saw it if the
     // subscription is dated in the future (the owner's browser sets that date).
     const firstSeen = store.seen[h] ?? (store.seen[h] = d.now());
     const born = offer.createdAt > d.now() + FUTURE_SLACK_S ? firstSeen : Math.min(offer.createdAt, firstSeen);
-    if (d.now() > born + CODE_TTL_S) { save(); return reply(REPLIES.expired); }
+    if (d.now() > born + CODE_TTL_S) { save(); return reply(R.expired); }
     store.used.push(h);
     store.links = store.links.filter((l) => !(l.chat === chat && l.owner === offer!.owner));
-    if (store.links.filter((l) => l.chat === chat).length >= MAX_LINKS_PER_CHAT) { save(); return reply(REPLIES.unknown); }
+    if (store.links.filter((l) => l.chat === chat).length >= MAX_LINKS_PER_CHAT) { save(); return reply(R.unknown); }
     store.links.push({ chat, owner: offer.owner, files: offer.files.map((f) => ({ label: f.label, root: f.root })), linkedAt: d.now(), subAt: Math.min(offer.createdAt, d.now()) });
     save();
     d.log(`telegram: a chat linked to ${offer.owner} (${offer.files.length} file${offer.files.length === 1 ? '' : 's'})`);
-    return reply(REPLIES.linked(offer.files.map((f) => f.label)));
+    return reply(R.linked(offer.files.map((f) => f.label)));
   }
 
   /** One long poll. The offset is saved after each update, so a restart never handles an update twice. */
@@ -213,13 +210,14 @@ export function telegramLinks(d: TelegramDeps) {
     return async (a: Alert) => {
       const who = new Set(owners(a));
       if (!who.size) return;
-      const chats = new Set<number>();
+      // One message per chat, in the language of the owner it is linked for (the first, if several).
+      const chats = new Map<number, MsgLang>();
       for (const l of store.links) {
         if (!who.has(l.owner)) continue;
         if (a.file && !TO_OWNER.has(a.kind) && !l.files.some((f) => f.root === a.file)) continue;
-        chats.add(l.chat);
+        if (!chats.has(l.chat)) chats.set(l.chat, langOf(l.owner));
       }
-      for (const chat of chats) await send(chat, `Gris: ${a.text}`);
+      for (const [chat, lang] of chats) await send(chat, M.tgPrefix[lang === 'zh-CN' ? 'zh' : 'en'](textFor(a, lang)));
       if (chats.size) d.log(`telegram: ${a.kind} alert sent to ${chats.size} linked chat(s)`);
     };
   }
@@ -239,14 +237,15 @@ export function telegramLinks(d: TelegramDeps) {
     save();
     const chats = [...new Set(gone.map((l) => l.chat))];
     d.log(`telegram: ${chats.length} chat(s) unlinked by owner ${owner}`);
-    for (const chat of chats) await send(chat, REPLIES.unlinkedByOwner(owner));
+    const bye = M.unlinkedByOwner[langOf(owner) === 'zh-CN' ? 'zh' : 'en'](owner);
+    for (const chat of chats) await send(chat, bye);
     return chats.length;
   }
 
   /** A labelled test message to every linked chat (pc-day end-to-end test). */
   async function sendTest(): Promise<number> {
     let n = 0;
-    for (const l of store.links) if (await send(l.chat, `Gris: test alert. This chat is linked for ${l.files.map((f) => f.label).join(', ')}. Real alerts arrive like this one when a watched file loses a copy or a record, or a node it uses is in trouble.`)) n++;
+    for (const l of store.links) if (await send(l.chat, M.tgTest[langOf(l.owner) === 'zh-CN' ? 'zh' : 'en'](l.files.map((f) => f.label)))) n++;
     return n;
   }
 
@@ -255,16 +254,16 @@ export function telegramLinks(d: TelegramDeps) {
 export type TelegramLinks = ReturnType<typeof telegramLinks>;
 
 /** The owner's reply over TapeRelay after a signed unlink. */
-export const unlinkReply = (n: number) => `Unlinked ${n} Telegram chat(s). Watching continues.`;
+export const unlinkReply = (n: number) => M.unlinkReply.en(n);
 
 /**
  * What the watcher does with each verified unlink or unsubscribe from relay-alerts: remove that owner's chats, and
  * for an unlink, tell the owner how many as a TapeRelay message (kind "account", to that owner only).
  */
-export function unlinkHandler(links: Pick<TelegramLinks, 'unlinkOwner'>, alert: (kind: string, text: string, file?: string, node?: string, owner?: string) => Promise<void>) {
+export function unlinkHandler(links: Pick<TelegramLinks, 'unlinkOwner'>, alert: (kind: string, text: string, file?: string, node?: string, owner?: string, zh?: string) => Promise<void>) {
   return async (u: { kind: 'unlink' | 'unsubscribe'; owner: string; signedAt: number; id: string }) => {
     const n = await links.unlinkOwner(u.owner, u.signedAt, u.id);
-    if (n !== null && u.kind === 'unlink') await alert('account', unlinkReply(n), undefined, undefined, u.owner);
+    if (n !== null && u.kind === 'unlink') { const m = both('unlinkReply', n); await alert('account', m.en, undefined, undefined, u.owner, m.zh); }
   };
 }
 

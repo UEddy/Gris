@@ -17,15 +17,17 @@
 // Never a signature, never a share-link key.
 import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Subscription, SubscriptionRequest, WatchedFile } from '../signed/messages.ts';
-import { ASK_ABOVE, PERIOD_S, PLANS, WARN_BEFORE_S, USDT0_DECIMALS, priceText, type PlanId } from '../signed/payment.ts';
+import { langOrEn, type MsgLang, type Subscription, type SubscriptionRequest, type WatchedFile } from '../signed/messages.ts';
+import { both, type Both } from '../i18n/messages.ts';
+import { ASK_ABOVE, PERIOD_S, PLANS, WARN_BEFORE_S, USDT0_DECIMALS, type PlanId } from '../signed/payment.ts';
 import { planOf, settlePayment, type PayDeps, type Plan } from './payments.ts';
 
 export const DEFAULT_MAX_FILES = 2000;
 export type FileEntry = { label: string; root: string; objects: string[]; since: number; free: boolean; paidUntil: number | null; viaPlan?: boolean; warnedFor: number | null; stopped: boolean };
 export type PlanEntry = { id: 'app' | 'plus'; until: number; warnedFor: number | null; ended: boolean };
 export type Payment = { owner: string; root: string; label: string; plan: PlanId; payer: string; amount: string; tx: string; nonce: string; paidUntil: number; at: number };
-type Owner = { files: Record<string, FileEntry>; unsubscribedAt: number | null; plan?: PlanEntry | null };
+/** lang: from the owner's latest subscription (missing means English). */
+type Owner = { files: Record<string, FileEntry>; unsubscribedAt: number | null; plan?: PlanEntry | null; lang?: MsgLang };
 type Store = { owners: Record<string, Owner>; processed: string[]; nonces: string[]; txs: string[]; payments: Payment[] };
 
 export type LedgerDeps = {
@@ -34,12 +36,14 @@ export type LedgerDeps = {
   pay: PayDeps | null;                  // null: payments are off
   payOff?: string;                      // why they are off, said to the owner
   maxFiles?: number;                    // GRIS_MAX_FILES
-  notify: (owner: string, text: string, file?: string) => Promise<void>;
+  /** One billing message to one owner: `text` in English (logs, operator), `zh` for an owner who chose zh-CN. */
+  notify: (owner: string, text: string, file?: string, zh?: string) => Promise<void>;
   log: (line: string) => void;
 };
 
 const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 const usd = (atomic: bigint | string) => `${Number(BigInt(atomic)) / 10 ** USDT0_DECIMALS} USD₮0`;
+const usdN = (atomic: bigint | string) => Number(BigInt(atomic)) / 10 ** USDT0_DECIMALS;
 const app = (o: string) => o.replace(/\.tape$/, '');
 export const extendPaidUntil = (current: number | null, now: number) => Math.max(now, current ?? 0) + PERIOD_S;
 const ASK = `Above ${ASK_ABOVE.toLocaleString('en')} files, ask @tryGris on X.`;
@@ -52,6 +56,7 @@ export function watchLedger(d: LedgerDeps) {
     catch { return { owners: {}, processed: [], nonces: [], txs: [], payments: [] }; }
   };
   let s = load();
+  const say = (owner: string, m: Both, file?: string) => d.notify(owner, m.en, file, m.zh);
   const save = () => {
     mkdirSync(d.dataDir, { recursive: true });
     writeFileSync(`${path}.tmp`, JSON.stringify(s, null, 2) + '\n', { mode: 0o600 });
@@ -75,7 +80,7 @@ export function watchLedger(d: LedgerDeps) {
   /** An App or App Plus payment: checks capacity and downgrades before settling, then credits the circuit. */
   async function payPlan(owner: string, pay: NonNullable<SubscriptionRequest['pay']>, newFiles: number) {
     const o = s.owners[owner];
-    if (!d.pay) { await d.notify(owner, `The plan was not bought: payments are off${d.payOff ? ` (${d.payOff})` : ''}. Nothing was charged. Your free file is still watched.`); return; }
+    if (!d.pay) { await say(owner, both('planPayOff', d.payOff ?? '')); return; }
     const u = used();
     const r = await settlePayment(pay, d.pay, u, (plan) => {
       const now = d.now();
@@ -84,7 +89,7 @@ export function watchLedger(d: LedgerDeps) {
       if (after > maxFiles) return `Gris is at capacity (${maxFiles.toLocaleString('en')} watched files across all apps), so ${plan.name} could not be served and was not bought. Nothing was charged. ${ASK}`;
       return null;
     });
-    if (!r.ok) { d.log(`plan payment of ${owner} refused: ${r.reason}`); await d.notify(owner, `Payment for a plan was not taken: ${r.reason}.`); return; }
+    if (!r.ok) { d.log(`plan payment of ${owner} refused: ${r.reason}`); await say(owner, both('planRefused', r.reason)); return; }
     if (r.plan.id === 'personal') return;   // not reached: personal payments go per file
     const now = d.now();
     const same = planActive(o, now) && o.plan!.id === r.plan.id;
@@ -97,16 +102,16 @@ export function watchLedger(d: LedgerDeps) {
     record(owner, '', '', r.plan.id, r, r.plan.amount, until);
     save();
     d.log(`plan credited: ${r.plan.name} for ${owner}, ${usd(r.plan.amount)} from ${r.payer}, tx ${r.tx}, until ${day(until)}`);
-    await d.notify(owner, `Paid: ${usd(r.plan.amount)} for the ${r.plan.name} plan of ${app(owner)}. Gris watches up to ${r.plan.cap.toLocaleString('en')} files of this app until ${day(until)}. Renew by signing again; there are no automatic charges. Transaction on X Layer: ${r.tx}`);
+    await say(owner, both('planPaid', usdN(r.plan.amount), r.plan.id, app(owner), until, r.tx));
   }
 
   /** One extra file at 2 USD₮0 (Personal), or a refusal with the reason. Nothing is charged on a refusal. */
   async function addPaid(owner: string, f: WatchedFile, pay: SubscriptionRequest['pay']) {
     const label = f.label;
-    if (!d.pay) { await d.notify(owner, `${label} was not added: payments are off${d.payOff ? ` (${d.payOff})` : ''}. Your free file is still watched.`, f.root); return; }
+    if (!d.pay) { await say(owner, both('filePayOff', label, d.payOff ?? ''), f.root); return; }
     if (!pay || planOf(pay)?.id !== 'personal') {
       const free = freeOf(owner);
-      await d.notify(owner, `${label} is an extra file: watching it costs ${priceText}, or choose the App plan (${PLANS.app.usd} USD₮0 for up to ${PLANS.app.cap} files). Your free file is ${free?.label ?? 'already in use'}. Subscribe again from the Gris dashboard with the payment, one signature in your wallet.`, f.root);
+      await say(owner, both('extraFile', label, free?.label ?? ''), f.root);
       return;
     }
     const o = s.owners[owner];
@@ -118,7 +123,7 @@ export function watchLedger(d: LedgerDeps) {
       if (totalCommitted(now) - committed(o, now) + Math.max(inUse(o, now) + growth, capOf(o, now)) > maxFiles) return `Gris is at capacity (${maxFiles.toLocaleString('en')} watched files across all apps), so ${label} could not be served and was not paid for. Nothing was charged. ${ASK}`;
       return null;
     });
-    if (!r.ok) { d.log(`payment for ${label} of ${owner} refused: ${r.reason}`); await d.notify(owner, `Payment for ${label} was not taken, so it is not watched: ${r.reason}. Nothing was charged unless a tx hash is shown.`, f.root); return; }
+    if (!r.ok) { d.log(`payment for ${label} of ${owner} refused: ${r.reason}`); await say(owner, both('fileRefused', label, r.reason), f.root); return; }
     const now = d.now();
     const had = o.files[f.root];
     const paidUntil = extendPaidUntil(had?.paidUntil ?? null, now);
@@ -127,7 +132,7 @@ export function watchLedger(d: LedgerDeps) {
     record(owner, f.root, label, 'personal', r, r.plan.amount, paidUntil);
     save();
     d.log(`payment credited: ${label} of ${owner}, ${usd(r.plan.amount)} from ${r.payer}, tx ${r.tx}, paid until ${day(paidUntil)}`);
-    await d.notify(owner, `Paid: ${usd(r.plan.amount)} for ${label}. Gris watches it until ${day(paidUntil)}. Transaction on X Layer: ${r.tx}`, f.root);
+    await say(owner, both('filePaid', usdN(r.plan.amount), label, paidUntil, r.tx), f.root);
   }
 
   /** Applies every new verified subscription and unsubscribe, oldest first. Each is applied once. */
@@ -142,6 +147,7 @@ export function watchLedger(d: LedgerDeps) {
     for (const r of requests) events.push({ at: r.createdAt, id: r.id, run: async () => {
       const o = (s.owners[r.owner] ??= { files: {}, unsubscribedAt: null, plan: null });
       if (o.unsubscribedAt !== null && r.createdAt <= o.unsubscribedAt) return;
+      o.lang = langOrEn(r.lang); save();   // the latest subscription's language; missing means English
       const plan = r.pay ? planOf(r.pay) : null;
       if (r.pay && plan && plan.id !== 'personal') {
         const fresh = r.files.filter((f) => !(o.files[f.root] && covered(o.files[f.root], o, d.now()))).length;
@@ -160,24 +166,23 @@ export function watchLedger(d: LedgerDeps) {
         if (had?.free) continue;
         const total = Object.values(s.owners).reduce((n, x) => n + inUse(x, now), 0);
         if (!freeOf(r.owner)) {
-          if (total >= maxFiles) { await d.notify(r.owner, `${f.label} was not added: Gris is at capacity (${maxFiles.toLocaleString('en')} watched files). ${ASK}`, f.root); continue; }
+          if (total >= maxFiles) { await say(r.owner, both('capacityFull', f.label, maxFiles), f.root); continue; }
           o.files[f.root] = { label: f.label, root: f.root, objects: [...f.objects], since: now, free: true, paidUntil: null, viaPlan: false, warnedFor: null, stopped: false };
           save();
           d.log(`watching ${f.label} of ${r.owner} (free file)`);
-          await d.notify(r.owner, `Watching ${f.label}. This is your free file. Extra files cost ${priceText} each, or ${PLANS.app.usd} USD₮0 for up to ${PLANS.app.cap} files of this app.`, f.root);
+          await say(r.owner, both('freeWatching', f.label), f.root);
           continue;
         }
         if (planActive(o, now)) {
           const cap = PLANS[o.plan!.id].cap;
           if (inUse(o, now) >= cap) {
-            const next = o.plan!.id === 'app' ? `App Plus covers up to ${PLANS.plus.cap.toLocaleString('en')} files for ${PLANS.plus.usd} USD₮0.` : ASK;
-            await d.notify(r.owner, `${f.label} was not added: ${app(r.owner)} is at the cap of its ${PLANS[o.plan!.id].name} plan (${cap.toLocaleString('en')} files). Nothing was charged. ${next}`, f.root);
+            await say(r.owner, both('atCap', f.label, app(r.owner), o.plan!.id), f.root);
             continue;
           }
           o.files[f.root] = { label: f.label, root: f.root, objects: [...new Set([...(had?.objects ?? []), ...f.objects])], since: had?.since ?? now, free: false, paidUntil: had?.paidUntil ?? null, viaPlan: true, warnedFor: null, stopped: false };
           save();
           d.log(`watching ${f.label} of ${r.owner} (${PLANS[o.plan!.id].name} plan)`);
-          await d.notify(r.owner, `Watching ${f.label} under the ${PLANS[o.plan!.id].name} plan (${inUse(o, now)} of ${cap.toLocaleString('en')} files, until ${day(o.plan!.until)}).${personalUsed ? '' : ' Your 2 USD₮0 payment was not used, so nothing was charged.'}`, f.root);
+          await say(r.owner, both('underPlan', f.label, o.plan!.id, inUse(o, now), o.plan!.until, !personalUsed), f.root);
           personalUsed = true;
           continue;
         }
@@ -210,10 +215,10 @@ export function watchLedger(d: LedgerDeps) {
           }
           save();
           d.log(`plan ended: ${PLANS[p.id].name} of ${owner}, ${stopped.length} file(s) stopped`);
-          await d.notify(owner, `The ${PLANS[p.id].name} plan of ${app(owner)} ended on ${day(p.until)}. Gris still watches: ${keep.join(', ') || 'none'}. Stopped (${stopped.length}): ${stopped.join(', ') || 'none'}. Nothing was deleted. Pay again on the Gris dashboard to resume them.`);
+          await say(owner, both('planEnded', p.id, app(owner), p.until, keep, stopped));
         } else if (p.until - now <= WARN_BEFORE_S && p.warnedFor !== p.until) {
           p.warnedFor = p.until; save();
-          await d.notify(owner, `The ${PLANS[p.id].name} plan of ${app(owner)} ends on ${day(p.until)} (${inUse(o, now)} files watched). To keep them, sign again on the Gris dashboard before then. If not, Gris keeps your free file and any file paid on its own, and stops the rest; nothing is deleted.`);
+          await say(owner, both('planWarn', p.id, app(owner), p.until, inUse(o, now)));
         }
       }
       for (const f of Object.values(o.files)) {
@@ -221,10 +226,10 @@ export function watchLedger(d: LedgerDeps) {
         if (f.paidUntil <= now) {
           f.stopped = true; save();
           d.log(`lapsed: ${f.label} of ${owner}`);
-          await d.notify(owner, `Gris stopped watching ${f.label}: its 30 days ended on ${day(f.paidUntil)}. Nothing was deleted. Pay ${priceText} on the Gris dashboard to watch it again.`, f.root);
+          await say(owner, both('fileLapsed', f.label, f.paidUntil), f.root);
         } else if (f.paidUntil - now <= WARN_BEFORE_S && f.warnedFor !== f.paidUntil) {
           f.warnedFor = f.paidUntil; save();
-          await d.notify(owner, `${f.label}: paid watching ends on ${day(f.paidUntil)}. To keep it, pay ${priceText} on the Gris dashboard before then. If not, Gris stops watching it; nothing is deleted.`, f.root);
+          await say(owner, both('fileWarn', f.label, f.paidUntil), f.root);
         }
       }
     }
@@ -233,7 +238,7 @@ export function watchLedger(d: LedgerDeps) {
   /** The files Gris checks now, in the subscription shape the rest of the watcher uses. */
   function subscribers(): Subscription[] {
     const now = d.now();
-    return Object.entries(s.owners).map(([owner, o]) => ({ type: 'gris/subscribe/v1' as const, owner, files: Object.values(o.files).filter((f) => covered(f, o, now)).map((f) => ({ label: f.label, root: f.root, objects: f.objects })) })).filter((x) => x.files.length);
+    return Object.entries(s.owners).map(([owner, o]) => ({ type: 'gris/subscribe/v1' as const, owner, files: Object.values(o.files).filter((f) => covered(f, o, now)).map((f) => ({ label: f.label, root: f.root, objects: f.objects })), ...(o.lang === 'zh-CN' ? { lang: o.lang } : {}) })).filter((x) => x.files.length);
   }
 
   /** Per circuit, for --show-payments: plan, cap, files in use and plan-until. */
@@ -242,6 +247,6 @@ export function watchLedger(d: LedgerDeps) {
     return Object.entries(s.owners).map(([owner, o]) => ({ owner, plan: planActive(o, now) ? PLANS[o.plan!.id].name : o.plan?.ended ? `${PLANS[o.plan.id].name} (ended)` : 'Free', cap: planActive(o, now) ? PLANS[o.plan!.id].cap : null, inUse: inUse(o, now), until: o.plan?.until ?? null }));
   }
 
-  return { ingest, lapse, subscribers, plans, payments: () => s.payments, entries: () => s.owners, capacity: () => ({ committed: totalCommitted(d.now()), max: maxFiles }), reload: () => { s = load(); } };
+  return { ingest, lapse, subscribers, plans, langOf: (owner: string): MsgLang => s.owners[owner]?.lang ?? 'en', payments: () => s.payments, entries: () => s.owners, capacity: () => ({ committed: totalCommitted(d.now()), max: maxFiles }), reload: () => { s = load(); } };
 }
 export type WatchLedger = ReturnType<typeof watchLedger>;

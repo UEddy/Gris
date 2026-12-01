@@ -487,15 +487,16 @@ async function unlinkWorld() {
   const grisAuth = (await startOwnerSession({ wallet: GRIS_WALLET, account: GRIS, servers: S, scopes: ['send', 'inbox'], now: NOW, ...ON })).auth();
   const sink = relaySink({ client: relay, servers: S, auth: grisAuth, gris: GRIS, keyPair: grisBox, holderOf, recipientKeyOf: async () => grisBox.publicKey, link: '', now: () => now.t, log: (l) => logs.push(l) }, ON);
   const dir = mkdtempSync(join(tmpdir(), 'gris-unlink-'));
-  const ledger = watchLedger({ dataDir: dir, now: () => now.t, pay: null, payOff: 'not set up on this watcher', maxFiles: 2000, notify: async () => {}, log: () => {} });
+  // Billing messages go through the same alert path as in main.ts (to that owner only, in their language).
+  const ledger = watchLedger({ dataDir: dir, now: () => now.t, pay: null, payOff: 'not set up on this watcher', maxFiles: 2000, notify: (o, t, f, z) => alert('billing', t, f, undefined, o, z), log: () => {} });
   sink.useLedger(ledger);
   const bot = fakeBot();
-  const links = telegramLinks({ token: 't', dataDir: dir, fetch: bot.f, now: () => now.t, offers: () => sink.offers(), refreshOffers: () => sink.refresh(), log: (l) => logs.push(l) });
+  const links = telegramLinks({ token: 't', dataDir: dir, fetch: bot.f, now: () => now.t, offers: () => sink.offers(), refreshOffers: () => sink.refresh(), langOf: (o) => sink.langOf(o), log: (l) => logs.push(l) });
   // What the watcher raises, by kind and owner (the real alert() also sends it through every sink).
   const raised: Array<{ kind: string; text: string; owner?: string }> = [];
-  const alert = async (kind: string, text: string, file?: string, node?: string, owner?: string) => {
-    raised.push({ kind, text, owner });
-    await sink({ at: '', kind, text, ...(file ? { file } : {}), ...(owner ? { owner } : {}) });
+  const alert = async (kind: string, text: string, file?: string, node?: string, owner?: string, zh?: string) => {
+    if (kind !== 'billing') raised.push({ kind, text, owner });
+    await sink({ at: '', kind, text, ...(file ? { file } : {}), ...(owner ? { owner } : {}), ...(zh ? { zh } : {}) });
   };
   sink.useTelegram(unlinkHandler(links, alert));
   const tgSink = links.sink((a) => ownersFor(a, sink.subscribers(), sink.ownerNodes()));
@@ -504,17 +505,17 @@ async function unlinkWorld() {
   const seal = { recipientKey: grisBox.publicKey, ownKey: boxKeys() };
   let upd = 0;
   /** The owner subscribes with a fresh code, then `chat` taps the link. */
-  const linkChat = async (who: 'A' | 'B', chat: number) => {
+  const linkChat = async (who: 'A' | 'B', chat: number, lang?: 'en' | 'zh-CN', tgLang = 'en') => {
     const code = newLinkCode();
     const [auth, owner, files] = who === 'A' ? [A.auth(), OWNER, [{ label: 'a.txt', root: objA[0], objects: objA }]] : [B.auth(), GRIS, [{ label: 'b.txt', root: objB[0], objects: objB }]];
-    await subscribe({ client: relay, servers: S, auth, owner, gris: GRIS, files, seal, now: now.t, tg: code, ...ON });
+    await subscribe({ client: relay, servers: S, auth, owner, gris: GRIS, files, seal, now: now.t, tg: code, ...(lang ? { lang } : {}), ...ON });
     await sink.refresh();
-    const reply = await links.handle({ update_id: ++upd, message: { chat: { id: chat, type: 'private' }, text: `/start ${code}` } });
-    assert.match(String(reply), /^Linked\./);
+    const reply = await links.handle({ update_id: ++upd, message: { chat: { id: chat, type: 'private' }, from: { language_code: tgLang }, text: `/start ${code}` } });
+    assert.match(String(reply), tgLang.startsWith('zh') ? /^已绑定。/ : /^Linked\./);
     now.t += 5;
   };
   const chatsOf = (owner: string) => links.links().filter((l) => l.owner === owner).map((l) => l.chat).sort();
-  return { relay, sink, links, ledger, bot, logs, raised, now, A, B, seal, linkChat, chatsOf, tgSink, objA, objB, grisAuth, grisBox };
+  return { relay, sink, links, ledger, bot, logs, raised, now, A, B, seal, linkChat, chatsOf, tgSink, objA, objB, grisAuth, grisBox, alert };
 }
 
 test('Telegram unlink: a verified unlink is read with its signer and date; a forged one and one naming another owner are refused', async () => {
@@ -621,4 +622,40 @@ test('unsubscribe removes every Telegram chat of that owner with the same goodby
   assert.ok(w.bot.sent.every((m) => m.text === 'This chat was unlinked by the owner of 1388.2.265.'));
   assert.deepEqual(w.sink.subscribers().map((s) => s.owner), [GRIS], 'owner A is no longer watched');
   assert.deepEqual(w.raised, []);
+});
+
+test('zh-CN end to end: the subscription carries lang; that owner gets alerts, receipts, unlink replies and Telegram in Chinese; an old subscription stays English', async () => {
+  const { both } = await import('../src/i18n/messages.ts');
+  const w = await unlinkWorld();
+  await w.linkChat('A', 201, 'zh-CN', 'zh-hans');   // owner A chose Chinese on the site; their Telegram is in Chinese too
+  await w.linkChat('B', 202);                         // owner B's page sent no lang (an older page): English
+  assert.equal(w.sink.langOf(OWNER), 'zh-CN');
+  assert.equal(w.sink.langOf(GRIS), 'en');
+  assert.deepEqual(w.sink.subscribers().map((s) => [s.owner, s.lang ?? null]).sort(), [[GRIS, null], [OWNER, 'zh-CN']].sort());
+  // The ledger's own message on the free file went out in each owner's language.
+  const opened = async (owner: string) => Promise.all(w.relay.inboxes.get(owner)!.map(async (it) => openAlert(await verifyPulled({ ...it, copies: [it] }, { self: owner, holderOf }), w.grisBox)?.text ?? null));
+  assert.ok((await opened(OWNER)).includes('正在监测 a.txt。这是你的免费文件。额外文件每个 2 USD₮0（30 天），或支付 20 USD₮0 监测此应用最多 100 个文件。'));
+  assert.ok((await opened(GRIS)).includes('Watching b.txt. This is your free file. Extra files cost 2 USD₮0 for 30 days each, or 20 USD₮0 for up to 100 files of this app.'));
+  // A copy alert for each owner's file: the TapeRelay message and the linked chat each in that owner's language.
+  w.bot.sent.length = 0;
+  for (const [file, label] of [[w.objA[0], 'a.txt'], [w.objB[0], 'b.txt']]) {
+    const m = both('copiesLost', label, 1, 3);
+    const a = { at: '', kind: 'copies', text: m.en, zh: m.zh, file };
+    await w.sink(a); await w.tgSink(a);
+  }
+  assert.equal((await opened(OWNER)).at(-1), 'a.txt 丢失了一个副本：还剩 1 个健康副本（原为 3 个）。');
+  assert.equal((await opened(GRIS)).at(-1), 'b.txt lost a copy: 1 healthy copy left (was 3).');
+  assert.deepEqual(w.bot.sent, [{ chat: 201, text: 'Gris：a.txt 丢失了一个副本：还剩 1 个健康副本（原为 3 个）。' }, { chat: 202, text: 'Gris: b.txt lost a copy: 1 healthy copy left (was 3).' }]);
+  // The bot answers in the sender's Telegram language, whatever the owner chose.
+  w.bot.sent.length = 0;
+  await w.links.handle({ update_id: 900, message: { chat: { id: 201, type: 'private' }, from: { language_code: 'zh-hans' }, text: '/status' } });
+  await w.links.handle({ update_id: 901, message: { chat: { id: 202, type: 'private' }, from: { language_code: 'en' }, text: '/status' } });
+  assert.deepEqual(w.bot.sent.map((m) => m.text), ['此聊天会收到以下文件的 Gris 提醒：\na.txt（1388.2.265）\n发送 /stop 可解除绑定。', 'This chat gets Gris alerts for:\nb.txt (1.2.900)\nSend /stop to unlink.']);
+  // A signed unlink from owner A: goodbye and reply in Chinese.
+  w.bot.sent.length = 0;
+  await telegramUnlink({ client: w.relay, servers: S, auth: w.A.auth(), owner: OWNER, gris: GRIS, seal: w.seal, now: w.now.t, ...ON });
+  await w.sink.refresh();
+  assert.deepEqual(w.bot.sent, [{ chat: 201, text: '此聊天已被 1388.2.265 的所有者解除绑定。' }]);
+  assert.equal((await opened(OWNER)).at(-1), '已解除 1 个 Telegram 聊天的绑定。监测照常继续。');
+  assert.ok(w.logs.includes('telegram: 1 chat(s) unlinked by owner 1388.2.265.tape'), 'logs stay English');
 });

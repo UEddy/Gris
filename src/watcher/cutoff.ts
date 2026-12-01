@@ -1,5 +1,6 @@
 // Keyless cutoff watch: the TapeRelay registry emits these when its arbiter proposes, executes or cancels a
 // forced cutoff (topics found on a local fork in Phase 2). A proposal can be executed 3 days later.
+import { M, type MsgLang } from '../i18n/messages.ts';
 import { CONTRACTS, type Rpc } from '../engine/chain.ts';
 
 export const CUTOFF_TOPICS = {
@@ -34,12 +35,12 @@ export function decodeCutoffLogs(logs: any[], blockTimes: Record<number, number>
   return out;
 }
 
-export function cutoffMessage(e: CutoffEvent, hostOfOperator: (id: string) => string | null): string {
-  const who = e.operatorId ? `operator ${e.operatorId}${hostOfOperator(e.operatorId) ? ` (${hostOfOperator(e.operatorId)})` : ''}` : 'an operator';
-  const when = (s: number) => new Date(s * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
-  if (e.kind === 'proposed') return `A forced cutoff was proposed on ${who}. The TapeRelay arbiter can execute it from ${e.executableAt ? when(e.executableAt) : e.at ? when(e.at + CUTOFF_DELAY_SECONDS) : '3 days after the proposal'}. Files on that node need other copies before then. Tx ${e.tx}`;
-  if (e.kind === 'executed') return `The forced cutoff on ${who} was executed: the node is leaving TapeRelay now. Check your files on its other nodes. Tx ${e.tx}`;
-  return `The forced cutoff on ${who} was cancelled. Tx ${e.tx}`;
+export function cutoffMessage(e: CutoffEvent, hostOfOperator: (id: string) => string | null, lang: MsgLang = 'en'): string {
+  const k = lang === 'zh-CN' ? 'zh' : 'en';
+  const who = M.cutoffWho[k](e.operatorId ?? '', (e.operatorId && hostOfOperator(e.operatorId)) || '');
+  if (e.kind === 'proposed') return M.cutoffProposed[k](who, e.executableAt ?? (e.at ? e.at + CUTOFF_DELAY_SECONDS : 0), e.tx);
+  if (e.kind === 'executed') return M.cutoffExecuted[k](who, e.tx);
+  return M.cutoffCancelled[k](who, e.tx);
 }
 
 /** Reads registry logs from `fromBlock` to the head in 100-block windows (the public RPC limit). */

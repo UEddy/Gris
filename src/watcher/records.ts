@@ -3,6 +3,7 @@
 // the env file has GRIS_RECORDS_KEY (a developer key for that circuit with ONLY "store and read files"), the watcher
 // lists their records and alerts when a node stops recording blocks of a subscribed file, and again when it records
 // them again. Other owners' records need their own key: their own signed check on the dashboard, or the Gris Action.
+import { both } from '../i18n/messages.ts';
 import { createStoreClient } from '@tapestore/client';
 import { developerKeyAuth, describeDeveloperKey } from '@taperelay/client/src/devkey.mjs';
 import { normalizeCircuitInput } from '@taperelay/client/src/core.mjs';
@@ -30,9 +31,9 @@ export function unrecordedByNode(r: FileReport): Record<string, number> {
 
 /** Alerts for changes since the last epoch: a node that stopped recording blocks, or recorded them again. */
 export function recordAlerts(prev: Record<string, number>, reports: FileReport[], labels: Record<string, string>, link: string):
-  { alerts: Array<{ kind: string; text: string; file: string }>; next: Record<string, number> } {
+  { alerts: Array<{ kind: string; text: string; zh: string; file: string }>; next: Record<string, number> } {
   const next: Record<string, number> = {};
-  const alerts: Array<{ kind: string; text: string; file: string }> = [];
+  const alerts: Array<{ kind: string; text: string; zh: string; file: string }> = [];
   for (const r of reports) {
     const total = new Set(r.file.objects.map((o) => o.hash)).size;
     const now = unrecordedByNode(r);
@@ -42,8 +43,8 @@ export function recordAlerts(prev: Record<string, number>, reports: FileReport[]
       const key = `${r.file.id}|${host}`, n = now[host] ?? 0, before = prev[key] ?? 0;
       if (n > 0) next[key] = n;
       const node = host.split('.')[0];
-      if (n > 0 && before === 0) alerts.push({ kind: 'record', file: r.file.id, text: `${label}: ${node} no longer records ${n} of its ${total} blocks. That copy will be deleted about 30 days after the release unless it is repaired. Repair with one signature${link ? `: ${link}` : ''}.` });
-      if (n === 0 && before > 0) alerts.push({ kind: 'record', file: r.file.id, text: `${label}: ${node} records all ${total} blocks again. The deletion countdown on ${node} is gone.` });
+      if (n > 0 && before === 0) { const m = both('recordDropped', label, node, n, total, link); alerts.push({ kind: 'record', file: r.file.id, text: m.en, zh: m.zh }); }
+      if (n === 0 && before > 0) { const m = both('recordBack', label, node, total); alerts.push({ kind: 'record', file: r.file.id, text: m.en, zh: m.zh }); }
     }
   }
   return { alerts, next };

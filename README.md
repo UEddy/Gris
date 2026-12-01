@@ -1,5 +1,7 @@
 # Gris
 
+[中文说明](README.zh-CN.md)
+
 **Gris: The availability layer for decentralized storage. Independent proof that storage nodes keep their promise.**
 
 **Built on TapeOut itself.** Every node's grade is computed on X Layer by a circuit I taped out on TapeOut (`1.2.449`, 25 NAND and 2 LATCH), the dashboard is served from chain on DeWEB, and alerts travel as sealed TapeRelay circuit messages. [Rerun the circuit yourself, no wallet](https://1-2-449.tapekit.org/#/circuit).
@@ -383,6 +385,8 @@ The operator chat (`TELEGRAM_CHAT_ID`, my own) is separate from all of this: it 
 - **Unlink all Telegram chats** on the Alerts page sends one sealed, signed `gris/telegram-unlink/v1` message from the owner's circuit, checked like a subscription. The watcher removes every chat linked to that owner from a subscription signed at or before the unlink, keeps that owner's links in other owners' chats untouched, keeps watching their files and keeps their plan. Each removed chat gets one last message ("This chat was unlinked by the owner of <circuit>."), and the owner gets a TapeRelay reply: "Unlinked N Telegram chat(s). Watching continues." A forged or unsigned unlink is refused, and one read again (the watcher re-reads the whole inbox every round) is applied once. A chat linked later, from a new subscription, stays;
 - **Unsubscribe** (`gris/unsubscribe/v1`, one signature) stops watching every file and removes the owner's chats the same way, with the same goodbye. A paid plan stays until its date, for a later subscription.
 
+**Language.** The site is in English and Simplified Chinese: a browser or phone whose language starts with "zh" gets Chinese, the header's "中文 / EN" switches it, and the choice is remembered. The page puts its language in the sealed subscription (`lang`: `en` or `zh-CN`; missing means English, so older subscriptions are unchanged), the watcher keeps it in its ledger, and that owner's alerts, receipts and unlink replies arrive in it, as TapeRelay messages and in their linked chats. The bot answers `/start`, `/stop` and `/status` in Chinese when the sender's Telegram is set to Chinese. Operator alerts and logs stay English. Terms: [`docs/i18n-glossary.md`](docs/i18n-glossary.md); every string with its back-translation: [`docs/i18n-review.md`](docs/i18n-review.md).
+
 **`/status` and `/stop`.** In a chat, `/status` lists the files and app that this chat gets alerts for, and nothing about other chats. `/stop` unlinks this chat from every owner it was linked to. The bot answers private chats only, never echoes what it is sent, and shows no chat id anywhere.
 
 ## The parts
@@ -424,8 +428,18 @@ Watcher dry run against a local fork (see `contracts/README.md` for the fork):
 ## Tests
 
 ```bash
-npm test          # 145 tests (Nov 30): engine, CLI, watcher, Action, the signed features, payments, Telegram links and the MCP server, against fake nodes holding real files built by the TapeRelay client library
+npm test          # 157 tests (Dec 1): engine, CLI, watcher, Action, the signed features, payments, Telegram links, the MCP server and the Chinese version, against fake nodes holding real files built by the TapeRelay client library
 npm run typecheck
+npx tsx scripts/i18n-review.ts --check     # every Chinese string has a back-translation (docs/i18n-review.md)
+```
+
+Browser checks, with the site served (`npm run serve:web`); each also runs in Chinese with `LANG=zh-CN`:
+
+```bash
+LANG=zh-CN node scripts/i18n-check.cjs     # every route in Chinese: no English left outside the never-translate list, no overflow at 360/390 px
+LANG=en node scripts/i18n-check.cjs        # every route in English: no Chinese, the toggle remembers the choice
+node scripts/features-check.cjs           # circuit proof (128 cases), node page, guide, plans, Telegram option
+node scripts/wallet-check.cjs             # the EIP-6963 picker and signing path
 ```
 
 ## What is verified and what is not

@@ -21,6 +21,7 @@ import { keyString } from '@taperelay/client/src/encrypted.mjs';
 import { BOT_USERNAME, deepLink, newLinkCode } from '../signed/telegram-code.ts';
 import { newAuthorization, paymentPayload, typedData, PLANS, type PaymentPayload, type PlanId } from '../signed/payment.ts';
 import { friendlyProvider, walletMessage } from './wallet-error.ts';
+import { T, LANG } from '../i18n/site.ts';
 import { discoverWallets, pickPlan, pickerHtml, rememberId, sessionMemory, type FoundWallet } from './wallets.ts';
 
 /** Where the current action writes its lines, so the wallet step can show the picker and "Waiting for ...". */
@@ -31,7 +32,7 @@ const show = (html: string) => { if (ui.out) ui.out.innerHTML = html; };
 async function chooseWallet(): Promise<FoundWallet> {
   const found = await discoverWallets(window as unknown as Parameters<typeof discoverWallets>[0]);
   const plan = pickPlan(found, sessionMemory.get());
-  if ('none' in plan) throw Object.assign(new Error('No wallet found in this browser. Open this page in a browser with OKX Wallet or another wallet.'), { code: 'no-wallet' });
+  if ('none' in plan) throw Object.assign(new Error(T.owNoWallet), { code: 'no-wallet' });
   if ('use' in plan) return plan.use;
   show(pickerHtml(plan.ask, ui.esc));
   const chosen = await new Promise<FoundWallet>((resolve) => {
@@ -44,8 +45,8 @@ async function chooseWallet(): Promise<FoundWallet> {
 /** "Waiting for <wallet>…", and after 60 seconds a hint, in case the popup did not open on its own. */
 function waitingFor(name: string) {
   if (ui.hint) clearTimeout(ui.hint);
-  show(`<p>Waiting for ${ui.esc(name)}…</p>`);
-  ui.hint = setTimeout(() => ui.out?.insertAdjacentHTML('beforeend', `<p class="faint">No popup? Open ${ui.esc(name)} from your browser toolbar.</p>`), 60_000);
+  show(`<p>${T.owWaiting(ui.esc(name))}</p>`);
+  ui.hint = setTimeout(() => ui.out?.insertAdjacentHTML('beforeend', `<p class="faint">${T.owNoPopup(ui.esc(name))}</p>`), 60_000);
 }
 
 async function wallet() {
@@ -65,16 +66,16 @@ let lastWallet: { eth: ReturnType<typeof friendlyProvider>; address: string; nam
  * here: Gris's watcher settles it through OKX's facilitator once the sealed subscription reaches it.
  */
 async function signPayment(payTo: string, plan: PlanId): Promise<PaymentPayload> {
-  if (!lastWallet) throw new Error('No wallet is connected.');
+  if (!lastWallet) throw new Error(T.owNotConnected);
   const a = newAuthorization(lastWallet.address, payTo, Math.floor(Date.now() / 1000), undefined, PLANS[plan].amount);
   waitingFor(lastWallet.name);
   const signature = await lastWallet.eth.request({ method: 'eth_signTypedData_v4', params: [lastWallet.address, JSON.stringify(typedData(a))] });
-  if (typeof signature !== 'string' || !/^0x[0-9a-fA-F]{130}$/.test(signature)) throw new Error('The wallet did not return a payment signature.');
+  if (typeof signature !== 'string' || !/^0x[0-9a-fA-F]{130}$/.test(signature)) throw new Error(T.owNoPaySig);
   return paymentPayload(payTo, a, signature);
 }
 
 async function withSession<T>(report: FileReport, rpc: Rpc, scopes: readonly string[], run: (s: OwnerSession) => Promise<T>): Promise<T> {
-  if (!report.file.circuit) throw Object.assign(new Error('This file does not name its app, so there is no owner to sign.'), { code: 'no-circuit' });
+  if (!report.file.circuit) throw Object.assign(new Error(T.owNoCircuit), { code: 'no-circuit' });
   const w = await wallet();
   // Refuse before signing: only the circuit's current holder can act for it.
   assertHolder(report.file.circuit, (await circuitIdentity(rpc, report.file.circuit)).holder, w.address);
@@ -95,13 +96,26 @@ export async function recordsFromCheck(report: FileReport, rpc: Rpc, short: (ser
     const listing = await ownerListing(client, s.auth(), report.file.servers, objects);
     const lines = Object.entries(listing).map(([server, r]) => {
       const node = short(server);
-      if (!Array.isArray(r.missing)) return `${node}: could not list (${r.code ?? 'error'}).`;
-      if (!r.missing.length) return `${node}: all ${objects.length} blocks recorded.`;
-      return `${node}: ${r.missing.length} of ${objects.length} blocks no longer recorded. That copy will be deleted about 30 days after the release unless it is repaired.`;
+      if (!Array.isArray(r.missing)) return T.owListFail(node, r.code ?? 'error');
+      if (!r.missing.length) return T.owAllRec(node, objects.length);
+      return T.owSomeGone(node, r.missing.length, objects.length);
     });
     const next = await checkFile(report.file, { sampleSize: 4, records: ownerRecordSource(client, s.auth()) });
     return { lines, report: next };
   });
+}
+
+/** describeRepair() in the page's language (the English is describeRepair itself, shared with the CLI and the Action). */
+function repairLines(r: Parameters<typeof describeRepair>[0], nameOf: (s: string) => string): string[] {
+  const out = r.lines.map((l) => {
+    const who = nameOf(l.server);
+    if (l.code) return T.owRepFail(who, String(l.code));
+    if (!l.claimed && !l.copied && !l.failed) return T.owRepNone(who);
+    const parts = [l.claimed && T.owRepClaimed(l.claimed), l.copied && T.owRepCopied(l.copied), l.failed && T.owRepFailed(l.failed)].filter(Boolean);
+    return T.owRepLine(who, parts.join(T.listSep));
+  });
+  out.push(r.complete ? T.owRepDone : T.owRepLeft);
+  return out;
 }
 
 /** One signature: list what each node records for this file, repair the gaps, list again. Returns plain lines. */
@@ -113,7 +127,7 @@ export async function repairFromCheck(report: FileReport, rpc: Rpc, short: (serv
     const result = await repairFile(client, s.auth(), listing, objects);
     // Checked again with the records, in the same session: the coverage map shows the result, not a hope.
     const next = await checkFile(report.file, { sampleSize: 4, records: ownerRecordSource(client, s.auth()) });
-    return { lines: describeRepair(result, short), report: next };
+    return { lines: LANG === 'en' ? describeRepair(result, short) : repairLines(result, short), report: next };
   });
 }
 
@@ -131,17 +145,17 @@ export async function liveGrisKey(rpcUrls: string[], gris: string): Promise<{ ke
   const answers = await Promise.allSettled(rpcUrls.map((url) => capped(recipientKeyOf(httpRpc(url), gris), RPC_KEY_MS)));
   const seen: Array<{ key: Uint8Array; text: string }> = [];
   for (const a of answers) if (a.status === 'fulfilled') seen.push({ key: a.value, text: keyString(a.value) });
-  if (!seen.length) throw Object.assign(new Error(`Could not read Gris's message key from X Layer. Nothing was signed or sent; try again.`), { code: 'no-key' });
-  if (new Set(seen.map((x) => x.text)).size > 1) throw Object.assign(new Error(`The RPCs disagree about Gris's message key (${[...new Set(seen.map((x) => x.text))].join(' vs ')}). Nothing was signed or sent; try again in a minute.`), { code: 'key-disagree' });
+  if (!seen.length) throw Object.assign(new Error(T.owNoKey), { code: 'no-key' });
+  if (new Set(seen.map((x) => x.text)).size > 1) throw Object.assign(new Error(T.owKeyDisagree([...new Set(seen.map((x) => x.text))].join(' vs '))), { code: 'key-disagree' });
   return { ...seen[0], agreed: seen.length };
 }
 
 /** One signature: tell Gris (as a sealed circuit message) to watch this file and alert the owner's app. */
 export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: string, rpcUrls: string[], show: (line: string) => void = () => {}, telegram = false, payTo: string | null = null, plan: PlanId = 'personal'): Promise<{ text: string; telegram: string | null }> {
-  show("Reading Gris's message key from X Layer…");
+  show(T.owReadingKey);
   const live = await liveGrisKey(rpcUrls, gris);
   const recipientKey = live.key;
-  show(`Sealing to Gris's message key ${live.text}, read from X Layer just now (${live.agreed} RPC${live.agreed === 1 ? '' : 's'} agree).`);
+  show(T.owSealing(live.text, live.agreed));
   const secretKey = crypto.getRandomValues(new Uint8Array(32));   // only so this page could reopen what it sent; never stored
   return withSession(report, rpc, SCOPES.subscribe, async (s) => {
     const files = [{ label: report.file.name ?? `file ${report.file.id.slice(0, 8)}`, root: report.file.id, objects: objectsOf(report) }];
@@ -149,11 +163,12 @@ export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: str
     const tg = telegram ? newLinkCode() : undefined;
     // An extra file: one payment signature, carried inside the same sealed, signed subscription.
     const pay = payTo ? await signPayment(payTo, plan) : undefined;
-    await subscribe({ client: createClient(), servers: report.file.servers, auth: s.auth(), owner: s.account, gris, files, seal: { recipientKey, ownKey: { secretKey, publicKey: publicKeyOf(secretKey) } }, now: Math.floor(Date.now() / 1000), tg, pay });
+    // The page's language rides in the sealed subscription, so Gris's alerts and receipts come back in it.
+    await subscribe({ client: createClient(), servers: report.file.servers, auth: s.auth(), owner: s.account, gris, files, seal: { recipientKey, ownKey: { secretKey, publicKey: publicKeyOf(secretKey) } }, now: Math.floor(Date.now() / 1000), tg, pay, lang: LANG });
     secretKey.fill(0);
     rememberWatched(s.account, report.file.id, pay && plan !== 'personal' ? plan : null);
-    const base = `Subscribed, sealed to Gris's key ${live.text}. Gris will message ${s.account.replace(/\.tape$/, '')} when ${files[0].label} loses a copy or a node it uses is in trouble.`;
-    return { text: pay ? `${base} The payment goes through when Gris reads the subscription (within the hour); Gris then sends the transaction hash to your TapeRelay inbox${tg ? ' and Telegram' : ''}.` : base, telegram: tg ? deepLink(tg) : null };
+    const base = T.owSubscribed(live.text, s.account.replace(/\.tape$/, ''), files[0].label);
+    return { text: pay ? `${base}${T.owPayLater(!!tg)}` : base, telegram: tg ? deepLink(tg) : null };
   });
 }
 
@@ -163,9 +178,9 @@ export async function subscribeFromCheck(report: FileReport, rpc: Rpc, gris: str
  * file and removes the chats, and a paid plan stays valid until its date. Same key check and session as subscribe.
  */
 export async function ownerMessageFromCheck(kind: 'tg-unlink' | 'unsubscribe', report: FileReport, rpc: Rpc, gris: string, rpcUrls: string[], show: (line: string) => void = () => {}): Promise<string> {
-  show("Reading Gris's message key from X Layer…");
+  show(T.owReadingKey);
   const live = await liveGrisKey(rpcUrls, gris);
-  show(`Sealing to Gris's message key ${live.text}, read from X Layer just now (${live.agreed} RPC${live.agreed === 1 ? '' : 's'} agree).`);
+  show(T.owSealing(live.text, live.agreed));
   const secretKey = crypto.getRandomValues(new Uint8Array(32));
   return withSession(report, rpc, SCOPES.subscribe, async (s) => {
     const o = { client: createClient(), servers: report.file.servers, auth: s.auth(), owner: s.account, gris, seal: { recipientKey: live.key, ownKey: { secretKey, publicKey: publicKeyOf(secretKey) } }, now: Math.floor(Date.now() / 1000) };
@@ -173,9 +188,7 @@ export async function ownerMessageFromCheck(kind: 'tg-unlink' | 'unsubscribe', r
     secretKey.fill(0);
     const name = s.account.replace(/\.tape$/, '');
     if (kind === 'unsubscribe') { try { const m = watchedHere(); delete m[s.account]; localStorage.setItem(WATCHED_KEY, JSON.stringify(m)); } catch { /* private mode */ } }
-    return kind === 'tg-unlink'
-      ? `Sent. When Gris reads it (within a few minutes), every Telegram chat linked to ${name} is unlinked and gets one last message saying so. Watching continues. Gris replies in your TapeRelay inbox with how many chats were unlinked.`
-      : `Sent. When Gris reads it (within a few minutes), Gris stops watching every file of ${name} and unlinks its Telegram chats. A paid plan stays valid until its date if you subscribe again.`;
+    return kind === 'tg-unlink' ? T.owUnlinkSent(name) : T.owUnsubSent(name);
   });
 }
 
@@ -193,10 +206,10 @@ function rememberWatched(owner: string, root: string, plan: PlanId | null) {
 export async function signedAction(a: 'repair' | 'subscribe' | 'records' | 'tg-unlink' | 'unsubscribe', c: { report: FileReport | null; rpc: Rpc; rpcUrls: string[]; gris?: string | null; short: (h: string) => string; esc: (s: unknown) => string; setReport?: (r: FileReport) => void; payTo?: string | null }) {
   const out = document.querySelector(`[data-out="${a}"]`) as HTMLElement | null;
   const say = (lines: string[]) => { if (ui.hint) { clearTimeout(ui.hint); ui.hint = null; } if (out) out.innerHTML = lines.map((l) => `<p>${c.esc(l)}</p>`).join(''); };
-  if (!c.report) { say(['Check a share link first.']); return; }
+  if (!c.report) { say([T.owCheckFirst]); return; }
   ui.out = out; ui.esc = c.esc;
   try {
-    say(['Finding your wallet…']);
+    say([T.owFinding]);
     if (a === 'records') {
       const { lines, report } = await recordsFromCheck(c.report, c.rpc, (s) => c.short(s.split(':')[0]));
       c.setReport?.(report);   // the coverage map now shows unrecorded blocks
@@ -205,7 +218,7 @@ export async function signedAction(a: 'repair' | 'subscribe' | 'records' | 'tg-u
       return;
     }
     if (a === 'tg-unlink' || a === 'unsubscribe') {
-      if (!c.gris) { say(['Gris is not set up on this site yet.']); return; }
+      if (!c.gris) { say([T.owNoGris]); return; }
       say([await ownerMessageFromCheck(a, c.report, c.rpc, c.gris, c.rpcUrls, (l) => say([l]))]);
       return;
     }
@@ -214,15 +227,15 @@ export async function signedAction(a: 'repair' | 'subscribe' | 'records' | 'tg-u
       const wantTg = !!(document.querySelector('[data-tg]') as HTMLInputElement | null)?.checked;
       const picked = ((document.querySelector('input[name=gris-plan]:checked') as HTMLInputElement | null)?.value ?? 'free') as PlanId | 'free';
       const wantPay = picked !== 'free';
-      if (wantPay && !c.payTo) { say(['Payments are not set up on this site yet. Your free file still works.']); return; }
+      if (wantPay && !c.payTo) { say([T.owNoPay]); return; }
       const r = await subscribeFromCheck(c.report, c.rpc, c.gris, c.rpcUrls, (l) => say([l]), wantTg, wantPay ? c.payTo! : null, wantPay ? picked as PlanId : 'personal');
       say([r.text]);
-      if (r.telegram && out) out.insertAdjacentHTML('beforeend', `<p>Now link Telegram: open <b class="mono">@${BOT_USERNAME}</b> and tap Start. </p><p><a class="btn primary" href="${c.esc(r.telegram)}" target="_blank" rel="noopener">Open in Telegram</a></p><p class="tgwarn" data-tgwarn>This link works once, for 30 minutes. Don't share it: whoever opens it first gets your alerts.</p><p class="faint" style="font-size:13px">Send /status to the bot to see what the chat gets, /stop to unlink it. To unlink every chat at once, use Unlink all Telegram chats below.</p>`);
+      if (r.telegram && out) out.insertAdjacentHTML('beforeend', `<p>${T.owTgLink(BOT_USERNAME)}</p><p><a class="btn primary" href="${c.esc(r.telegram)}" target="_blank" rel="noopener">${T.owOpenTg}</a></p><p class="tgwarn" data-tgwarn>${T.alTgWarn}</p><p class="faint" style="font-size:13px">${T.owTgHelp}</p>`);
     }
   } catch (e) {
     const code = (e as { code?: unknown })?.code;
     // A wallet error that escaped the provider wrapper (e.g. rethrown by a library) is worded the same way.
     const walletish = typeof code === 'number' || /denied|rejected|timed? ?out|cancel/i.test(String((e as Error)?.message ?? ''));
-    say([`Stopped: ${typeof code === 'string' && code.startsWith('wallet-') ? (e as Error).message : walletish ? walletMessage(e) : (e as Error).message}`]);
+    say([T.owStopped(T.err(typeof code === 'string' && code.startsWith('wallet-') ? (e as Error).message : walletish ? walletMessage(e) : (e as Error).message))]);
   } finally { if (ui.hint) { clearTimeout(ui.hint); ui.hint = null; } }
 }

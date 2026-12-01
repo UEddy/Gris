@@ -6,6 +6,7 @@
 //     icon, and the choice is remembered for the session. rdns is self-attested, so it only remembers a choice.
 //  2. No EIP-6963 answer: window.okxwallet, then window.ethereum.
 // Icons are shown only as <img src> and only when they are data:image URIs, as EIP-6963 asks; names are escaped.
+import { T } from '../i18n/site.ts';
 export type Eip1193 = { request(a: { method: string; params?: unknown[] }): Promise<any>; [k: string]: unknown };
 export type WalletInfo = { uuid: string; name: string; icon: string; rdns: string };
 export type FoundWallet = { info: WalletInfo; provider: Eip1193; source: 'eip6963' | 'okxwallet' | 'ethereum' };
@@ -54,7 +55,7 @@ export async function discoverWallets(win: Win, ms = 350): Promise<FoundWallet[]
   if (isProvider(win.ethereum)) {
     const e = win.ethereum;
     // Several wallets claim isMetaMask (Keplr did), so the name is only trusted for OKX's own flag.
-    return [{ info: { uuid: 'ethereum', name: e.isOkxWallet ? 'OKX Wallet' : 'your browser wallet', icon: '', rdns: e.isOkxWallet ? OKX_RDNS : '' }, provider: e, source: 'ethereum' }];
+    return [{ info: { uuid: 'ethereum', name: e.isOkxWallet ? 'OKX Wallet' : T.wpBrowser, icon: '', rdns: e.isOkxWallet ? OKX_RDNS : '' }, provider: e, source: 'ethereum' }];
   }
   return [];
 }
@@ -70,7 +71,7 @@ export const rememberId = (f: FoundWallet) => f.info.rdns || f.info.name;
 
 /** The picker's HTML: one button per wallet, its own icon (as an <img>) and name. */
 export function pickerHtml(found: FoundWallet[], esc: (s: unknown) => string): string {
-  return `<div class="wpick" role="group" aria-label="Choose a wallet"><p>Several wallets are installed. Which one holds the app's owner account?</p>${found.map((f, i) => `<button class="btn" data-wallet="${i}">${safeIcon(f.info.icon) ? `<img src="${esc(f.info.icon)}" alt="" width="20" height="20">` : ''}<span>${esc(f.info.name)}</span></button>`).join('')}</div>`;
+  return `<div class="wpick" role="group" aria-label="${T.wpAria}"><p>${T.wpAsk}</p>${found.map((f, i) => `<button class="btn" data-wallet="${i}">${safeIcon(f.info.icon) ? `<img src="${esc(f.info.icon)}" alt="" width="20" height="20">` : ''}<span>${esc(f.info.name)}</span></button>`).join('')}</div>`;
 }
 
 /** Session memory that never breaks the page (private mode can throw). */

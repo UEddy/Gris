@@ -20,6 +20,8 @@ import { nodesOf } from '../engine/node-deps.ts';
 import type { Alert, AlertSink } from './alerts.ts';
 import type { FileRef } from '../engine/types.ts';
 import { ownersFor, TO_OWNER, type Offer } from './telegram-links.ts';
+import { M, textFor } from '../i18n/messages.ts';
+import type { MsgLang } from '../signed/messages.ts';
 import type { WatchLedger } from './ledger.ts';
 
 /**
@@ -48,7 +50,7 @@ export type RelayDeps = {
 export type OwnerUnlink = (u: { kind: 'unlink' | 'unsubscribe'; owner: string; signedAt: number; id: string }) => Promise<void>;
 
 /** The sink itself, with everything injected so it is tested against the mock nodes. */
-export type RelaySink = AlertSink & { refresh(): Promise<number>; subscribers(): Subscription[]; offers(): Offer[]; ownerNodes(): Map<string, string[]>; useLedger(l: WatchLedger): void; useTelegram(f: OwnerUnlink): void; sendTest(): Promise<number>; inboxAlerts(): Promise<Array<{ from: string; at: number; text: string }>>; inspect(): Promise<InboxItem[]> };
+export type RelaySink = AlertSink & { refresh(): Promise<number>; subscribers(): Subscription[]; offers(): Offer[]; ownerNodes(): Map<string, string[]>; useLedger(l: WatchLedger): void; useTelegram(f: OwnerUnlink): void; langOf(owner: string): MsgLang; sendTest(): Promise<number>; inboxAlerts(): Promise<Array<{ from: string; at: number; text: string }>>; inspect(): Promise<InboxItem[]> };
 
 export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): RelaySink {
   const enabled = opts.enabled ?? SIGNED_FEATURES;
@@ -59,6 +61,8 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
   const ownerNodes = new Map<string, string[]>();
   let ordered = false;
   const loggedRejects = new Set<string>();
+  /** An owner's language: the ledger's record of their latest subscription, else the subscription itself; English by default. */
+  const langOf = (owner: string): MsgLang => ledger ? ledger.langOf(owner) : (subs.find((s) => s.owner === owner)?.lang ?? 'en');
   const sink = (async (a: Alert) => {
     if (!enabled) return;
     const targets = TO_OWNER.has(a.kind) ? (a.owner ? [{ type: 'gris/subscribe/v1' as const, owner: a.owner, files: [] }] : []) : routeAlert(a, subs, ownerNodes);
@@ -66,7 +70,7 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
       try {
         const recipientKey = await d.recipientKeyOf(s.owner);
         const file = s.files.find((f) => f.root === a.file)?.label ?? '';
-        await sendAlert({ client: d.client, servers: d.servers, auth: d.auth, gris: d.gris, owner: s.owner, alert: { text: a.text, file, node: '', deleteFrom: null, link: d.link }, seal: { recipientKey, ownKey: d.keyPair }, now: d.now(), enabled });
+        await sendAlert({ client: d.client, servers: d.servers, auth: d.auth, gris: d.gris, owner: s.owner, alert: { text: textFor(a, langOf(s.owner)), file, node: '', deleteFrom: null, link: d.link }, seal: { recipientKey, ownKey: d.keyPair }, now: d.now(), enabled });
         d.log(`circuit message sent to ${s.owner}`);
       } catch (e) { d.log(`circuit message to ${s.owner} failed: ${(e as { code?: string }).code ?? 'error'}`); }
     }
@@ -74,6 +78,7 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
   sink.subscribers = () => subs;
   sink.useLedger = (l) => { ledger = l; };
   sink.useTelegram = (f) => { onUnlink = f; };
+  sink.langOf = langOf;
   sink.offers = () => offers;
   sink.ownerNodes = () => ownerNodes;
   /** Read only: the whole inbox, one line per item, with what Gris did with it. */
@@ -95,8 +100,8 @@ export function relaySink(d: RelayDeps, opts: { enabled?: boolean } = {}): Relay
     let n = 0;
     for (const s of subs) {
       const recipientKey = await d.recipientKeyOf(s.owner);
-      const names = s.files.map((f) => f.label).join(', ');
-      await sendAlert({ client: d.client, servers: d.servers, auth: d.auth, gris: d.gris, owner: s.owner, alert: { text: `Test from Gris: your subscription is active for ${names}. Real alerts arrive like this one when a watched file loses a copy or a node it uses is in trouble.`, file: '', node: '', deleteFrom: null, link: d.link }, seal: { recipientKey, ownKey: d.keyPair }, now: d.now(), enabled });
+      const text = M.relayTest[langOf(s.owner) === 'zh-CN' ? 'zh' : 'en'](s.files.map((f) => f.label));
+      await sendAlert({ client: d.client, servers: d.servers, auth: d.auth, gris: d.gris, owner: s.owner, alert: { text, file: '', node: '', deleteFrom: null, link: d.link }, seal: { recipientKey, ownKey: d.keyPair }, now: d.now(), enabled });
       d.log(`test message sent to ${s.owner}`); n++;
     }
     return n;

@@ -9,6 +9,7 @@ import { VERDICT_NETLIST_HEX } from '../engine/verdict.ts';
 import { enc, dec, type Rpc } from '../engine/chain.ts';
 import { ethCall, historyOf, scorecardInfo, type ScoreRecord } from './readers.ts';
 import { outLetter, type ProofResult } from './proof.ts';
+import { T, list } from '../i18n/site.ts';
 
 export const CIRCUITS = '0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb';
 export const CIRCUIT_ID = 1;
@@ -17,14 +18,9 @@ export const TAPEOUT_TX = '0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695
 const OKLINK = 'https://www.oklink.com/x-layer';
 const N_IN = 5, N_OUT = 3;
 
-export const INPUTS = [
-  ['reachable', 'the node answers /v1/info and every HEAD request'],
-  ['recorded', 'the node still records every block under the app (the owner\'s signed listing; the keyless watcher counts this as passed and says so)'],
-  ['right size', 'every block has the size its name says'],
-  ['right bytes', 'the sampled blocks hash to their names'],
-  ['fast enough', 'the median HEAD answer is 3,000 ms or less'],
-] as const;
-const VERDICT = ['healthy', 'degraded', 'down'];
+/** The five inputs, in pin order, with what each one means (in the page's language). */
+export const INPUTS = () => list(T.checks5).map((n, i) => [n, list(T.ciIn)[i]] as const);
+const V = () => list(T.verdicts);
 
 type Netlist = { hex: string; bytes: number; nand: number; latch: number; els: El[]; source: 'chain' | 'built-in'; info: { nIn: number; nOut: number; nState: number; gates: number } | null; sameAsBuild: boolean };
 export type RerunRow = { host: string; epoch: number; bits: number; prevState: number; outState: number; outVerdict: number; recState: number; recVerdict: number; stepHex: string; matches: boolean };
@@ -126,8 +122,8 @@ export function netlistSvg(els: El[]): string {
     const off = (maxRows - sigs.length) * rowH / 2;
     sigs.forEach((s, i) => pos.set(s, { x: padX + d * colW, y: padY + off + i * rowH + rowH / 2 }));
   }
-  const names = ['reachable', 'recorded', 'right size', 'right bytes', 'fast enough'];
-  const outNames = ['healthy', 'degraded', 'down'];
+  const names = list(T.checks5);
+  const outNames = V();
   const wire = (from: number, to: number, dy: number, back = false) => {
     const a = pos.get(from), b = pos.get(to);
     if (!a || !b) return '';
@@ -144,42 +140,43 @@ export function netlistSvg(els: El[]): string {
   });
   for (let i = 0; i < N_IN; i++) {
     const p = pos.get(2 + i)!;
-    boxes += `<g class="in"><rect x="${p.x}" y="${p.y - boxH / 2}" width="${boxW}" height="${boxH}" rx="6"/><text x="${p.x - 8}" y="${p.y + 4}" text-anchor="end">${names[i]}</text><text class="t" x="${p.x + boxW / 2}" y="${p.y + 4}" text-anchor="middle">in ${i}</text></g>`;
+    boxes += `<g class="in"><rect x="${p.x}" y="${p.y - boxH / 2}" width="${boxW}" height="${boxH}" rx="6"/><text x="${p.x - 8}" y="${p.y + 4}" text-anchor="end">${names[i]}</text><text class="t" x="${p.x + boxW / 2}" y="${p.y + 4}" text-anchor="middle">${T.ciInN(i)}</text></g>`;
   }
   let li = 0;
   els.forEach((e, k) => {
     const sig = first + k, p = pos.get(sig)!;
-    if (e.op === 'latch') boxes += `<g class="latch"><rect x="${p.x}" y="${p.y - boxH / 2}" width="${boxW}" height="${boxH}" rx="6"/><text class="t" x="${p.x + boxW / 2}" y="${p.y + 4}" text-anchor="middle">LATCH q${li++}</text></g>`;
+    if (e.op === 'latch') boxes += `<g class="latch"><rect x="${p.x}" y="${p.y - boxH / 2}" width="${boxW}" height="${boxH}" rx="6"/><text class="t" x="${p.x + boxW / 2}" y="${p.y + 4}" text-anchor="middle">${T.ciSvgLatch(li++)}</text></g>`;
     else {
       const o = outs.has(sig) ? sig - (first + els.length - N_OUT) : -1;
-      boxes += `<g class="${o >= 0 ? 'out' : 'nand'}"><rect x="${p.x}" y="${p.y - boxH / 2}" width="${boxW}" height="${boxH}" rx="6"/><text class="t" x="${p.x + boxW / 2}" y="${p.y + 4}" text-anchor="middle">NAND</text>${o >= 0 ? `<text x="${p.x + boxW + 8}" y="${p.y + 4}">${outNames[o]}</text>` : ''}</g>`;
+      boxes += `<g class="${o >= 0 ? 'out' : 'nand'}"><rect x="${p.x}" y="${p.y - boxH / 2}" width="${boxW}" height="${boxH}" rx="6"/><text class="t" x="${p.x + boxW / 2}" y="${p.y + 4}" text-anchor="middle">${T.ciSvgNand}</text>${o >= 0 ? `<text x="${p.x + boxW + 8}" y="${p.y + 4}">${outNames[o]}</text>` : ''}</g>`;
     }
   });
-  return `<svg class="netlist" viewBox="0 0 ${W} ${H}" role="img" aria-label="The verdict circuit: 5 inputs, 2 latches, 25 NAND gates, 3 outputs"><g class="w">${wires}</g>${boxes}</svg>`;
+  return `<svg class="netlist" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T.ciSvgAria}"><g class="w">${wires}</g>${boxes}</svg>`;
 }
 
 // ---------- prove every case ----------
 
-const OUT_WORD = ['', 'healthy', 'degraded', '', 'down'];
+const OUT_WORD = () => { const v = V(); return ['', v[0], v[1], '', v[2]]; };
 function proofSection(c: CircuitState, esc: (s: unknown) => string): string {
-  const p = c.proof, r = p.result;
+  const p = c.proof, r = p.result, OW = OUT_WORD();
   const n = r ? r.results.length : 128, ok = r ? r.results.filter((x) => x.match).length : 0;
-  const head = p.state === 'running' ? '<p class="muted" style="margin:0"><span class="skel">Running every case through step() on X Layer…</span></p>'
-    : p.state === 'error' ? `<p class="bad-t" style="margin:0">Could not prove just now: ${esc(p.error)}. Try again.</p>`
-    : !r ? '<p class="muted" style="margin:0">Runs every (state, input) case through the circuit\'s own <span class="mono">step()</span> on X Layer, read-only, and compares each answer with this page\'s simulator.</p>'
-    : `<div class="proof-big ${ok === n ? '' : 'bad'}"><b>${ok} of ${n}</b> match on X Layer</div>
-       <p class="faint" style="margin:6px 0 0;font-size:13px">Block ${r.block.toLocaleString('en')}, ${r.ms.toLocaleString('en')} ms, ${r.via === 'multicall3' ? 'one eth_call through Multicall3' : r.via}, from ${esc(r.rpc.replace(/^https:\/\//, ''))}. Pins read from circuitInfo(1): ${r.pins.nIn} inputs, ${r.pins.nOut} outputs, ${r.pins.nState} state bits.</p>`;
-  const grid = r ? `<div class="pgrid" role="table" aria-label="Every case: one row per state, one cell per input pattern">
-      <div class="pg-row pg-h" role="row"><span role="columnheader">state</span><span class="pg-cells">${Array.from({ length: 2 ** r.pins.nIn }, (_, i) => `<i role="columnheader" title="inputs ${i.toString(2).padStart(r.pins.nIn, '0').split('').reverse().join('')}">${i % 8 === 0 ? i : ''}</i>`).join('')}</span></div>
-      ${Array.from({ length: 2 ** r.pins.nState }, (_, st) => `<div class="pg-row" role="row"><span role="rowheader">${st}</span><span class="pg-cells">${r.results.filter((x) => x.state === st).map((x) => `<i class="o${x.chainOut} ${x.match ? '' : 'miss'}" title="state ${x.state}, inputs ${x.inputs.toString(2).padStart(r.pins.nIn, '0').split('').reverse().join('')} (reachable to fast enough): ${OUT_WORD[x.chainOut] || '?'}, next state ${x.chainNext}${x.match ? '' : ` (simulator: ${OUT_WORD[x.localOut] || '?'}, next ${x.localNext})`}">${outLetter(x.chainOut)}<small>${x.chainNext}</small></i>`).join('')}</span></div>`).join('')}
+  const via = r ? list(T.ciVia)[r.via === 'multicall3' ? 0 : r.via === 'json-rpc batch' ? 1 : 2] : '';
+  const head = p.state === 'running' ? `<p class="muted" style="margin:0"><span class="skel">${T.ciRunning}</span></p>`
+    : p.state === 'error' ? `<p class="bad-t" style="margin:0">${T.ciProveErr(esc(T.err(p.error)))}</p>`
+    : !r ? `<p class="muted" style="margin:0">${T.ciProveIdle}</p>`
+    : `<div class="proof-big ${ok === n ? '' : 'bad'}">${T.ciMatch(ok, n)}</div>
+       <p class="faint" style="margin:6px 0 0;font-size:13px">${T.ciMeta(r.block.toLocaleString('en'), r.ms.toLocaleString('en'), via, `<span translate="no">${esc(r.rpc.replace(/^https:\/\//, ''))}</span>`, r.pins.nIn, r.pins.nOut, r.pins.nState)}</p>`;
+  const grid = r ? `<div class="pgrid" role="table" aria-label="${T.ciGridAria}">
+      <div class="pg-row pg-h" role="row"><span role="columnheader">${T.ciState}</span><span class="pg-cells">${Array.from({ length: 2 ** r.pins.nIn }, (_, i) => `<i role="columnheader" title="${T.ciInputsT(i.toString(2).padStart(r.pins.nIn, '0').split('').reverse().join(''))}">${i % 8 === 0 ? i : ''}</i>`).join('')}</span></div>
+      ${Array.from({ length: 2 ** r.pins.nState }, (_, st) => `<div class="pg-row" role="row"><span role="rowheader">${st}</span><span class="pg-cells">${r.results.filter((x) => x.state === st).map((x) => `<i class="o${x.chainOut} ${x.match ? '' : 'miss'}" title="${T.ciCellT(x.state, x.inputs.toString(2).padStart(r.pins.nIn, '0').split('').reverse().join(''), OW[x.chainOut] || '?', x.chainNext)}${x.match ? '' : T.ciCellMiss(OW[x.localOut] || '?', x.localNext)}">${outLetter(x.chainOut)}<small>${x.chainNext}</small></i>`).join('')}</span></div>`).join('')}
     </div>
-    <p class="faint" style="margin:8px 0 0;font-size:12.5px">Each cell is one case: the letter is the circuit's output on chain (H healthy, D degraded, X down), the small number the next state. Column 31 is all five checks passing. A mismatch with the simulator would be red.</p>
-    <details class="key"><summary>All ${n} cases as a table</summary><div class="tbl ptable"><div class="tr th"><span>State</span><span>Inputs</span><span>Outputs (chain)</span><span>Next state</span><span></span></div>${r.results.map((x) => `<div class="tr ${x.match ? '' : 'miss'}"><span class="num">${x.state}</span><span class="mono">${Array.from({ length: r.pins.nIn }, (_, i) => (x.inputs >> i) & 1).join(' ')}</span><span class="mono">${Array.from({ length: r.pins.nOut }, (_, i) => (x.chainOut >> i) & 1).join(' ')} ${OUT_WORD[x.chainOut] || '?'}</span><span class="num">${x.chainNext}</span><span class="${x.match ? 'ok-t' : 'bad-t'}">${x.match ? 'matches' : `simulator says ${OUT_WORD[x.localOut] || '?'}, ${x.localNext}`}</span></div>`).join('')}</div></details>` : '';
-  return `<section class="section"><div class="head"><h2>Prove every case</h2><span class="faint">no wallet, no transaction</span></div>
+    <p class="faint" style="margin:8px 0 0;font-size:12.5px">${T.ciGridNote}</p>
+    <details class="key"><summary>${T.ciAllAsTable(n)}</summary><div class="tbl ptable"><div class="tr th"><span>${T.ciColState}</span><span>${T.ciColInputs}</span><span>${T.ciColOut}</span><span>${T.ciColNext}</span><span></span></div>${r.results.map((x) => `<div class="tr ${x.match ? '' : 'miss'}"><span class="num">${x.state}</span><span class="mono">${Array.from({ length: r.pins.nIn }, (_, i) => (x.inputs >> i) & 1).join(' ')}</span><span class="mono">${Array.from({ length: r.pins.nOut }, (_, i) => (x.chainOut >> i) & 1).join(' ')} ${OW[x.chainOut] || '?'}</span><span class="num">${x.chainNext}</span><span class="${x.match ? 'ok-t' : 'bad-t'}">${x.match ? T.ciMatches : T.ciSimSays(OW[x.localOut] || '?', x.localNext)}</span></div>`).join('')}</div></details>` : '';
+  return `<section class="section"><div class="head"><h2>${T.ciProveH}</h2><span class="faint">${T.ciNoWallet}</span></div>
     ${head}
-    ${r ? '<p style="margin:12px 0 0">This proves the grading rule is fixed on chain: anyone can run every possible case through the same circuit and get the same answers.</p>' : ''}
+    ${r ? `<p style="margin:12px 0 0">${T.ciProves}</p>` : ''}
     ${grid}
-    <div class="actions"><button class="btn primary" data-act="prove" ${p.state === 'running' ? 'disabled' : ''}>${r ? 'Prove again' : 'Prove every case'}</button></div></section>`;
+    <div class="actions"><button class="btn primary" data-act="prove" ${p.state === 'running' ? 'disabled' : ''}>${r ? T.ciProveAgain : T.ciProveH}</button></div></section>`;
 }
 
 // ---------- the view ----------
@@ -188,33 +185,33 @@ export function viewCircuit(c: CircuitState, h: { esc: (s: unknown) => string; s
   const nl = c.netlist;
   const tt = nl ? ruleTable(nl.els) : null;
   const link = (path: string, text: string) => `<a href="${OKLINK}/${path}" target="_blank" rel="noopener">${text}</a>`;
-  const r = c.rerun;
-  const rerunBody = r.state === 'idle' ? '<p class="muted" style="margin:0">Reads the latest record for each node from the scorecard, feeds its five inputs and the previous state to the circuit\'s <span class="mono">step()</span> with a read-only call, and compares the answer with the stored grade.</p>'
-    : r.state === 'running' ? '<p class="muted" style="margin:0"><span class="skel">Reading the scorecard and calling step() on X Layer…</span></p>'
-    : r.state === 'error' ? `<p class="bad-t" style="margin:0">Could not rerun just now: ${h.esc(r.error)}. Try again.</p>`
-    : `<div class="tbl rerun"><div class="tr th"><span>Node</span><span>Inputs</span><span>State in</span><span>Circuit says</span><span>Scorecard says</span><span></span></div>${r.rows.map((x) => `<div class="tr"><span><b>${h.short(x.host)}</b></span><span class="mono">${[0, 1, 2, 3, 4].map((i) => (x.bits >> i) & 1).join(' ')}</span><span class="num">${x.prevState}</span><span>${VERDICT[x.outVerdict] ?? '?'} <span class="faint num">(state ${x.outState})</span></span><span>${VERDICT[x.recVerdict]} <span class="faint num">(state ${x.recState})</span></span><span class="${x.matches ? 'ok-t' : 'bad-t'}">${x.matches ? 'matches' : 'does not match'}</span></div>`).join('')}</div>
-      <p class="faint" style="margin:10px 0 0;font-size:13px">Epoch ${r.epoch} (${new Date(r.epoch * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC). Inputs in order: reachable, recorded, right size, right bytes, fast enough. ${r.rows.every((x) => x.matches) ? `All ${r.rows.length} match.` : 'A mismatch would mean the scorecard did not store what the circuit says.'}</p>`;
-  return `<p class="kicker">Independent proof · live</p><h1>The grade comes from a circuit, not from Gris.</h1>
-  <p class="lede">Gris only reports five yes-or-no checks per node. A TapeOut circuit on X Layer, <span class="mono">${CIRCUIT_NAME}</span>, turns them into the grade, inside the scorecard contract. Anyone can call the same circuit and get the same answer.</p>
+  const r = c.rerun, VERDICT = V();
+  const rerunBody = r.state === 'idle' ? `<p class="muted" style="margin:0">${T.ciRerunIdle}</p>`
+    : r.state === 'running' ? `<p class="muted" style="margin:0"><span class="skel">${T.ciRerunning}</span></p>`
+    : r.state === 'error' ? `<p class="bad-t" style="margin:0">${T.ciRerunErr(h.esc(T.err(r.error)))}</p>`
+    : `<div class="tbl rerun"><div class="tr th"><span>${T.ndColNode}</span><span>${T.ciColInputs}</span><span>${T.ciColStateIn}</span><span>${T.ciColCircuit}</span><span>${T.ciColScore}</span><span></span></div>${r.rows.map((x) => `<div class="tr"><span><b>${h.short(x.host)}</b></span><span class="mono">${[0, 1, 2, 3, 4].map((i) => (x.bits >> i) & 1).join(' ')}</span><span class="num">${x.prevState}</span><span>${VERDICT[x.outVerdict] ?? '?'} <span class="faint num">${T.ciStateN(x.outState)}</span></span><span>${VERDICT[x.recVerdict]} <span class="faint num">${T.ciStateN(x.recState)}</span></span><span class="${x.matches ? 'ok-t' : 'bad-t'}">${x.matches ? T.ciMatches : T.ciNoMatch}</span></div>`).join('')}</div>
+      <p class="faint" style="margin:10px 0 0;font-size:13px">${T.ciEpochLine(r.epoch, T.when(r.epoch * 3600))}${r.rows.every((x) => x.matches) ? T.ciAllMatch(r.rows.length) : T.ciMismatchMeans}</p>`;
+  return `<p class="kicker">${T.ciKicker}</p><h1>${T.ciH1}</h1>
+  <p class="lede">${T.ciLede(CIRCUIT_NAME)}</p>
   ${proofSection(c, h.esc)}
-  <section class="section"><div class="head"><h2>Rerun it yourself</h2><span class="faint">no wallet, no transaction</span></div>
+  <section class="section"><div class="head"><h2>${T.ciRerunH}</h2><span class="faint">${T.ciNoWallet}</span></div>
     ${rerunBody}
-    <div class="actions"><button class="btn primary" data-act="rerun" ${r.state === 'running' ? 'disabled' : ''}>${r.state === 'done' ? 'Rerun again' : 'Rerun the latest epoch'}</button></div></section>
-  <section class="section"><div class="head"><h2>Five inputs, one grade</h2></div>
-    <div class="rows">${INPUTS.map(([n, w], i) => `<div class="row"><b>${n}</b><span class="what muted">${h.esc(w)}</span><span class="why mono">in ${i}</span></div>`).join('')}
-      <div class="row"><b>output</b><span class="what">healthy, degraded or down: exactly one of the three is on</span><span class="why mono">3 out</span></div></div></section>
-  <section class="section"><div class="head"><h2>The rule</h2><span class="faint">${tt ? `computed from the netlist over all 128 rows${tt.consistent ? '' : ' (inconsistent!)'}` : ''}</span></div>
-    <p style="margin:0 0 12px;font-size:17px">All five pass: <b>healthy</b>, and the failure count resets. One failed round: <b class="warn-t">degraded</b>. Three failed rounds in a row: <b class="bad-t">down</b>. One good round brings it back to healthy.</p>
-    ${tt ? `<div class="tbl rule"><div class="tr th"><span>Failed rounds before</span><span>This round</span><span>Failed rounds after</span><span>Grade</span><span class="faint">rows</span></div>${tt.rows.map((x) => `<div class="tr"><span class="num">${x.state}</span><span>${x.pass ? 'all five pass' : 'any check fails'}</span><span class="num">${x.next}</span><span class="${x.out === 0 ? '' : x.out === 1 ? 'warn-t' : 'bad-t'}">${VERDICT[x.out]}</span><span class="faint num">${x.count}</span></div>`).join('')}</div>
-      <p class="faint" style="margin:10px 0 0;font-size:13px">The two latches hold the failure count (0 to 3), lowest bit first. "Any check fails" covers 31 input patterns; each one gives the same answer.</p>` : ''}</section>
-  <section class="section"><div class="head"><h2>The netlist, as taped out</h2><span class="faint">${nl ? `${nl.bytes} bytes · ${nl.nand} NAND · ${nl.latch} LATCH · ${nl.source === 'chain' ? 'read from the tapeout transaction' : 'built-in copy, the chain could not be read'}` : ''}</span></div>
+    <div class="actions"><button class="btn primary" data-act="rerun" ${r.state === 'running' ? 'disabled' : ''}>${r.state === 'done' ? T.ciRerunAgain : T.ciRerunLatest}</button></div></section>
+  <section class="section"><div class="head"><h2>${T.ciFiveH}</h2></div>
+    <div class="rows">${INPUTS().map(([n, w], i) => `<div class="row"><b>${n}</b><span class="what muted">${w}</span><span class="why mono">${T.ciInN(i)}</span></div>`).join('')}
+      <div class="row"><b>${T.ciOutput}</b><span class="what">${T.ciOutputW}</span><span class="why mono">${T.ciOutN}</span></div></div></section>
+  <section class="section"><div class="head"><h2>${T.ciRuleH}</h2><span class="faint">${tt ? T.ciRuleSub(tt.consistent) : ''}</span></div>
+    <p style="margin:0 0 12px;font-size:17px">${T.ciRule}</p>
+    ${tt ? `<div class="tbl rule"><div class="tr th"><span>${T.ciColBefore}</span><span>${T.ciColThis}</span><span>${T.ciColAfter}</span><span>${T.ciColGrade}</span><span class="faint">${T.ciColRows}</span></div>${tt.rows.map((x) => `<div class="tr"><span class="num">${x.state}</span><span>${x.pass ? T.ciAllPass : T.ciAnyFail}</span><span class="num">${x.next}</span><span class="${x.out === 0 ? '' : x.out === 1 ? 'warn-t' : 'bad-t'}">${VERDICT[x.out]}</span><span class="faint num">${x.count}</span></div>`).join('')}</div>
+      <p class="faint" style="margin:10px 0 0;font-size:13px">${T.ciLatches}</p>` : ''}</section>
+  <section class="section"><div class="head"><h2>${T.ciNetH}</h2><span class="faint">${nl ? T.ciNetSub(nl.bytes, nl.nand, nl.latch, nl.source === 'chain') : ''}</span></div>
     ${nl ? `<div class="netwrap">${netlistSvg(nl.els)}</div>
-      <p class="faint" style="margin:10px 0 0;font-size:13px">${nl.source === 'chain' ? `Decoded from the calldata of the tapeout transaction. ${nl.info ? `circuitInfo(${CIRCUIT_ID}) on the circuits contract: ${nl.info.nIn} inputs, ${nl.info.nOut} outputs, ${nl.info.nState} state bits, ${nl.info.gates} gates. ` : ''}${nl.sameAsBuild ? 'It is byte for byte the netlist in this site\'s code (src/engine/verdict.ts).' : 'It differs from the netlist in this site\'s code.'}` : h.esc(c.netlistError)} Dashed lines feed the latches for the next round.</p>
-      <details class="key"><summary>The raw netlist (hex)</summary><p class="mono" style="word-break:break-all;font-size:12px">${nl.hex}</p></details>` : '<div class="skel" style="height:160px"></div>'}</section>
-  <section class="section"><div class="head"><h2>On OKLink</h2></div>
+      <p class="faint" style="margin:10px 0 0;font-size:13px">${nl.source === 'chain' ? `${T.ciDecoded}${nl.info ? T.ciInfo(CIRCUIT_ID, nl.info.nIn, nl.info.nOut, nl.info.nState, nl.info.gates) : ''}${nl.sameAsBuild ? T.ciSame : T.ciDiffers}` : h.esc(c.netlistError)}${T.ciDashed}</p>
+      <details class="key"><summary>${T.ciRaw}</summary><p class="mono" style="word-break:break-all;font-size:12px">${nl.hex}</p></details>` : '<div class="skel" style="height:160px"></div>'}</section>
+  <section class="section"><div class="head"><h2>${T.ciOkl}</h2></div>
     <div class="rows">
-      <div class="row"><b>Tapeout</b><span class="what mono">${link(`tx/${TAPEOUT_TX}`, TAPEOUT_TX)}</span><span class="why">transaction</span></div>
-      <div class="row"><b>Circuits contract</b><span class="what mono">${link(`address/${CIRCUITS}`, CIRCUITS)}</span><span class="why">circuit id ${CIRCUIT_ID}</span></div>
-      ${h.scorecard ? `<div class="row"><b>Scorecard</b><span class="what mono">${link(`address/${h.scorecard}`, h.scorecard)}</span><span class="why">calls step() each write</span></div>` : ''}
+      <div class="row"><b>${T.ciTapeout}</b><span class="what mono">${link(`tx/${TAPEOUT_TX}`, TAPEOUT_TX)}</span><span class="why">${T.ciTx}</span></div>
+      <div class="row"><b>${T.ciContract}</b><span class="what mono">${link(`address/${CIRCUITS}`, CIRCUITS)}</span><span class="why">${T.ciId(CIRCUIT_ID)}</span></div>
+      ${h.scorecard ? `<div class="row"><b>${T.ciScorecard}</b><span class="what mono">${link(`address/${h.scorecard}`, h.scorecard)}</span><span class="why">${T.ciCalls}</span></div>` : ''}
     </div></section>`;
 }

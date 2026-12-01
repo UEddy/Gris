@@ -24,7 +24,11 @@ export const ALERT = 'gris/alert/v1';
 
 /** A file the owner asks Gris to watch: its envelope (encrypted) or manifest (public) hash and its object list. */
 export type WatchedFile = { label: string; root: string; objects: string[] };
-export type Subscription = { type: typeof SUBSCRIBE; owner: string; files: WatchedFile[]; part?: [number, number]; tg?: string; pay?: PaymentPayload };
+/** The language the owner's alerts, receipts and replies are written in. Missing means English (older pages). */
+export type MsgLang = 'en' | 'zh-CN';
+export const MSG_LANGS: MsgLang[] = ['en', 'zh-CN'];
+export const langOrEn = (l: unknown): MsgLang => (l === 'zh-CN' ? 'zh-CN' : 'en');
+export type Subscription = { type: typeof SUBSCRIBE; owner: string; files: WatchedFile[]; part?: [number, number]; tg?: string; pay?: PaymentPayload; lang?: MsgLang };
 /** The Telegram link code: 32 random bytes in base64url (43 characters), inside Telegram's start-parameter rules. */
 export { TG_CODE_RE as TG_CODE } from './telegram-code.ts';
 import { TG_CODE_RE as TG_CODE } from './telegram-code.ts';
@@ -38,7 +42,7 @@ export const bodyBytes = (payload: object) => new TextEncoder().encode(JSON.stri
 const MAX_PARTS = 64;
 export type Unsubscription = { type: typeof UNSUBSCRIBE; owner: string };
 /** One complete, verified subscription message (all its parts), as the watcher's ledger sees it. */
-export type SubscriptionRequest = { id: string; owner: string; createdAt: number; files: WatchedFile[]; pay?: PaymentPayload };
+export type SubscriptionRequest = { id: string; owner: string; createdAt: number; files: WatchedFile[]; pay?: PaymentPayload; lang?: MsgLang };
 export type AlertBody = { type: typeof ALERT; text: string; file: string; node: string; deleteFrom: string | null; link: string };
 
 /** Rejects anything that could carry a file key: only these fields, labels without "#k=", and hashes only. */
@@ -47,10 +51,11 @@ export function checkSubscription(s: unknown): Subscription {
   if (!s || typeof s !== 'object') bad('not an object');
   const o = s as Record<string, unknown>;
   const keys = Object.keys(o).sort().join();
-  const base = keys.split(',').filter((k) => k !== 'part' && k !== 'tg' && k !== 'pay').join();
+  const base = keys.split(',').filter((k) => k !== 'part' && k !== 'tg' && k !== 'pay' && k !== 'lang').join();
   if (base !== 'files,owner,type') bad('unexpected fields');
   if (o.pay !== undefined) checkPayShape(o.pay, bad);
   if (o.tg !== undefined && (typeof o.tg !== 'string' || !TG_CODE.test(o.tg))) bad('tg must be a 43-character base64url code');
+  if (o.lang !== undefined && !MSG_LANGS.includes(o.lang as MsgLang)) bad('lang must be en or zh-CN');
   if (o.part !== undefined) {
     const p = o.part as unknown[];
     if (!Array.isArray(p) || p.length !== 2 || !p.every((n) => Number.isInteger(n)) || (p[0] as number) < 1 || (p[0] as number) > (p[1] as number) || (p[1] as number) > MAX_PARTS) bad('part must be [i, n] with 1 <= i <= n <= 64');
@@ -92,12 +97,12 @@ async function sendSealed(client: RelayClient, servers: string[], auth: Auth, fr
  * parts (same label and root, a share of the objects each). Every part says [i, n]; the watcher only uses a
  * subscription once all n parts with the same timestamp have arrived.
  */
-export function packSubscription(owner: string, files: WatchedFile[], tg?: string, pay?: PaymentPayload): Subscription[] {
-  checkSubscription({ type: SUBSCRIBE, owner, files, ...(tg ? { tg } : {}), ...(pay ? { pay } : {}) });   // the whole request must be valid before it is split
+export function packSubscription(owner: string, files: WatchedFile[], tg?: string, pay?: PaymentPayload, lang?: MsgLang): Subscription[] {
+  checkSubscription({ type: SUBSCRIBE, owner, files, ...(tg ? { tg } : {}), ...(pay ? { pay } : {}), ...(lang ? { lang } : {}) });   // the whole request must be valid before it is split
   const parts: WatchedFile[][] = [];
   let cur: WatchedFile[] = [];
   // The payment rides in part 1 only, so it counts against every part's budget (the worst case).
-  const size = (fs: WatchedFile[]) => bodyBytes({ type: SUBSCRIBE, owner, files: fs, part: [MAX_PARTS, MAX_PARTS], ...(tg ? { tg } : {}), ...(pay ? { pay } : {}) });
+  const size = (fs: WatchedFile[]) => bodyBytes({ type: SUBSCRIBE, owner, files: fs, part: [MAX_PARTS, MAX_PARTS], ...(tg ? { tg } : {}), ...(pay ? { pay } : {}), ...(lang ? { lang } : {}) });
   for (const f of files) {
     let entry: WatchedFile = { label: f.label, root: f.root, objects: [] };
     cur.push(entry);
@@ -115,14 +120,14 @@ export function packSubscription(owner: string, files: WatchedFile[], tg?: strin
   if (cur.length) parts.push(cur);
   if (parts.length > MAX_PARTS) throw Object.assign(new Error(`Too many blocks to watch in one subscription (${parts.length} parts, at most ${MAX_PARTS}).`), { code: 'too-large' });
   // The Telegram code rides in every part, so it counts only once the whole subscription has arrived and verified.
-  return parts.map((fs, i) => ({ type: SUBSCRIBE, owner, files: fs, part: [i + 1, parts.length] as [number, number], ...(tg ? { tg } : {}), ...(pay && i === 0 ? { pay } : {}) }));
+  return parts.map((fs, i) => ({ type: SUBSCRIBE, owner, files: fs, part: [i + 1, parts.length] as [number, number], ...(tg ? { tg } : {}), ...(pay && i === 0 ? { pay } : {}), ...(lang && i === 0 ? { lang } : {}) }));
 }
 
 /** Owner -> Gris: "watch these files and tell me in my TapeRelay inbox". Signed in the owner's browser, in as many parts as needed. */
-export async function subscribe(o: { client: RelayClient; servers: string[]; auth: Auth; owner: string; gris: string; files: WatchedFile[]; seal: Sealing; now: number; enabled?: boolean; tg?: string; pay?: PaymentPayload }) {
+export async function subscribe(o: { client: RelayClient; servers: string[]; auth: Auth; owner: string; gris: string; files: WatchedFile[]; seal: Sealing; now: number; enabled?: boolean; tg?: string; pay?: PaymentPayload; lang?: MsgLang }) {
   requireSigned('Subscribe with my signature', o.enabled);
   const sent = [];
-  for (const payload of packSubscription(o.owner, o.files, o.tg, o.pay)) sent.push(await sendSealed(o.client, o.servers, o.auth, o.owner, o.gris, payload, o.seal, o.now));
+  for (const payload of packSubscription(o.owner, o.files, o.tg, o.pay, o.lang)) sent.push(await sendSealed(o.client, o.servers, o.auth, o.owner, o.gris, payload, o.seal, o.now));
   return { id: sent[0].id, server: sent[0].server, parts: sent.length, ids: sent.map((x) => x.id) };
 }
 
@@ -243,7 +248,7 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
         if (had) had.objects.push(...f.objects.filter((h) => !had.objects.includes(h)));
         else fs.set(f.root, { label: f.label, root: f.root, objects: [...f.objects] });
       }
-      requests.push({ id: `${owner}@${createdAt}`, owner, createdAt, files: [...fs.values()], ...(g.parts.get(1)!.pay ? { pay: g.parts.get(1)!.pay } : {}) });
+      requests.push({ id: `${owner}@${createdAt}`, owner, createdAt, files: [...fs.values()], ...(g.parts.get(1)!.pay ? { pay: g.parts.get(1)!.pay } : {}), ...(g.parts.get(1)!.lang ? { lang: g.parts.get(1)!.lang } : {}) });
     }
   }
   requests.sort((a, b) => a.createdAt - b.createdAt);
@@ -258,7 +263,8 @@ export async function readSubscriptions(o: { client: RelayClient; servers: strin
       if (had) had.objects.push(...f.objects.filter((h) => !had.objects.includes(h)));
       else files.set(f.root, { label: f.label, root: f.root, objects: [...f.objects] });
     }
-    subscribers.push({ type: SUBSCRIBE, owner, files: [...files.values()] });
+    const lang = latest[1].parts.get(1)!.lang;
+    subscribers.push({ type: SUBSCRIBE, owner, files: [...files.values()], ...(lang ? { lang } : {}) });
     // A Telegram code counts only from the latest complete subscription, every part verified, all parts agreeing.
     const codes = new Set([...latest[1].parts.values()].map((p) => p.tg ?? ''));
     const code = [...codes][0];
