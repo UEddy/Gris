@@ -1,0 +1,15 @@
+[quiet, tense] Three checks. Three times, the node said OK. [short pause] [flat] It was already deleting the file.
+
+[serious, measured] On TapeRelay, when a node drops your file's record, it keeps serving the bytes... for thirty days. Then it deletes them. [short pause] Every outside check says healthy, right up until the file is gone. [measured] I caught it happening on X Layer mainnet, on November twenty-seventh.
+
+[warm, confident] So I built Gris. An independent auditor for decentralized storage. [focused] The owner signs one check. Gris reads what every node actually records, finds the gap, and starts the countdown. [lighter] The alert lands in the owner's TapeRelay inbox, and on their Telegram. [assured] Repair takes one signature. [short pause] [satisfied] Green again.
+
+[friendly, inviting] And anyone can check any share link. No wallet, no sign-up. A few seconds later... [warm, pleased] Alive.
+
+[confident, building] Every hour, Gris grades all five nodes. Not me. A circuit I taped out on TapeOut, on X Layer. [measured] Healthy... degraded... or down. [firm] And you don't have to trust it. One click runs all one hundred and twenty-eight cases through the chain. [short pause] [satisfied] One hundred and twenty-eight, out of one hundred and twenty-eight. [lighter] Node operators get a public page and a badge, and any contract on X Layer can read the grades.
+
+[thoughtful, slower] There are twenty-five TapeRelay apps on X Layer. Two of them keep every file on a single node. [serious] Gris is how they find out before it costs them.
+
+[clear, plain] Checking stays free, forever. Your first watched file is free. After that, it's two USDT zero a file, or twenty for up to a hundred files, paid through OKX's x402, on X Layer. [short pause] [satisfied] The first payment settled on mainnet on November twenty-ninth.
+
+[calm, final, slower] Gris. [short pause] Independent proof that storage nodes keep their promise.

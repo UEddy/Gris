@@ -1,5 +1,23 @@
 # Notes for the final video pass
 
+## v5 cut (Dec 1): the current one
+
+The voiceover is `voiceover.v5.txt`. It replaces v4, which said paid watching "will cost" and predates the circuit proof, node pages, per-owner Telegram and the first payment. Story: BEFORE (the silent drop, proven on mainnet), THE SHIFT (Gris), AFTER (anyone can check; graded on chain; proven case by case; paid and live). Under 2:30, ends abruptly on the logo.
+
+Claims in v5, each checked against the chain or the logs:
+- "Three times, the node said OK": the keyless HEAD on relay2 returned `200 200 200` for gris-test.txt's three blocks on Nov 27 after the release (README benchmark table). Show that table row on screen.
+- "keeps serving the bytes for thirty days": `afterLastReferenceDays` 30 on relay1 to relay5 (spikes/FINDINGS.md).
+- "the alert lands in the TapeRelay inbox and on their Telegram": per-owner Telegram linking is live since Nov 28; show the Nov 27 alert and the Nov 28 linked-chat alert, labelled with their dates.
+- "all one hundred and twenty-eight cases": the Circuit page's "Prove every case", 128 of 128 on X Layer (block 77,222,932 on Nov 29, or a fresh run filmed live).
+- "any contract on X Layer can read the grades": the scorecard's `latest(uint64)` (README, Use Gris grades in your contract).
+- "Two of them keep every file on a single node": 1388.2.265 and 1398.2.265, relay1 only, rechecked on Nov 29.
+- Prices: 1 file free, Personal 2 USD₮0 per file, App 20 USD₮0 up to 100 files, per 30 days (src/signed/payment.ts). Payments are live, so v5 says "it's", not "will cost".
+- "The first payment settled on mainnet on November twenty-ninth": tx 0x080959b0…5bddbe0f at 23:15 UTC. On screen, label it "test payment between my own two wallets".
+- Never show or say TapeTape: it is not tested yet.
+
+The rules and claims below still apply where they don't conflict with v5.
+
+
 No rendering until mainnet is live. Then one final pass, with these rules.
 
 ## Rules
