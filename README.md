@@ -473,7 +473,7 @@ Verified on mainnet since (Nov 27 to 30):
 
 Not verified yet:
 - whether a message reaches every node in the recipient's discovery file or only one;
-- repair by upload, after a node has deleted the bytes (about 37 days after a release);
+- repair by re-upload, for the later case where a node has already deleted the bytes. That can only happen about 37 days after a release, so it cannot be shown before judging. Repair in the normal case, before deletion, is verified on mainnet twice (Nov 25, 5 of 5; Nov 27, 3 of 3 claimed back);
 - the site inside TapeTape itself: the name and file paths follow TAP-10, but I have not opened it in the app.
 
 ### Evidence
