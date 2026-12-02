@@ -26,7 +26,7 @@ No placeholder is left. The personal fields are mine to fill in by hand.
 **For judges: 3 minutes**
 
 1. **No wallet, 30 seconds.** Open https://1-2-449.tapekit.org/#/check (or https://trygris.vercel.app/#/check), click "Try the TapeRelay whitepaper", and see Alive with the coverage map.
-2. **On-chain grades.** The Nodes page reads the scorecard `0xD99BBb647770e78AD7139F005c6900afB5fbdc02` on X Layer. The grades come from the TapeOut circuit `1.2.449`: every hour since 06:00 UTC on Nov 25, none missed (87 batches in 87 hours by 20:00 UTC on Nov 28).
+2. **On-chain grades.** The Nodes page reads the scorecard `0xD99BBb647770e78AD7139F005c6900afB5fbdc02` on X Layer. The grades come from the TapeOut circuit `1.2.449`: every hour since 06:00 UTC on Nov 25, none missed (170 batches in 170 hours by 07:00 UTC on Dec 2).
 3. **The full loop on mainnet, Nov 27.** relay2 dropped its records for `gris-test.txt`. The owner's signed check caught it (Thin, amber), the alert came on Telegram and in the TapeRelay inbox at 15:01, one signature repaired it (3 claimed back), and the all-clear came at 16:01 (Lagos time, UTC+1). The screenshots are in the README, under "For judges", from `docs/images/nov27/`.
 4. **Verify it yourself, read-only.** `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` prints the batches written and the last epoch. `check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 https://trygris.vercel.app/` prints "ok" for each of the five files.
 5. **Demo video:** https://youtu.be/JOzDS6hDAq0. **For agents:** `node bin/gris-mcp.mjs`, a read-only MCP server with four tools.

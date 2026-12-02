@@ -41,7 +41,7 @@
 ## 评委：3 分钟体验路径
 
 1. **无需钱包，30 秒。** 打开 https://1-2-449.tapekit.org/#/check （或镜像站 https://trygris.vercel.app/#/check ），点击“试试 TapeRelay 白皮书”，即可看到**完好**和覆盖图。
-2. **链上评级。** 节点页面（`#/nodes`）读取 X Layer 上的[评分合约](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02)。每个评级都来自[电路合约](https://www.oklink.com/x-layer/address/0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb)上的 TapeOut 电路 `1.2.449`（[流片交易](https://www.oklink.com/x-layer/tx/0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695f0669e9458302)）。自 11月25日 06:00 UTC 首条记录起每小时一次：截至 11月28日 20:00 UTC，87 小时共 87 批，每批一笔交易（监测服务 nonce 87），无缺失。电路页面（`#/circuit`）以只读方式对最新周期重跑电路的 `step()`，“验证全部情况”会把全部 128 种情况在 X Layer 上跑一遍。
+2. **链上评级。** 节点页面（`#/nodes`）读取 X Layer 上的[评分合约](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02)。每个评级都来自[电路合约](https://www.oklink.com/x-layer/address/0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb)上的 TapeOut 电路 `1.2.449`（[流片交易](https://www.oklink.com/x-layer/tx/0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695f0669e9458302)）。自 11月25日 06:00 UTC 首条记录起每小时一次：截至 12月2日 07:00 UTC，170 小时共 170 批，每批一笔交易（监测服务 nonce 170），无缺失。电路页面（`#/circuit`）以只读方式对最新周期重跑电路的 `step()`，“验证全部情况”会把全部 128 种情况在 X Layer 上跑一遍。
 3. **主网上的完整闭环，11月27日。** relay2 真的删除了 `gris-test.txt` 的记录。所有者的签名检查发现了它（副本偏少，琥珀色），提醒于 15:01 到达 Telegram（我的运营机器人 [@tryGrisbot](https://t.me/tryGrisbot)）和 TapeRelay 收件箱，签名一次完成修复（认领回 3 块），16:01 解除提醒。时间为拉各斯时间（UTC+1）。评委无法以所有者身份签名，所以这次运行的截图就是证据，见[英文说明](README.md#for-judges-3-minutes)。
 4. **自己验证，只读，无需密钥。** 在 `contracts/` 目录下，用 Foundry 的 `cast`：
    - `./script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` 输出 `batches written: 62, last epoch: 498835 (2026-11-27 19:00 UTC)`，每个节点一行，然后是 `ok    the watcher is writing`。

@@ -47,7 +47,7 @@ Uptime monitors and HEAD checks only see whether bytes are served, so they miss 
 ## For judges: 3 minutes
 
 1. **No wallet, 30 seconds.** Open https://1-2-449.tapekit.org/#/check (or the mirror, https://trygris.vercel.app/#/check), click "Try the TapeRelay whitepaper", and see **Alive** with the coverage map.
-2. **On-chain grades.** The Nodes page (`#/nodes`) reads the [scorecard](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02) on X Layer. Each grade comes from the TapeOut circuit `1.2.449` on the [circuits contract](https://www.oklink.com/x-layer/address/0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb) ([tapeout tx](https://www.oklink.com/x-layer/tx/0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695f0669e9458302)). Every hour since the first record at 06:00 UTC on Nov 25: 87 batches in 87 hours by 20:00 UTC on Nov 28, one transaction each (watcher nonce 87), none missed. The Circuit page (`#/circuit`) reruns the circuit's `step()` read-only for the latest epoch, and "Prove every case" runs all 128 possible cases through it on X Layer.
+2. **On-chain grades.** The Nodes page (`#/nodes`) reads the [scorecard](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02) on X Layer. Each grade comes from the TapeOut circuit `1.2.449` on the [circuits contract](https://www.oklink.com/x-layer/address/0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb) ([tapeout tx](https://www.oklink.com/x-layer/tx/0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695f0669e9458302)). Every hour since the first record at 06:00 UTC on Nov 25: 170 batches in 170 hours by 07:00 UTC on Dec 2, one transaction each (watcher nonce 170), none missed. The Circuit page (`#/circuit`) reruns the circuit's `step()` read-only for the latest epoch, and "Prove every case" runs all 128 possible cases through it on X Layer.
 3. **The full loop on mainnet, Nov 27.** relay2 really dropped its records for `gris-test.txt`. The owner's signed check caught it (Thin, amber), the alert arrived on Telegram (my operator bot, [@tryGrisbot](https://t.me/tryGrisbot)) and in the TapeRelay inbox at 15:01, one signature repaired it (3 claimed back), and the all-clear came at 16:01. Times are Lagos time, UTC+1. Judges cannot sign as the owner, so these screenshots from that run are the evidence:
 
    | Before: all 3 blocks recorded | The gap: relay2 no longer records 3 of 3 | Thin: relay2 amber |
@@ -172,7 +172,7 @@ No ad spend. Each line says what is live today and what is planned.
 | | The MCP server for their agents. | Live |
 | | A link from TapeRelay's own tools, if the TapeOut team agrees. | Planned |
 | 4 | **Operators as distribution.** Each node has a live page read from its on-chain scorecard, and a badge that links to it for its users. Healthy operators share it, and that brings their apps to Gris. | Live |
-| 5 | **Public proof.** The hourly on-chain record: every hour since the first record at 06:00 UTC on Nov 25, none missed (87 batches in 87 hours by 20:00 UTC on Nov 28). `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` reads the current number. | Live |
+| 5 | **Public proof.** The hourly on-chain record: every hour since the first record at 06:00 UTC on Nov 25, none missed (170 batches in 170 hours by 07:00 UTC on Dec 2). `contracts/script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` reads the current number. | Live |
 | | A weekly network-health post on X (@tryGris), from the scorecard. | Planned |
 | 6 | **Pricing.** Checking a link is free, always. 1 watched file per app is free; Personal 2 USD₮0 per extra file, App 20 USD₮0 (up to 100 files) and App Plus 50 USD₮0 (up to 1,000 files), each per 30 days through x402 on X Layer; above 1,000, ask @tryGris. | Live |
 | 7 | **What I measure.** Files watched, apps covered, dropped records caught, repairs completed. | Planned |
@@ -469,11 +469,11 @@ Verified on mainnet since (Nov 27 to 30):
 - all 128 cases of the circuit through `step()` on X Layer, 128 of 128 (Nov 29, the Circuit page);
 - a paid file settled through OKX's x402 facilitator and checked on chain before crediting (Nov 29, Evidence);
 - Telegram linking, routing, owner-signed unlink and relinking, on my own chat (Nov 28 and 30).
+- 7 full days of hourly records: 170 batches from epoch 498774 (06:00 UTC, Nov 25) to epoch 498943 (07:00 UTC, Dec 2), watcher nonce 170, none missed.
 
 Not verified yet:
 - whether a message reaches every node in the recipient's discovery file or only one;
 - repair by upload, after a node has deleted the bytes (about 37 days after a release);
-- 7 days of mainnet records: the watcher went live on Nov 25, so the window completes on Dec 2;
 - the site inside TapeTape itself: the name and file paths follow TAP-10, but I have not opened it in the app.
 
 ### Evidence
@@ -542,6 +542,16 @@ All 44 deployer transactions (nonces 0 to 43) are listed above, and all succeede
 
 **`check.sh` says "RPC error, retry".**
 - The public RPC did not answer one check twice in a row. That is not a STOP: run the same command again. The script exits with code 3 in that case, and 1 only for a real STOP.
+
+## Dependency advisories
+
+`npm audit` (Dec 2) flags three advisories. None reaches the running watcher or the site in a way that can be exploited:
+
+| Package | Advisory | Where it is used | Why it does not apply |
+|---|---|---|---|
+| `ws` (through `viem`) | [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr): memory exhaustion from pong replies on a WebSocket | `viem` bundles it for WebSocket RPC | Gris talks to X Layer only over HTTP RPC and opens no WebSocket. The latest `viem` (2.58.8) still ships the same `ws`; I upgrade when it moves. |
+| `zod` 3 (inside `@okxweb3/x402-core`) | [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): memory exhaustion validating oversized collections | the OKX SDK validates OKX's own facilitator replies | The input is OKX's API response, not user input, and payments are checked on chain before any credit. No fixed `x402-core` exists yet. |
+| `cross-spawn` (inside the MCP client used by tests) | [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m): command injection spawning batch files on Windows | development only | Not installed on the droplet (`npm ci --omit=dev`). Updated to 7.1.2 on Dec 2 anyway. |
 
 ## Secret scan
 
