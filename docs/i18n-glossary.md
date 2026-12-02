@@ -81,7 +81,7 @@ addresses, transaction hashes and amounts. Also OKLink, Vercel and UEddy (names)
 | renew | 续费 | "renew by signing again": 再签名一次即可续费. |
 | no automatic charges | 不会自动扣款 | |
 | settle (a payment) | 结算 | facilitator: 结算服务. |
-| dashboard (in messages) | 控制台 | as TapeRelay calls its console. |
+| dashboard (in messages) | 面板 | not 控制台, which is what TapeRelay calls its own console; 面板 keeps the two apart. |
 | canonical site / mirror | 正式站点 / 镜像站 | |
 | circuit page terms | netlist 网表, tapeout 流片, tapeout transaction 流片交易, truth table 真值表, latch 锁存器, NAND gate 与非门, pin 引脚, state bit 状态位, input/output 输入/输出, simulator 模拟器 | standard Chinese EDA words; "tapeout" is 流片 in Chinese chip design. |
 | badge | 徽章 | |

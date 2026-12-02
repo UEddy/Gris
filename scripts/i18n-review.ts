@@ -51,8 +51,8 @@ no back-translation here.
    would be softer and would blur "down" with "not answering" (无响应).
 4. **File verdicts.** Alive 完好, Thin 副本偏少, At risk 有风险, Down 不可用. Thin is a description, not a single
    word, because 单薄 or 偏少 alone would be unclear on the big verdict label.
-5. **"dashboard"** in watcher and bot messages is 控制台 (console), the word TapeRelay's whitepaper uses for its own
-   console. An owner could read "Gris 控制台" as TapeRelay's console; "Gris" in front should make it clear.
+5. **"dashboard"** in watcher and bot messages is 面板 (panel). Not 控制台, which is the word TapeRelay's whitepaper uses for its own
+   console: "Gris 控制台" could be read as TapeRelay's console.
 6. **Kept in Latin letters on purpose:** ms, KiB, MiB, GiB, UTC, ID, RPC, HTTP, HEAD, GET, POST, JSON, MCP, sha256,
    gas, nonce, the HTTP paths and code names (step(), circuitInfo(1), eth_call, history(), latest()), and the letters
    H, D, X in the proof grid (explained in its legend). These are written this way in Chinese technical products.

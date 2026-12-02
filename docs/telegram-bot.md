@@ -39,11 +39,11 @@ Which alert goes to which chat: README, "How Telegram alerts reach the right per
 - BotFather has a separate description per language (`/setdescription`, then choose the language). Chinese texts to paste for `zh`:
 
 ```
-Gris 为 TapeRelay 上的文件发送提醒。请在 Gris 控制台绑定此聊天：订阅文件时勾选“同时通过 Telegram 提醒我”，签名一次，然后点击“在 Telegram 中打开”。当副本丢失、节点不再记录某一块，或你的应用使用的节点出现问题时，你会在这里收到提醒。/status 查看此聊天会收到什么，/stop 解除绑定。
+Gris 为 TapeRelay 上的文件发送提醒。请在 Gris 面板绑定此聊天：订阅文件时勾选“同时通过 Telegram 提醒我”，签名一次，然后点击“在 Telegram 中打开”。当副本丢失、节点不再记录某一块，或你的应用使用的节点出现问题时，你会在这里收到提醒。/status 查看此聊天会收到什么，/stop 解除绑定。
 ```
 
 ```
-当你在 TapeRelay 上的文件丢失副本或记录时提醒你。在 Gris 控制台绑定，只需点一下。
+当你在 TapeRelay 上的文件丢失副本或记录时提醒你。在 Gris 面板绑定，只需点一下。
 ```
 
 Commands for `zh` (`/setcommands`, then choose the language):
