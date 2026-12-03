@@ -36,7 +36,7 @@
 - **链上评级。** 每个节点的评级都由在 TapeOut 上流片的电路在 X Layer 上计算，任何人都可以[无需钱包重算](https://1-2-449.tapekit.org/#/circuit)。
 - **提醒送到所有者身边。** 密封的 TapeRelay 消息，以及通过 [@tryGrisbot](https://t.me/tryGrisbot) 发送的 Telegram 提醒（中文用户会收到中文提醒）。
 - **签名一次即可修复。**
-- **已上线并收费。** 方案通过 OKX 在 X Layer 上的 x402 以 USD₮0 支付（见下方[方案与价格](#方案与价格)）。第一笔付款于 11月29日在主网完成结算：[`0x080959b0…5bddbe0f`](https://www.oklink.com/x-layer/tx/0x080959b0efe2697a2ba6280b3ba8ac6d9d739881bb66503764010a955bddbe0f)。
+- **支付已上线。** 方案通过 OKX 在 X Layer 上的 x402 以 USD₮0 支付（见下方[方案与价格](#方案与价格)）。第一笔付款于 11月29日在主网完成结算，这是我自己两个钱包之间的测试：[`0x080959b0…5bddbe0f`](https://www.oklink.com/x-layer/tx/0x080959b0efe2697a2ba6280b3ba8ac6d9d739881bb66503764010a955bddbe0f)。
 
 ## 评委：3 分钟体验路径
 
@@ -44,7 +44,7 @@
 2. **链上评级。** 节点页面（`#/nodes`）读取 X Layer 上的[评分合约](https://www.oklink.com/x-layer/address/0xD99BBb647770e78AD7139F005c6900afB5fbdc02)。每个评级都来自[电路合约](https://www.oklink.com/x-layer/address/0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb)上的 TapeOut 电路 `1.2.449`（[流片交易](https://www.oklink.com/x-layer/tx/0x15ae084640ae7079ad20cf4bf3385d7281673b84afaf05e9695f0669e9458302)）。自 11月25日 06:00 UTC 首条记录起每小时一次：截至 12月2日 07:00 UTC，170 小时共 170 批，每批一笔交易（监测服务 nonce 170），无缺失。电路页面（`#/circuit`）以只读方式对最新周期重跑电路的 `step()`，“验证全部情况”会把全部 128 种情况在 X Layer 上跑一遍。
 3. **主网上的完整闭环，11月27日。** relay2 真的删除了 `gris-test.txt` 的记录。所有者的签名检查发现了它（副本偏少，琥珀色），提醒于 15:01 到达 Telegram（我的运营机器人 [@tryGrisbot](https://t.me/tryGrisbot)）和 TapeRelay 收件箱，签名一次完成修复（认领回 3 块），16:01 解除提醒。时间为拉各斯时间（UTC+1）。评委无法以所有者身份签名，所以这次运行的截图就是证据，见[英文说明](README.md#for-judges-3-minutes)。
 4. **自己验证，只读，无需密钥。** 在 `contracts/` 目录下，用 Foundry 的 `cast`：
-   - `./script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` 输出 `batches written: 62, last epoch: 498835 (2026-11-27 19:00 UTC)`，每个节点一行，然后是 `ok    the watcher is writing`。
+   - `./script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` 输出 `batches written: N` 和最新的 epoch，每个节点一行，然后是 `ok    the watcher is writing`。12月2日 07:00 UTC 时 N 为 170，此后每小时加一。
    - `./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 https://trygris.vercel.app/` 对五个文件分别输出 `ok    <file> on the mirror matches the copy on chain (0x…)`。
 5. **演示视频：** https://youtu.be/JOzDS6hDAq0 （2:18）。**智能体：** `node bin/gris-mcp.mjs` 启动只读 MCP 服务器（四个工具，stdio；设置见英文说明的 [For AI agents](README.md#for-ai-agents)）。
 

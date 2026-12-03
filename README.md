@@ -34,7 +34,7 @@ Uptime monitors and HEAD checks only see whether bytes are served, so they miss 
 - **Graded on chain.** Each node's grade is computed on X Layer by a circuit taped out on TapeOut, and anyone can [rerun it with no wallet](https://1-2-449.tapekit.org/#/circuit).
 - **Alerts where owners are.** Sealed TapeRelay messages, plus Telegram through [@tryGrisbot](https://t.me/tryGrisbot).
 - **Repair in one signature.**
-- **Live and paid.** Plans are paid in USD₮0 through OKX's x402 on X Layer ([Business model](#business-model)). The first payment settled on mainnet on Nov 29: [`0x080959b0…5bddbe0f`](https://www.oklink.com/x-layer/tx/0x080959b0efe2697a2ba6280b3ba8ac6d9d739881bb66503764010a955bddbe0f).
+- **Payments are live.** Plans are paid in USD₮0 through OKX's x402 on X Layer ([Business model](#business-model)). The first payment settled on mainnet on Nov 29, a test between my own two wallets: [`0x080959b0…5bddbe0f`](https://www.oklink.com/x-layer/tx/0x080959b0efe2697a2ba6280b3ba8ac6d9d739881bb66503764010a955bddbe0f).
 
 ### What's next
 
@@ -57,7 +57,7 @@ Uptime monitors and HEAD checks only see whether bytes are served, so they miss 
    | ![The Telegram alert at 15:01: relay2 no longer records 3 of its 3 blocks](docs/images/nov27/07-telegram-alert.jpg) | ![The repair: relay2 3 claimed back, checked again, every block recorded](docs/images/nov27/05-repaired.jpg) | ![Alive: all three nodes healthy after the repair](docs/images/nov27/06-alive-green.jpg) |
 
 4. **Verify it yourself, read-only, no key.** From `contracts/`, with Foundry's `cast`:
-   - `./script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` prints `batches written: 62, last epoch: 498835 (2026-11-27 19:00 UTC)`, one line per node, then `ok    the watcher is writing`.
+   - `./script/check.sh watcher 0xD99BBb647770e78AD7139F005c6900afB5fbdc02` prints `batches written: N` and the last epoch, one line per node, then `ok    the watcher is writing`. N was 170 at 07:00 UTC on Dec 2 and grows by one every hour.
    - `./script/check.sh mirror 0x06Ba166258a89a26801C57193c4c3bb21bBeaCDb 1 https://trygris.vercel.app/` prints `ok    <file> on the mirror matches the copy on chain (0x…)` for each of the five files.
 5. **Demo video:** https://youtu.be/JOzDS6hDAq0 (2:18). **For agents:** `node bin/gris-mcp.mjs` starts the read-only MCP server (four tools, stdio; setup in [For AI agents](#for-ai-agents)).
 
