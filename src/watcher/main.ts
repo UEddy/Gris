@@ -21,7 +21,8 @@ import { privateKeyToAccount } from 'viem/accounts';
 import type { FileReport } from '../engine/types.ts';
 import { buildBatch, epochOf, evidenceOf, gapsBetween, type NodeObservation } from './epoch.ts';
 import { pollCutoffs, cutoffMessage } from './cutoff.ts';
-import { diffAlerts, telegramSink, telegramStatus, type Alert, clip } from './alerts.ts';
+import { telegramSink, telegramStatus, type Alert, clip } from './alerts.ts';
+import { quietEpoch, digestLines, resetDigest, type QuietState } from './quiet.ts';
 import { telegramLinks, ownersFor, unlinkHandler, BOT_USERNAME, type TelegramLinks } from './telegram-links.ts';
 import { watchLedger, DEFAULT_MAX_FILES, type WatchLedger, type LedgerDeps } from './ledger.ts';
 import { paymentsFromEnv, tokenCheck } from './payments.ts';
@@ -34,6 +35,7 @@ type State = {
   // Self-alerts (selfcheck.ts)
   firstEpoch: number | null; firstWriteAt: string | null; failAlertedEpoch: number | null; lowBalanceAlerted: boolean; lastSummaryDay: string | null;
   unrecorded: Record<string, number>;   // "<file>|<host>" -> blocks present but not recorded (records.ts)
+  quiet?: QuietState;                    // what was already said, and the digest for the daily summary (quiet.ts)
 };
 const EMPTY: State = { lastEpoch: null, nodeState: {}, verdicts: {}, copies: {}, cutoffBlock: null, lastRunAt: null, lastError: null, firstEpoch: null, firstWriteAt: null, failAlertedEpoch: null, lowBalanceAlerted: false, lastSummaryDay: null, unrecorded: {} };
 
@@ -228,7 +230,12 @@ export class Watcher {
     for (const a of rec.alerts) await this.alert(a.kind, a.text, a.file, undefined, undefined, a.zh);
     const explained = new Set(rec.alerts.map((a) => a.file));
     this.state.unrecorded = rec.next;
-    for (const a of diffAlerts(this.state.lastEpoch === null ? null : this.state, now)) if (!(a.kind === 'copies' && a.file && explained.has(a.file))) await this.alert(a.kind, a.text, a.file, a.node, undefined, a.zh);
+    // Only what needs action goes out now; grade wobbles and copies lost with 2 or more left wait for the daily
+    // summary (quiet.ts). A dropped record already said why a file lost a copy, so its copy alert is left out.
+    const expected = Object.fromEntries([...reports, ...subReports].map((r) => [r.file.id, r.expectedCopies]));
+    const q = quietEpoch(this.state.quiet, epoch, { ...now, expected });
+    this.state.quiet = q.next;
+    for (const a of q.send) if (!(a.kind === 'copies' && a.file && explained.has(a.file))) await this.alert(a.kind, a.text, a.file, a.node, undefined, a.zh);
     this.state.nodeState = Object.fromEntries(rows.map((r) => [r.host, r.localState]));
     this.state.verdicts = now.verdicts;
     this.state.copies = now.copies;
@@ -284,8 +291,10 @@ export class Watcher {
     const word = async (sel: string) => { const r = w ? await rpcCall(w.url, 'eth_call', [{ to: this.cfg.scorecard, data: sel }, 'latest']) : null; return r && r.length >= 66 ? Number(BigInt(r)) : null; };
     const batches = (await word('0x06f13056')) ?? 0;    // batchCount()
     const lastEpoch = (await word('0x06a4c983')) ?? 0;  // lastEpoch()
-    const text = summaryText({ now, batches, lastEpoch, firstEpoch: this.state.firstEpoch, firstWriteAt: this.state.firstWriteAt, epochSeconds: this.cfg.epochSeconds, balanceWei: await this.balanceWei(), verdicts: this.state.verdicts });
+    const text = [summaryText({ now, batches, lastEpoch, firstEpoch: this.state.firstEpoch, firstWriteAt: this.state.firstWriteAt, epochSeconds: this.cfg.epochSeconds, balanceWei: await this.balanceWei(), verdicts: this.state.verdicts }),
+      ...(this.state.quiet ? digestLines(this.state.quiet.digest) : [])].join('\n');
     this.state.lastSummaryDay = day;
+    if (this.state.quiet) this.state.quiet = resetDigest(this.state.quiet);
     this.save();
     await this.alert('daily-summary', text);
   }

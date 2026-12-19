@@ -523,7 +523,9 @@
   "unlinkedByOwner": "This chat has been unlinked by the owner of {circuit}.",
   "tgPrefix": "Gris: {text} (full-width colon)",
   "relayTest": "Test from Gris: your subscription to {names} is in effect. When a watched file loses a copy, or a node it uses has a problem, real alerts are sent like this.",
-  "tgTest": "Gris: test alert. This chat is linked to {files}. When a watched file loses a copy or a record, or a node it uses has a problem, real alerts are sent here like this."
+  "tgTest": "Gris: test alert. This chat is linked to {files}. When a watched file loses a copy or a record, or a node it uses has a problem, real alerts are sent here like this.",
+  "copiesBack": "{label} has recovered to {c} of {of} copies healthy.",
+  "nodeUnstable": "{host} is unstable: in the past {hours} hours its grade changed {n} times. Gris will not notify each time. Only when it goes down, or a file has fewer than 2 healthy copies, will it remind you again; for the rest see the daily summary."
  },
  "bot": {
   "linked": "Linked. You will receive Gris alerts for {files} here. Send /stop to unlink.",

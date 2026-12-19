@@ -91,7 +91,7 @@ const HOST = 'relay5.taperelay.com', TX = '0x' + 'ab'.repeat(32), APP = '1388.2.
 const T0 = 1798761600;   // 2027-01-01
 /** Worst-case arguments per template: the longest label (in Chinese, 3 bytes a character), hosts, hashes, links. */
 const CASES = (label: string): Record<keyof typeof M, unknown[][]> => ({
-  copiesLost: [[label, 1, 3]], copiesLow: [[label, 0], [label, 1]], verdictNow: [[HOST, 'degraded', 'healthy']], verdictIs: [[HOST, 'down']],
+  copiesLost: [[label, 1, 3]], copiesBack: [[label, 2, 3]], nodeUnstable: [[HOST, 6, 6]], copiesLow: [[label, 0], [label, 1]], verdictNow: [[HOST, 'degraded', 'healthy']], verdictIs: [[HOST, 'down']],
   recordDropped: [[label, 'relay5', 2000, 2000, LINK], [label, 'relay5', 1, 3, '']], recordBack: [[label, 'relay5', 2000]],
   cutoffWho: [['9', HOST], ['', '']], cutoffProposed: [['operator 9 (relay5.taperelay.com)', T0, TX], ['x', 0, TX]], cutoffExecuted: [['operator 9 (relay5.taperelay.com)', TX]], cutoffCancelled: [['operator 9 (relay5.taperelay.com)', TX]],
   planPayOff: [['not set up on this watcher'], ['']], planRefused: [['Gris is at capacity (2,000 watched files across all apps), so App Plus could not be served and was not bought. Nothing was charged. Above 1,000 files, ask @tryGris on X.']],

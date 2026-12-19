@@ -367,12 +367,19 @@ Per-owner Telegram alerts go through [@tryGrisbot](https://t.me/tryGrisbot). Eve
 
 | Alert | TapeRelay inbox | Linked Telegram chats |
 |---|---|---|
-| A file lost a copy, or a node dropped or restored its record (`copies`, `record`) | Every owner whose subscription includes that file | Only chats linked to that owner **for that file** |
-| A node's grade changed (`verdict`) | Owners whose app uses that node, and owners whose nodes could not be read | Every chat linked to those owners |
+| A file fell below 2 healthy copies or is back, or a node dropped or restored its record (`copies`, `record`) | Every owner whose subscription includes that file | Only chats linked to that owner **for that file** |
+| A node went down or came back from down, or is flapping (`verdict`) | Owners whose app uses that node, and owners whose nodes could not be read | Every chat linked to those owners |
 | A forced cutoff was proposed or executed (`cutoff-*`) | Every subscribed owner (the alert names no single node) | Every chat linked to those owners |
 | Billing: a receipt, a refusal, a plan about to lapse (`billing`) | That owner only | Every chat linked to that owner |
 | Account: the reply to an unlink (`account`) | That owner only | That owner's chats (none are left after an unlink) |
 | Operator: failed or missed epochs, low gas, mismatches, the daily summary | No owner | No owner's chat |
+
+**Only what needs action is sent right away** (`src/watcher/quiet.ts`, since Dec 19, after relay5 flipped between healthy and degraded every hour or two and each flip was a message):
+- a node that goes down is said at once, and its recovery once it has held 2 epochs; any other grade change counts only after it holds 2 epochs, and "degraded" is never sent on its own;
+- a node that keeps going back to the grade it just left (3 times in 6 hours) gets one "unstable" message, then nothing until it has held one grade for 6 hours, unless it goes down;
+- a file is sent only when it falls below 2 healthy copies, again if it gets worse, and once when it is back; a copy lost with 2 or more left is not sent;
+- dropped records, cutoffs, billing and unlink replies are sent as before.
+Everything left out goes into the next daily summary (grade changes per node, worst grade, and each file's lowest copy count). Replayed on Dec 11's flapping, about 12 messages become one.
 
 The operator chat (`TELEGRAM_CHAT_ID`, my own) is separate from all of this: it gets a copy of every alert the watcher raises, owners' alerts included, and is never linked by a code.
 
